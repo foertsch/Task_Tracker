@@ -14,24 +14,53 @@ ui <- fluidPage(
   titlePanel("Task Tracker"),
   
   tags$style(HTML("
-    .task-card-wrapper {
-      display: inline-block;
-      margin: 4px 8px 8px 0;
-      padding: 8px 12px;
-      border-radius: 6px;
-      max-width: 350px;
-      white-space: normal;
-    }
-    .task-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .task-toggle {
-      font-size: 20px;
-      cursor: pointer;
-    }
-  ")),
+      body {
+        background: #121212;
+        color: #e4e4e4;
+        font-family: 'Helvetica Neue', Arial, sans-serif;
+      }
+      h1, h2, h3, h4 {
+        color: #f0f0f0;
+      }
+      .well {
+        background: #1c1c1c;
+        border: 1px solid #2b2b2b;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.35);
+      }
+      .task-card-wrapper {
+        display: inline-block;
+        margin: 4px 8px 8px 0;
+        padding: 8px 12px;
+        border-radius: 8px;
+        max-width: 350px;
+        white-space: normal;
+        color: #f7f7f7;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.35);
+      }
+      .task-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .task-toggle {
+        font-size: 20px;
+        cursor: pointer;
+      }
+      .form-control, .well input[type='text'] {
+        background: #1f1f1f;
+        color: #e4e4e4;
+        border: 1px solid #333;
+      }
+      .btn-default, .btn {
+        background: #2a2a2a;
+        border-color: #3a3a3a;
+        color: #e4e4e4;
+      }
+      .btn-default:hover, .btn:hover {
+        background: #3a3a3a;
+        color: #ffffff;
+      }
+    ")),
   
   fluidRow(
     
@@ -98,10 +127,10 @@ server <- function(input, output, session) {
   #──────────────────────────────────────────
   annotation_color <- function(annotation) {
     pal <- c(
-      Personal = "#d6eaff",
-      Official = "#ffe9cc",
-      Work     = "#e8ffe8",
-      Misc     = "#f0f0f0"
+      Personal = "#1f3d5a",
+      Official = "#5a3b1e",
+      Work     = "#1f5a3d",
+      Misc     = "#2f2f2f"
     )
     col <- pal[as.character(annotation)]
     ifelse(is.na(col), "#ffffff", col)
@@ -662,7 +691,15 @@ server <- function(input, output, session) {
       theme_minimal(base_size = 18) +
       theme(
         legend.position = "top",
-        plot.title = element_text(face = "bold")
+        plot.title = element_text(face = "bold", color = "#f0f0f0"),
+        plot.background = element_rect(fill = "#121212", color = NA),
+        panel.background = element_rect(fill = "#121212", color = NA),
+        panel.grid.major = element_line(color = "#2a2a2a"),
+        panel.grid.minor = element_line(color = "#242424"),
+        axis.text = element_text(color = "#e4e4e4"),
+        axis.title = element_text(color = "#e4e4e4"),
+        legend.text = element_text(color = "#e4e4e4"),
+        legend.background = element_rect(fill = "#121212", color = NA)
       )
     
   })
