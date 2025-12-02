@@ -249,35 +249,30 @@ server <- function(input, output, session) {
   
   #observe subtask add
   
-  observe({
-    df <- tasks()
+  observeEvent(input$add_subtask, {
     st <- subtasks()
-    if (nrow(df) == 0) return()
-    
-    for (id in df$id) {
-      add_id <- paste0("add_sub_", id)
-      input_id <- paste0("new_sub_", id)
-      
-      if (!is.null(input[[add_id]]) && input[[add_id]] > 0) {
-        new_text <- trimws(input[[input_id]])
-        if (new_text != "") {
-          new_sub_id <- if (nrow(st) == 0) 1L else max(st$sub_id) + 1L
-          
-          new_row <- tibble(
-            sub_id = new_sub_id,
-            parent_id = id,
-            title = new_text,
-            done = FALSE,
-            created_at = Sys.time()
-          )
-          
-          subtasks(bind_rows(st, new_row))
-        }
-        
-        updateTextInput(session, input_id, value = "")
-      }
-    }
-  })
+
+    id <- as.integer(input$add_subtask$parent)
+    req(id)
+
+    input_id <- paste0("new_sub_", id)
+    new_text <- trimws(input[[input_id]])
+    if (new_text == "") return()
+
+    new_sub_id <- if (nrow(st) == 0) 1L else max(st$sub_id) + 1L
+
+    new_row <- tibble(
+      sub_id = new_sub_id,
+      parent_id = id,
+      title = new_text,
+      done = FALSE,
+      created_at = Sys.time()
+    )
+
+    subtasks(bind_rows(st, new_row))
+
+    updateTextInput(session, input_id, value = "")
+  }, ignoreInit = TRUE)
   
   observeEvent(input$toggle_subtask, {
     st <- subtasks()
@@ -335,7 +330,14 @@ server <- function(input, output, session) {
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
-          actionButton(paste0("add_sub_", id), "Add Subtask")
+          actionButton(
+            paste0("add_sub_", id),
+            "Add Subtask",
+            onclick = sprintf(
+              "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
+          )
         )
       } else NULL
       div(
@@ -392,7 +394,14 @@ server <- function(input, output, session) {
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
-          actionButton(paste0("add_sub_", id), "Add Subtask")
+          actionButton(
+            paste0("add_sub_", id),
+            "Add Subtask",
+            onclick = sprintf(
+              "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
+          )
         )
       } else NULL
       div(
@@ -445,7 +454,14 @@ server <- function(input, output, session) {
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
-          actionButton(paste0("add_sub_", id), "Add Subtask")
+          actionButton(
+            paste0("add_sub_", id),
+            "Add Subtask",
+            onclick = sprintf(
+              "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
+          )
         )
       } else NULL
       div(
