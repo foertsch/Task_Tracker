@@ -170,7 +170,8 @@ server <- function(input, output, session) {
       parent_id = integer(),
       title = character(),
       done = logical(),
-      created_at = as.POSIXct(character())
+      created_at = as.POSIXct(character()),
+      completed_at = as.POSIXct(character())
     )
   )
   
@@ -277,10 +278,11 @@ server <- function(input, output, session) {
   observeEvent(input$toggle_subtask, {
     st <- subtasks()
     sid <- as.integer(input$toggle_subtask)
-    
+
     idx <- which(st$sub_id == sid)
     if (length(idx) == 1) {
       st$done[idx] <- !st$done[idx]
+      st$completed_at[idx] <- if (st$done[idx]) Sys.time() else as.POSIXct(NA)
       subtasks(st)
     }
   })
@@ -299,7 +301,12 @@ server <- function(input, output, session) {
   })
   
   tasks_completed_today <- reactive({
-    tasks() %>% filter(done, !is.na(completed_at)) %>% 
+    tasks() %>% filter(done, !is.na(completed_at)) %>%
+      filter(as.Date(completed_at) == Sys.Date())
+  })
+
+  subtasks_completed_today <- reactive({
+    subtasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
   
@@ -434,8 +441,8 @@ server <- function(input, output, session) {
   output$completed_today_tasks <- renderUI({
     df <- tasks_completed_today()
     st <- subtasks()
+    completed_subs <- subtasks_completed_today()
     expanded_ids <- expanded()
-    if (nrow(df) == 0) return("No tasks completed today yet.")
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
@@ -487,7 +494,28 @@ server <- function(input, output, session) {
         sub_panel
       )
     })
-    do.call(tagList, task_rows)
+    subtask_rows <- if (nrow(completed_subs) > 0) {
+      lapply(seq_len(nrow(completed_subs)), function(j) {
+        div(
+          class = "task-card-wrapper",
+          style = "background-color:#f5f5f5;",
+          tags$div(
+            style = "display:flex; align-items:center; gap:8px;",
+            tags$span("Subtask:"),
+            tags$span(style = "font-weight:bold;", completed_subs$title[j]),
+            tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M")))
+          )
+        )
+      })
+    } else {
+      list()
+    }
+
+    if (length(task_rows) == 0 && length(subtask_rows) == 0) {
+      return("No tasks completed today yet.")
+    }
+
+    do.call(tagList, c(task_rows, subtask_rows))
   })
   
   
@@ -500,7 +528,8 @@ server <- function(input, output, session) {
   })
   
   output$tasks_done_today <- renderText({
-    paste("Tasks done today:", nrow(tasks_completed_today()))
+    total_done <- nrow(tasks_completed_today()) + nrow(subtasks_completed_today())
+    paste("Tasks done today (including subtasks):", total_done)
   })
   
   
@@ -545,10 +574,19 @@ server <- function(input, output, session) {
              type = "added")
     
     # Tasks done last 7 days
-    done <- df %>%
+    done_tasks <- df %>%
       mutate(date = as.Date(completed_at)) %>%
       filter(!is.na(date), date %in% last14) %>%
-      count(date) %>%
+      count(date)
+
+    done_subtasks <- subtasks() %>%
+      mutate(date = as.Date(completed_at)) %>%
+      filter(!is.na(date), date %in% last14) %>%
+      count(date)
+
+    done <- bind_rows(done_tasks, done_subtasks) %>%
+      group_by(date) %>%
+      summarise(n = sum(n), .groups = "drop") %>%
       right_join(data.frame(date = last14), by = "date") %>%
       mutate(n = ifelse(is.na(n), 0, n),
              type = "done")
