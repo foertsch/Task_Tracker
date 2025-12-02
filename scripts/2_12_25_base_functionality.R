@@ -297,8 +297,8 @@ server <- function(input, output, session) {
     
     tasks(df)
   })
-  
-  
+
+
   #observe subtask expansion
   observeEvent(input$toggle_expand, {
     id <- as.integer(input$toggle_expand)
@@ -308,6 +308,20 @@ server <- function(input, output, session) {
       expanded(setdiff(expanded_ids, id))
     } else {
       expanded(c(expanded_ids, id))
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$delete_task, {
+    df <- tasks()
+    st <- subtasks()
+    id <- as.integer(input$delete_task)
+
+    if (nrow(df) == 0 || is.na(id)) return()
+
+    if (id %in% df$id) {
+      tasks(df %>% filter(id != !!id))
+      subtasks(st %>% filter(parent_id != !!id))
+      expanded(setdiff(expanded(), id))
     }
   }, ignoreInit = TRUE)
   
@@ -415,7 +429,7 @@ server <- function(input, output, session) {
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "🗑️"
+                "❌"
               )
             )
           }),
@@ -447,6 +461,11 @@ server <- function(input, output, session) {
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df$done[i]) "☑️" else "⬜"
+          ),
+          tags$span(
+            style = "cursor:pointer; color:#cc0000; font-size:16px;",
+            onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
+            "❌"
           )
         ),
         sub_panel
@@ -486,7 +505,7 @@ server <- function(input, output, session) {
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "🗑️"
+                "❌"
               )
             )
           }),
@@ -514,11 +533,15 @@ server <- function(input, output, session) {
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
-          actionButton(paste0("delete_", id), "\u274C", style = "background:none; border:none; color:#cc0000; font-size:16px; cursor:pointer;"),
           tags$span(
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df$done[i]) "☑️" else "⬜"
+          ),
+          tags$span(
+            style = "cursor:pointer; color:#cc0000; font-size:16px;",
+            onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
+            "❌"
           )
         ),
         sub_panel
@@ -553,7 +576,7 @@ server <- function(input, output, session) {
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "🗑️"
+                "❌"
               )
             )
           }),
@@ -586,6 +609,11 @@ server <- function(input, output, session) {
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df$done[i]) "☑️" else "⬜"
+          ),
+          tags$span(
+            style = "cursor:pointer; color:#cc0000; font-size:16px;",
+            onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
+            "❌"
           )
         ),
         sub_panel
@@ -604,7 +632,7 @@ server <- function(input, output, session) {
             tags$span(
               style = "cursor:pointer; color:#cc0000;",
               onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", completed_subs$sub_id[j]),
-              "🗑️"
+              "❌"
             )
           )
         )
