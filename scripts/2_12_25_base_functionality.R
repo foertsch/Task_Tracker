@@ -11,57 +11,9 @@ daily_log_path <- function(date = Sys.Date()) {
 }
   
 ui <- fluidPage(
+  tags$head(uiOutput("theme_styles")),
   titlePanel("Task Tracker"),
-  
-  tags$style(HTML("
-      body {
-        background: #121212;
-        color: #e4e4e4;
-        font-family: 'Helvetica Neue', Arial, sans-serif;
-      }
-      h1, h2, h3, h4 {
-        color: #f0f0f0;
-      }
-      .well {
-        background: #1c1c1c;
-        border: 1px solid #2b2b2b;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-      }
-      .task-card-wrapper {
-        display: inline-block;
-        margin: 4px 8px 8px 0;
-        padding: 8px 12px;
-        border-radius: 8px;
-        max-width: 350px;
-        white-space: normal;
-        color: #f7f7f7;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.35);
-      }
-      .task-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .task-toggle {
-        font-size: 20px;
-        cursor: pointer;
-      }
-      .form-control, .well input[type='text'] {
-        background: #1f1f1f;
-        color: #e4e4e4;
-        border: 1px solid #333;
-      }
-      .btn-default, .btn {
-        background: #2a2a2a;
-        border-color: #3a3a3a;
-        color: #e4e4e4;
-      }
-      .btn-default:hover, .btn:hover {
-        background: #3a3a3a;
-        color: #ffffff;
-      }
-    ")),
-  
+
   fluidRow(
     
     # LEFT SIDE: Two stacked sidebars
@@ -71,8 +23,9 @@ ui <- fluidPage(
       # SIDEBAR 1 — Task Entry
       wellPanel(
         h3("Add Task"),
+        checkboxInput("dark_mode", "Dark mode", value = TRUE),
         textInput("task", "Task", placeholder = "Write a task"),
-        
+
         strong("Annotation:"),
         br(), br(),
         actionButton("ann_personal", "Personal"),
@@ -121,20 +74,102 @@ ui <- fluidPage(
 
 
 server <- function(input, output, session) {
-  
+
   #──────────────────────────────────────────
   # Annotation color palette
   #──────────────────────────────────────────
-  annotation_color <- function(annotation) {
-    pal <- c(
-      Personal = "#1f3d5a",
-      Official = "#5a3b1e",
-      Work     = "#1f5a3d",
-      Misc     = "#2f2f2f"
-    )
+  annotation_color <- function(annotation, dark_mode = TRUE) {
+    pal <- if (dark_mode) {
+      c(
+        Personal = "#1f3d5a",
+        Official = "#5a3b1e",
+        Work     = "#1f5a3d",
+        Misc     = "#2f2f2f"
+      )
+    } else {
+      c(
+        Personal = "#d9e4f5",
+        Official = "#f6e3cf",
+        Work     = "#d8f1e4",
+        Misc     = "#f0f0f0"
+      )
+    }
     col <- pal[as.character(annotation)]
-    ifelse(is.na(col), "#ffffff", col)
+    fallback <- if (dark_mode) "#ffffff" else "#f5f5f5"
+    ifelse(is.na(col), fallback, col)
   }
+
+  theme_css <- function(mode = "dark") {
+    dark <- identical(mode, "dark")
+
+    bg            <- if (dark) "#121212" else "#f4f4f4"
+    text_color    <- if (dark) "#e4e4e4" else "#1f1f1f"
+    heading_color <- if (dark) "#f0f0f0" else "#1a1a1a"
+    well_bg       <- if (dark) "#1c1c1c" else "#ffffff"
+    well_border   <- if (dark) "#2b2b2b" else "#dcdcdc"
+    card_shadow   <- if (dark) "0 2px 10px rgba(0,0,0,0.35)" else "0 2px 8px rgba(0,0,0,0.08)"
+    card_text     <- if (dark) "#f7f7f7" else "#1a1a1a"
+    form_bg       <- if (dark) "#1f1f1f" else "#ffffff"
+    form_border   <- if (dark) "#333333" else "#cccccc"
+    btn_bg        <- if (dark) "#2a2a2a" else "#f0f0f0"
+    btn_border    <- if (dark) "#3a3a3a" else "#d0d0d0"
+    btn_hover     <- if (dark) "#3a3a3a" else "#e0e0e0"
+    hover_text    <- if (dark) "#ffffff" else "#000000"
+
+    paste0(
+      "body {",
+      "  background: ", bg, ";",
+      "  color: ", text_color, ";",
+      "  font-family: 'Helvetica Neue', Arial, sans-serif;",
+      "}",
+      "h1, h2, h3, h4 {",
+      "  color: ", heading_color, ";",
+      "}",
+      ".well {",
+      "  background: ", well_bg, ";",
+      "  border: 1px solid ", well_border, ";",
+      "  box-shadow: ", card_shadow, ";",
+      "}",
+      ".task-card-wrapper {",
+      "  display: inline-block;",
+      "  margin: 4px 8px 8px 0;",
+      "  padding: 8px 12px;",
+      "  border-radius: 8px;",
+      "  max-width: 350px;",
+      "  white-space: normal;",
+      "  color: ", card_text, ";",
+      "  box-shadow: ", card_shadow, ";",
+      "}",
+      ".task-row {",
+      "  display: flex;",
+      "  align-items: center;",
+      "  gap: 8px;",
+      "}",
+      ".task-toggle {",
+      "  font-size: 20px;",
+      "  cursor: pointer;",
+      "}",
+      ".form-control, .well input[type='text'] {",
+      "  background: ", form_bg, ";",
+      "  color: ", text_color, ";",
+      "  border: 1px solid ", form_border, ";",
+      "}",
+      ".btn-default, .btn {",
+      "  background: ", btn_bg, ";",
+      "  border-color: ", btn_border, ";",
+      "  color: ", text_color, ";",
+      "}",
+      ".btn-default:hover, .btn:hover {",
+      "  background: ", btn_hover, ";",
+      "  color: ", hover_text, ";",
+      "}"
+    )
+  }
+
+  output$theme_styles <- renderUI({
+    mode <- if (isTRUE(input$dark_mode)) "dark" else "light"
+    tags$style(HTML(theme_css(mode)))
+  })
   
   
   #──────────────────────────────────────────
@@ -358,6 +393,7 @@ server <- function(input, output, session) {
   output$undone_tasks <- renderUI({
     df <- tasks_undone()
     st <- subtasks()
+    dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
     if (nrow(df) == 0) return("No undone tasks — well done!")
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
@@ -396,7 +432,7 @@ server <- function(input, output, session) {
       } else NULL
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           actionButton(
@@ -428,6 +464,7 @@ server <- function(input, output, session) {
   output$today_tasks <- renderUI({
     df <- tasks_created_today()
     st <- subtasks()
+    dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
     if (nrow(df) == 0) return("No tasks created today.")
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
@@ -466,7 +503,7 @@ server <- function(input, output, session) {
       } else NULL
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           actionButton(
@@ -495,6 +532,7 @@ server <- function(input, output, session) {
     df <- tasks_completed_today()
     st <- subtasks()
     completed_subs <- subtasks_completed_today()
+    dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
@@ -532,7 +570,7 @@ server <- function(input, output, session) {
       } else NULL
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           actionButton(
@@ -624,7 +662,9 @@ server <- function(input, output, session) {
   output$task_history_plot <- renderPlot({
     df <- all_logs()
     if (is.null(df)) return(NULL)
-    
+
+    dark_mode <- isTRUE(input$dark_mode)
+
     today <- Sys.Date()
     last14 <- seq(today - 13, today, by = "day")
 
@@ -657,7 +697,13 @@ server <- function(input, output, session) {
     
     # Combine into one df for ggplot
     history <- bind_rows(added, done)
-    
+
+    plot_bg     <- if (dark_mode) "#121212" else "#ffffff"
+    panel_bg    <- if (dark_mode) "#121212" else "#f7f7f7"
+    grid_major  <- if (dark_mode) "#2a2a2a" else "#dcdcdc"
+    grid_minor  <- if (dark_mode) "#242424" else "#ededed"
+    text_color  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
+
     # Plot with ggplot
     ggplot(history, aes(x = date, y = n, color = type, fill = type)) +
       # Transparent fills under each line
@@ -691,17 +737,17 @@ server <- function(input, output, session) {
       theme_minimal(base_size = 18) +
       theme(
         legend.position = "top",
-        plot.title = element_text(face = "bold", color = "#f0f0f0"),
-        plot.background = element_rect(fill = "#121212", color = NA),
-        panel.background = element_rect(fill = "#121212", color = NA),
-        panel.grid.major = element_line(color = "#2a2a2a"),
-        panel.grid.minor = element_line(color = "#242424"),
-        axis.text = element_text(color = "#e4e4e4"),
-        axis.title = element_text(color = "#e4e4e4"),
-        legend.text = element_text(color = "#e4e4e4"),
-        legend.background = element_rect(fill = "#121212", color = NA)
+        plot.title = element_text(face = "bold", color = text_color),
+        plot.background = element_rect(fill = plot_bg, color = NA),
+        panel.background = element_rect(fill = panel_bg, color = NA),
+        panel.grid.major = element_line(color = grid_major),
+        panel.grid.minor = element_line(color = grid_minor),
+        axis.text = element_text(color = text_color),
+        axis.title = element_text(color = text_color),
+        legend.text = element_text(color = text_color),
+        legend.background = element_rect(fill = panel_bg, color = NA)
       )
-    
+
   })
   
   
