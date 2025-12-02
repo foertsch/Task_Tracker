@@ -1,0 +1,599 @@
+library(shiny)
+library(tibble)
+library(dplyr)
+library(rstudioapi)
+library(ggplot2)
+
+log_dir <- paste0(dirname(getSourceEditorContext()$path),"/../logs/") 
+
+daily_log_path <- function(date = Sys.Date()) {
+  file.path(log_dir, paste0("tasks_", date, ".csv"))
+}
+  
+ui <- fluidPage(
+  titlePanel("Task Tracker"),
+  
+  tags$style(HTML("
+    .task-card-wrapper {
+      display: inline-block;
+      margin: 4px 8px 8px 0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      max-width: 350px;
+      white-space: normal;
+    }
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .task-toggle {
+      font-size: 20px;
+      cursor: pointer;
+    }
+  ")),
+  
+  fluidRow(
+    
+    # LEFT SIDE: Two stacked sidebars
+    column(
+      width = 3,
+      
+      # SIDEBAR 1 — Task Entry
+      wellPanel(
+        h3("Add Task"),
+        textInput("task", "Task", placeholder = "Write a task"),
+        
+        strong("Annotation:"),
+        br(), br(),
+        actionButton("ann_personal", "Personal"),
+        actionButton("ann_official", "Official"),
+        actionButton("ann_work", "Work"),
+        actionButton("ann_misc", "Misc"),
+        
+        div(style = "display:none;", textInput("annotation", NULL)),
+        br(),
+        actionButton("add_task", "Add Task")
+      ),
+      
+      br(),  # space between sidebars
+      
+      # SIDEBAR 2 — Today's Stats
+      wellPanel(
+        h3("Today's Stats"),
+        textOutput("tasks_added_today"),
+        textOutput("tasks_done_today"),
+        br(),
+        h4("Recent Activity"),
+        plotOutput("task_history_plot", height = "250px")
+      )
+    ),   # ← FIXED: this parenthesis closes column(width=3)
+    
+    # MAIN PANEL
+    column(
+      width = 9,
+      h3("Current Undone Tasks"),
+      uiOutput("undone_tasks"),
+      
+      h3("Tasks Created Today"),
+      uiOutput("today_tasks"),
+      
+      h3("Tasks Completed Today"),
+      uiOutput("completed_today_tasks")
+    )
+  )
+)
+
+
+
+
+
+
+
+
+server <- function(input, output, session) {
+  
+  #──────────────────────────────────────────
+  # Annotation color palette
+  #──────────────────────────────────────────
+  annotation_color <- function(annotation) {
+    pal <- c(
+      Personal = "#d6eaff",
+      Official = "#ffe9cc",
+      Work     = "#e8ffe8",
+      Misc     = "#f0f0f0"
+    )
+    col <- pal[as.character(annotation)]
+    ifelse(is.na(col), "#ffffff", col)
+  }
+  
+  
+  #──────────────────────────────────────────
+  # Annotation buttons → hidden textInput
+  #──────────────────────────────────────────
+  observeEvent(input$ann_personal, {
+    updateTextInput(session, "annotation", value = "Personal")
+  })
+  observeEvent(input$ann_official, {
+    updateTextInput(session, "annotation", value = "Official")
+  })
+  observeEvent(input$ann_work, {
+    updateTextInput(session, "annotation", value = "Work")
+  })
+  observeEvent(input$ann_misc, {
+    updateTextInput(session, "annotation", value = "Misc")
+  })
+  
+  
+  #──────────────────────────────────────────
+  # Load today's log file OR previous file
+  #──────────────────────────────────────────
+  tasks <- reactiveVal({
+    today_file <- daily_log_path()
+    
+    if (file.exists(today_file)) {
+      df <- read.csv(today_file, stringsAsFactors = FALSE)
+    } else {
+      files <- list.files(log_dir, pattern = "^tasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+      if (length(files) == 0) {
+        df <- tibble(
+          id           = integer(),
+          task         = character(),
+          annotation   = character(),
+          done         = logical(),
+          created_at   = as.POSIXct(character()),
+          completed_at = as.POSIXct(character())
+        )
+      } else {
+        df <- read.csv(files[which.max(file.info(files)$mtime)], stringsAsFactors = FALSE)
+      }
+    }
+    
+    if (nrow(df) > 0) {
+      df$id           <- as.integer(df$id)
+      df$task         <- as.character(df$task)
+      df$annotation   <- as.character(df$annotation)
+      df$done         <- as.logical(df$done)
+      df$created_at   <- as.POSIXct(df$created_at)
+      df$completed_at <- as.POSIXct(df$completed_at)
+    }
+    
+    df
+  })
+  
+  
+  #subtasks
+  
+  subtasks <- reactiveVal(
+    tibble(
+      sub_id = integer(),
+      parent_id = integer(),
+      title = character(),
+      done = logical(),
+      created_at = as.POSIXct(character())
+    )
+  )
+  
+  expanded <- reactiveVal(integer())
+  
+  
+  #──────────────────────────────────────────
+  # Add new task
+  #──────────────────────────────────────────
+  observeEvent(input$add_task, {
+    task_text <- trimws(input$task)
+    req(task_text)
+    
+    df <- tasks()
+    
+    # prevent double-add within 2 seconds
+    if (nrow(df) > 0) {
+      if (task_text == df$task[nrow(df)] &&
+          difftime(Sys.time(), df$created_at[nrow(df)], units = "secs") < 2) {
+        updateTextInput(session, "task", value = "")
+        return(NULL)
+      }
+    }
+    
+    new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
+    
+    new_row <- tibble(
+      id           = new_id,
+      task         = task_text,
+      annotation   = input$annotation,
+      done         = FALSE,
+      created_at   = Sys.time(),
+      completed_at = as.POSIXct(NA)
+    )
+    
+    tasks(bind_rows(df, new_row))
+    updateTextInput(session, "task", value = "")
+  })
+  
+  
+  #──────────────────────────────────────────
+  # Emoji checkbox toggle
+  #──────────────────────────────────────────
+  observeEvent(input$toggle_task, {
+    df <- tasks()
+    if (nrow(df) == 0) return()
+    
+    id  <- as.integer(input$toggle_task)
+    idx <- which(df$id == id)
+    if (length(idx) != 1) return()
+    
+    df$done[idx] <- !df$done[idx]
+    
+    if (df$done[idx]) {
+      df$completed_at[idx] <- Sys.time()
+    } else {
+      df$completed_at[idx] <- as.POSIXct(NA)
+    }
+    
+    tasks(df)
+  })
+  
+  
+  #observe subtask expansion
+  
+  observe({
+    df <- tasks()
+    if (nrow(df) == 0) return()
+    
+    expanded_ids <- expanded()
+    
+    for (id in df$id) {
+      btn_id <- paste0("expand_", id)
+      
+      if (!is.null(input[[btn_id]]) && input[[btn_id]] > 0) {
+        isolate({
+          if (id %in% expanded_ids) {
+            expanded_ids <- setdiff(expanded_ids, id)
+          } else {
+            expanded_ids <- c(expanded_ids, id)
+          }
+          expanded(expanded_ids)
+        })
+      }
+    }
+  })
+  
+  
+  #observe subtask add
+  
+  observe({
+    df <- tasks()
+    st <- subtasks()
+    if (nrow(df) == 0) return()
+    
+    for (id in df$id) {
+      add_id <- paste0("add_sub_", id)
+      input_id <- paste0("new_sub_", id)
+      
+      if (!is.null(input[[add_id]]) && input[[add_id]] > 0) {
+        new_text <- trimws(input[[input_id]])
+        if (new_text != "") {
+          new_sub_id <- if (nrow(st) == 0) 1L else max(st$sub_id) + 1L
+          
+          new_row <- tibble(
+            sub_id = new_sub_id,
+            parent_id = id,
+            title = new_text,
+            done = FALSE,
+            created_at = Sys.time()
+          )
+          
+          subtasks(bind_rows(st, new_row))
+        }
+        
+        updateTextInput(session, input_id, value = "")
+      }
+    }
+  })
+  
+  observeEvent(input$toggle_subtask, {
+    st <- subtasks()
+    sid <- as.integer(input$toggle_subtask)
+    
+    idx <- which(st$sub_id == sid)
+    if (length(idx) == 1) {
+      st$done[idx] <- !st$done[idx]
+      subtasks(st)
+    }
+  })
+  
+  
+  
+  #──────────────────────────────────────────
+  # Reactives: today / undone / today done
+  #──────────────────────────────────────────
+  tasks_created_today <- reactive({
+    tasks() %>% filter(as.Date(created_at) == Sys.Date())
+  })
+  
+  tasks_undone <- reactive({
+    tasks() %>% filter(!done)
+  })
+  
+  tasks_completed_today <- reactive({
+    tasks() %>% filter(done, !is.na(completed_at)) %>% 
+      filter(as.Date(completed_at) == Sys.Date())
+  })
+  
+  
+  #──────────────────────────────────────────
+  # Render: UNDONE TASKS
+  #──────────────────────────────────────────
+  output$undone_tasks <- renderUI({
+    df <- tasks_undone()
+    st <- subtasks()
+    expanded_ids <- expanded()
+    if (nrow(df) == 0) return("No undone tasks — well done!")
+    task_rows <- lapply(seq_len(nrow(df)), function(i) {
+      id <- df$id[i]
+      st_for_task <- st %>% filter(parent_id == id)
+      sub_panel <- if (id %in% expanded_ids) {
+        div(
+          style = "margin-left:20px; margin-top:5px;",
+          lapply(seq_len(nrow(st_for_task)), function(j) {
+            sid <- st_for_task$sub_id[j]
+            div(
+              tags$span(st_for_task$title[j]),
+              tags$span(
+                class = "task-toggle",
+                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
+                if (st_for_task$done[j]) "☑️" else "⬜"
+              )
+            )
+          }),
+          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          actionButton(paste0("add_sub_", id), "Add Subtask")
+        )
+      } else NULL
+      div(
+        class = "task-card-wrapper",
+        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        tags$div(
+          style = "display:flex; align-items:center; gap:8px;",
+          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          tags$span(
+            class = "task-toggle",
+            onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
+            if (df$done[i]) "☑️" else "⬜"
+          )
+        ),
+        sub_panel
+      )
+    })
+    do.call(tagList, task_rows)
+  })
+  
+  
+  
+  
+  #──────────────────────────────────────────
+  # Render: TODAY CREATED
+  #──────────────────────────────────────────
+  output$today_tasks <- renderUI({
+    df <- tasks_created_today()
+    st <- subtasks()
+    expanded_ids <- expanded()
+    if (nrow(df) == 0) return("No tasks created today.")
+    task_rows <- lapply(seq_len(nrow(df)), function(i) {
+      id <- df$id[i]
+      st_for_task <- st %>% filter(parent_id == id)
+      sub_panel <- if (id %in% expanded_ids) {
+        div(
+          style = "margin-left:20px; margin-top:5px;",
+          lapply(seq_len(nrow(st_for_task)), function(j) {
+            sid <- st_for_task$sub_id[j]
+            div(
+              tags$span(st_for_task$title[j]),
+              tags$span(
+                class = "task-toggle",
+                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
+                if (st_for_task$done[j]) "☑️" else "⬜"
+              )
+            )
+          }),
+          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          actionButton(paste0("add_sub_", id), "Add Subtask")
+        )
+      } else NULL
+      div(
+        class = "task-card-wrapper",
+        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        tags$div(
+          style = "display:flex; align-items:center; gap:8px;",
+          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          actionButton(paste0("delete_", id), "\u274C", style = "background:none; border:none; color:#cc0000; font-size:16px; cursor:pointer;"),
+          tags$span(
+            class = "task-toggle",
+            onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
+            if (df$done[i]) "☑️" else "⬜"
+          )
+        ),
+        sub_panel
+      )
+    })
+    do.call(tagList, task_rows)
+  })
+  
+  
+  output$completed_today_tasks <- renderUI({
+    df <- tasks_completed_today()
+    st <- subtasks()
+    expanded_ids <- expanded()
+    if (nrow(df) == 0) return("No tasks completed today yet.")
+    task_rows <- lapply(seq_len(nrow(df)), function(i) {
+      id <- df$id[i]
+      st_for_task <- st %>% filter(parent_id == id)
+      sub_panel <- if (id %in% expanded_ids) {
+        div(
+          style = "margin-left:20px; margin-top:5px;",
+          lapply(seq_len(nrow(st_for_task)), function(j) {
+            sid <- st_for_task$sub_id[j]
+            div(
+              tags$span(st_for_task$title[j]),
+              tags$span(
+                class = "task-toggle",
+                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
+                if (st_for_task$done[j]) "☑️" else "⬜"
+              )
+            )
+          }),
+          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          actionButton(paste0("add_sub_", id), "Add Subtask")
+        )
+      } else NULL
+      div(
+        class = "task-card-wrapper",
+        style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
+        tags$div(
+          style = "display:flex; align-items:center; gap:8px;",
+          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "opacity:0.7;", df$annotation[i]),
+          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
+          tags$span(
+            class = "task-toggle",
+            onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
+            if (df$done[i]) "☑️" else "⬜"
+          )
+        ),
+        sub_panel
+      )
+    })
+    do.call(tagList, task_rows)
+  })
+  
+  
+  
+  #──────────────────────────────────────────
+  # Today's counters
+  #──────────────────────────────────────────
+  output$tasks_added_today <- renderText({
+    paste("Tasks added today:", nrow(tasks_created_today()))
+  })
+  
+  output$tasks_done_today <- renderText({
+    paste("Tasks done today:", nrow(tasks_completed_today()))
+  })
+  
+  
+  #──────────────────────────────────────────
+  # Load all logs for plotting
+  #──────────────────────────────────────────
+  all_logs <- reactive({
+    tasks()   # <-- ensures this reactive depends on tasks()
+    
+    files <- list.files(log_dir, pattern = "^tasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+    if (length(files) == 0) return(NULL)
+    
+    logs <- lapply(files, function(f) {
+      df <- read.csv(f, stringsAsFactors = FALSE)
+      df$created_at   <- as.POSIXct(df$created_at)
+      df$completed_at <- as.POSIXct(df$completed_at)
+      df
+    })
+    
+    bind_rows(logs)
+  })
+  
+  
+  
+  #──────────────────────────────────────────
+  # Plot: last 14 days added + last 7 days done
+  #──────────────────────────────────────────
+  output$task_history_plot <- renderPlot({
+    df <- all_logs()
+    if (is.null(df)) return(NULL)
+    
+    today <- Sys.Date()
+    last14 <- seq(today - 13, today, by = "day")
+
+    # Tasks added last 14 days
+    added <- df %>%
+      mutate(date = as.Date(created_at)) %>%
+      filter(date %in% last14) %>%
+      count(date) %>%
+      right_join(data.frame(date = last14), by = "date") %>%
+      mutate(n = ifelse(is.na(n), 0, n),
+             type = "added")
+    
+    # Tasks done last 7 days
+    done <- df %>%
+      mutate(date = as.Date(completed_at)) %>%
+      filter(!is.na(date), date %in% last14) %>%
+      count(date) %>%
+      right_join(data.frame(date = last14), by = "date") %>%
+      mutate(n = ifelse(is.na(n), 0, n),
+             type = "done")
+    
+    # Combine into one df for ggplot
+    history <- bind_rows(added, done)
+    
+    # Plot with ggplot
+    ggplot(history, aes(x = date, y = n, color = type, fill = type)) +
+      # Transparent fills under each line
+      geom_area(alpha = 0.20, position = "identity") +
+      # Lines and points on top
+      geom_line(size = 1) +
+      geom_point(size = 2) +
+      # Colors
+      scale_color_manual(
+        values = c("added" = "#b3b3b3", "done" = "#32CD32"),
+        labels = c("Tasks Added", "Tasks Done")
+      ) +
+      scale_fill_manual(
+        values = c("added" = "#b3b3b3", "done" = "#32CD32")
+      ) +
+      guides(
+        fill = "none"      # <-- Hide fill legend
+      ) +
+      # Labels
+      labs(
+        x = "Date",
+        y = "Number of Tasks",
+        title = "Task Activity (Last Two Weeks)",
+        color = "",
+        fill = ""
+      ) +
+      # Axis formatting
+      scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
+      scale_y_continuous(breaks = seq(0, max(history$n, na.rm = TRUE) + 2, by = 2)) +
+      # Theme
+      theme_minimal(base_size = 18) +
+      theme(
+        legend.position = "top",
+        plot.title = element_text(face = "bold")
+      )
+    
+  })
+  
+  
+  
+  #──────────────────────────────────────────
+  # Write out today's CSV
+  #──────────────────────────────────────────
+  observe({
+    df <- tasks()
+    if (nrow(df) > 0) {
+      df$created_at   <- format(df$created_at, "%Y-%m-%d %H:%M")
+      df$completed_at <- ifelse(
+        is.na(df$completed_at),
+        NA,
+        format(df$completed_at, "%Y-%m-%d %H:%M")
+      )
+    }
+    write.csv(df, daily_log_path(), row.names = FALSE)
+  })
+  
+}
+
+
+shinyApp(ui, server)
