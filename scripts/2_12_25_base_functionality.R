@@ -235,28 +235,16 @@ server <- function(input, output, session) {
   
   
   #observe subtask expansion
-  
-  observe({
-    df <- tasks()
-    if (nrow(df) == 0) return()
-    
+  observeEvent(input$toggle_expand, {
+    id <- as.integer(input$toggle_expand)
     expanded_ids <- expanded()
-    
-    for (id in df$id) {
-      btn_id <- paste0("expand_", id)
-      
-      if (!is.null(input[[btn_id]]) && input[[btn_id]] > 0) {
-        isolate({
-          if (id %in% expanded_ids) {
-            expanded_ids <- setdiff(expanded_ids, id)
-          } else {
-            expanded_ids <- c(expanded_ids, id)
-          }
-          expanded(expanded_ids)
-        })
-      }
+
+    if (id %in% expanded_ids) {
+      expanded(setdiff(expanded_ids, id))
+    } else {
+      expanded(c(expanded_ids, id))
     }
-  })
+  }, ignoreInit = TRUE)
   
   
   #observe subtask add
@@ -355,7 +343,12 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
-          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          actionButton(
+            paste0("expand_", id),
+            if (id %in% expanded_ids) "▼" else "▶",
+            style = "padding:1px 5px;",
+            onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
+          ),
           tags$span(style = "font-weight:bold;", df$task[i]),
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           tags$span(
@@ -407,7 +400,12 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
-          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          actionButton(
+            paste0("expand_", id),
+            if (id %in% expanded_ids) "▼" else "▶",
+            style = "padding:1px 5px;",
+            onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
+          ),
           tags$span(style = "font-weight:bold;", df$task[i]),
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           actionButton(paste0("delete_", id), "\u274C", style = "background:none; border:none; color:#cc0000; font-size:16px; cursor:pointer;"),
@@ -455,7 +453,12 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df$annotation[i]), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
-          actionButton(paste0("expand_", id), if (id %in% expanded_ids) "▼" else "▶", style = "padding:1px 5px;"),
+          actionButton(
+            paste0("expand_", id),
+            if (id %in% expanded_ids) "▼" else "▶",
+            style = "padding:1px 5px;",
+            onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
+          ),
           tags$span(style = "font-weight:bold;", df$task[i]),
           tags$span(style = "opacity:0.7;", df$annotation[i]),
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
