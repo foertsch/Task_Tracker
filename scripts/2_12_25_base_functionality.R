@@ -267,8 +267,7 @@ server <- function(input, output, session) {
       parent_id = id,
       title = new_text,
       done = FALSE,
-      created_at = Sys.time(),
-      completed_at = as.POSIXct(NA)
+      created_at = Sys.time()
     )
 
     subtasks(bind_rows(st, new_row))
