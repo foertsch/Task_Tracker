@@ -267,7 +267,8 @@ server <- function(input, output, session) {
       parent_id = id,
       title = new_text,
       done = FALSE,
-      created_at = Sys.time()
+      created_at = Sys.time(),
+      completed_at = as.POSIXct(NA)
     )
 
     subtasks(bind_rows(st, new_row))
@@ -286,6 +287,17 @@ server <- function(input, output, session) {
       subtasks(st)
     }
   })
+
+  observeEvent(input$delete_subtask, {
+    st <- subtasks()
+    sid <- as.integer(input$delete_subtask)
+
+    if (nrow(st) == 0 || is.na(sid)) return()
+
+    if (sid %in% st$sub_id) {
+      subtasks(st %>% filter(sub_id != sid))
+    }
+  }, ignoreInit = TRUE)
   
   
   
@@ -328,11 +340,17 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
+              style = "display:flex; align-items:center; gap:8px;",
               tags$span(st_for_task$title[j]),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
+              ),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "🗑️"
               )
             )
           }),
@@ -392,11 +410,17 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
+              style = "display:flex; align-items:center; gap:8px;",
               tags$span(st_for_task$title[j]),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
+              ),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "🗑️"
               )
             )
           }),
@@ -452,11 +476,17 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
+              style = "display:flex; align-items:center; gap:8px;",
               tags$span(st_for_task$title[j]),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
+              ),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "🗑️"
               )
             )
           }),
@@ -503,7 +533,12 @@ server <- function(input, output, session) {
             style = "display:flex; align-items:center; gap:8px;",
             tags$span("Subtask:"),
             tags$span(style = "font-weight:bold;", completed_subs$title[j]),
-            tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M")))
+            tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M"))),
+            tags$span(
+              style = "cursor:pointer; color:#cc0000;",
+              onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", completed_subs$sub_id[j]),
+              "🗑️"
+            )
           )
         )
       })
