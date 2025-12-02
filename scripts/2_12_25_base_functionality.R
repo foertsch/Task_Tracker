@@ -413,24 +413,24 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      sub_panel <- if (id %in% expanded_ids) {
+          sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
               style = "display:flex; align-items:center; gap:8px;",
-              tags$span(st_for_task$title[j]),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "❌"
+              ),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
               ),
-              tags$span(
-                style = "cursor:pointer; color:#cc0000;",
-                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "❌"
-              )
+              tags$span(st_for_task$title[j])
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
@@ -489,24 +489,24 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      sub_panel <- if (id %in% expanded_ids) {
+          sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
               style = "display:flex; align-items:center; gap:8px;",
-              tags$span(st_for_task$title[j]),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "❌"
+              ),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
               ),
-              tags$span(
-                style = "cursor:pointer; color:#cc0000;",
-                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "❌"
-              )
+              tags$span(st_for_task$title[j])
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
@@ -560,24 +560,24 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      sub_panel <- if (id %in% expanded_ids) {
+          sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
               style = "display:flex; align-items:center; gap:8px;",
-              tags$span(st_for_task$title[j]),
+              tags$span(
+                style = "cursor:pointer; color:#cc0000;",
+                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
+                "❌"
+              ),
               tags$span(
                 class = "task-toggle",
                 onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
                 if (st_for_task$done[j]) "☑️" else "⬜"
               ),
-              tags$span(
-                style = "cursor:pointer; color:#cc0000;",
-                onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
-                "❌"
-              )
+              tags$span(st_for_task$title[j])
             )
           }),
           textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
