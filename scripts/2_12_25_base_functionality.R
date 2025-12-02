@@ -413,7 +413,15 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-          sub_panel <- if (id %in% expanded_ids) {
+      subtask_count <- nrow(st_for_task)
+      subtask_badge <- if (subtask_count > 0) {
+        tags$span(
+          style = "font-size:0.9em; opacity:0.75;",
+          paste0("(", subtask_count, " subtask", ifelse(subtask_count > 1, "s", ""), ")")
+        )
+      } else NULL
+
+      sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
@@ -461,6 +469,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          subtask_badge,
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
