@@ -4,10 +4,14 @@ library(dplyr)
 library(rstudioapi)
 library(ggplot2)
 
-log_dir <- paste0(dirname(getSourceEditorContext()$path),"/../logs/") 
+log_dir <- paste0(dirname(getSourceEditorContext()$path),"/../logs/")
 
 daily_log_path <- function(date = Sys.Date()) {
   file.path(log_dir, paste0("tasks_", date, ".csv"))
+}
+
+subtask_log_path <- function(date = Sys.Date()) {
+  file.path(log_dir, paste0("subtasks_", date, ".csv"))
 }
   
 ui <- fluidPage(
@@ -230,20 +234,42 @@ server <- function(input, output, session) {
     
     df
   })
-  
-  
+
+
   #subtasks
-  
-  subtasks <- reactiveVal(
-    tibble(
-      sub_id = integer(),
-      parent_id = integer(),
-      title = character(),
-      done = logical(),
-      created_at = as.POSIXct(character()),
-      completed_at = as.POSIXct(character())
-    )
-  )
+
+  subtasks <- reactiveVal({
+    today_file <- subtask_log_path()
+
+    if (file.exists(today_file)) {
+      df <- read.csv(today_file, stringsAsFactors = FALSE)
+    } else {
+      files <- list.files(log_dir, pattern = "^subtasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+      if (length(files) == 0) {
+        df <- tibble(
+          sub_id = integer(),
+          parent_id = integer(),
+          title = character(),
+          done = logical(),
+          created_at = as.POSIXct(character()),
+          completed_at = as.POSIXct(character())
+        )
+      } else {
+        df <- read.csv(files[which.max(file.info(files)$mtime)], stringsAsFactors = FALSE)
+      }
+    }
+
+    if (nrow(df) > 0) {
+      df$sub_id       <- as.integer(df$sub_id)
+      df$parent_id    <- as.integer(df$parent_id)
+      df$title        <- as.character(df$title)
+      df$done         <- as.logical(df$done)
+      df$created_at   <- as.POSIXct(df$created_at)
+      df$completed_at <- as.POSIXct(df$completed_at)
+    }
+
+    df
+  })
   
   expanded <- reactiveVal(integer())
   
@@ -868,6 +894,17 @@ server <- function(input, output, session) {
       )
     }
     write.csv(df, daily_log_path(), row.names = FALSE)
+
+    st <- subtasks()
+    if (nrow(st) > 0) {
+      st$created_at   <- format(st$created_at, "%Y-%m-%d %H:%M")
+      st$completed_at <- ifelse(
+        is.na(st$completed_at),
+        NA,
+        format(st$completed_at, "%Y-%m-%d %H:%M")
+      )
+    }
+    write.csv(st, subtask_log_path(), row.names = FALSE)
   })
   
 }
