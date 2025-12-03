@@ -407,7 +407,14 @@ server <- function(input, output, session) {
 
     updated_plan <- updated_plan %>% filter(!is.na(exercise), exercise != "")
 
-    df$workout_plan[idx] <- serialize_workout_plan(updated_plan)
+    serialized_plan <- serialize_workout_plan(updated_plan)
+
+    # Skip downstream work if nothing actually changed to avoid reactive churn
+    if (identical(serialized_plan, df$workout_plan[idx])) {
+      return(invisible(NULL))
+    }
+
+    df$workout_plan[idx] <- serialized_plan
 
     if (identical(df$annotation[idx], "Workout") && df$done[idx]) {
       df$total_kcal[idx] <- calc_workout_kcal(updated_plan)
