@@ -1,18 +1,19 @@
 "id","task","annotation","done","created_at","completed_at"
-1,"Get Kabeltunnel at OBI","Personal",FALSE,"2025-12-02 17:03",NA
 2,"Order drawer separator from Kitchen company","Personal",FALSE,"2025-12-02 17:04",NA
 3,"Cancel Privathaftpflicht","Personal",FALSE,"2025-12-02 17:05",NA
 4,"Workout","Personal",TRUE,"2025-12-02 17:05","2025-12-02 20:56"
-5,"Buy Plätzchen ingredients (Oranges!)","Personal",FALSE,"2025-12-02 17:05",NA
 6,"Finalize WIFI setup","Personal",FALSE,"2025-12-02 17:05",NA
 7,"Send Email to Ori","Work",FALSE,"2025-12-02 17:06",NA
 8,"Send email to Hubert","Work",FALSE,"2025-12-02 17:06",NA
 9,"Roche Postdoc Application","Work",FALSE,"2025-12-02 17:06",NA
 10,"IHB Postdoc Application","Work",FALSE,"2025-12-02 17:06",NA
 11,"Manuscript editing","Work",FALSE,"2025-12-02 17:06",NA
-12,"Grocery Shopping for the next few days","Personal",FALSE,"2025-12-02 17:06",NA
 13,"Maler in die Wohnung lassen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:41"
 14,"Elektromüll wegbringen in Freiburg","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:41"
 15,"zu Obi gehen und einkaufen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:42"
 16,"Fahrrad zurück nach Basel bringen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:42"
 17,"Lampe anbringen","Personal",FALSE,"2025-12-02 20:56",NA
+18,"Obi","Shopping list",FALSE,"2025-12-03 09:25",NA
+19,"Aldi","Shopping list",FALSE,"2025-12-03 10:34",NA
+20,"Order GA","Personal",FALSE,"2025-12-03 10:42",NA
+21,"Workout","Personal",FALSE,"2025-12-03 10:44",NA

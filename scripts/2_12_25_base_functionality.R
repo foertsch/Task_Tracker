@@ -105,7 +105,9 @@ ui <- fluidPage(
         
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
-        actionButton("add_task", "Add Task")
+        actionButton("add_task", "Add Task"),
+        br(), br(),
+        actionButton("export_shopping", "Export Shopping List")
       ),
       
       br(),  # space between sidebars
@@ -615,6 +617,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -729,6 +742,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -838,6 +862,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "opacity:0.7;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
