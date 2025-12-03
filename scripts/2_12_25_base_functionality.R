@@ -4,7 +4,8 @@ library(dplyr)
 library(rstudioapi)
 library(ggplot2)
 
-log_dir <- paste0(dirname(getSourceEditorContext()$path),"/../logs/")
+script_dir <- dirname(getSourceEditorContext()$path)
+log_dir <- paste0(script_dir,"/../logs/")
 
 ensure_log_dir <- function() {
   if (!dir.exists(log_dir)) {
@@ -104,7 +105,9 @@ ui <- fluidPage(
         
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
-        actionButton("add_task", "Add Task")
+        actionButton("add_task", "Add Task"),
+        br(), br(),
+        actionButton("export_shopping", "Export Shopping List")
       ),
       
       br(),  # space between sidebars
@@ -444,6 +447,56 @@ server <- function(input, output, session) {
       subtasks(st %>% filter(sub_id != sid))
     }
   }, ignoreInit = TRUE)
+
+
+  #──────────────────────────────────────────
+  # Export shopping list items to Notes
+  #──────────────────────────────────────────
+  observeEvent(input$export_shopping, {
+    df <- normalize_tasks(tasks())
+    st <- normalize_subtasks(subtasks())
+
+    shopping_tasks <- df %>% filter(annotation == "Shopping list")
+    shopping_items <- st %>%
+      filter(parent_id %in% shopping_tasks$id) %>%
+      mutate(title = trimws(title)) %>%
+      filter(title != "")
+
+    if (nrow(shopping_items) == 0) {
+      showNotification("No shopping list items to export.", type = "message")
+      return()
+    }
+
+    shopping_items <- shopping_items %>%
+      mutate(parent_order = match(parent_id, shopping_tasks$id)) %>%
+      arrange(parent_order, created_at, sub_id)
+
+    export_lines <- shopping_items$title
+    export_path  <- file.path(script_dir, "shopping.txt")
+    export_py    <- file.path(script_dir, "export_to_notes.py")
+
+    tryCatch(
+      writeLines(export_lines, export_path),
+      error = function(e) {
+        showNotification("Failed to write shopping list file.", type = "error")
+        stop(e)
+      }
+    )
+
+    cmd <- sprintf("python3 %s %s", shQuote(export_py), shQuote(export_path))
+    status <- tryCatch(
+      system(cmd),
+      warning = function(w) w,
+      error   = function(e) e
+    )
+
+    if (is.numeric(status) && status == 0) {
+      showNotification("Shopping list exported to Notes.", type = "message")
+    } else {
+      showNotification("Export command failed; see R console for details.", type = "error")
+      message("Export command output: ", status)
+    }
+  })
   
   
   
