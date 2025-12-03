@@ -1,10 +1,13 @@
 library(shiny)
 library(tibble)
 library(dplyr)
-library(rstudioapi)
+#library(rstudioapi)
 library(ggplot2)
 
-script_dir <- dirname(getSourceEditorContext()$path)
+script_dir <- getwd()
+#log_dir <- file.path(app_dir, "logs")
+
+#script_dir <- dirname(getSourceEditorContext()$path)
 log_dir <- paste0(script_dir,"/../logs/")
 
 ensure_log_dir <- function() {
@@ -106,8 +109,7 @@ ui <- fluidPage(
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
         actionButton("add_task", "Add Task"),
-        br(), br(),
-        actionButton("export_shopping", "Export Shopping List")
+        br(), br()
       ),
       
       br(),  # space between sidebars
@@ -571,13 +573,6 @@ server <- function(input, output, session) {
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
                 "❌"
               ),
-              if (!is_shopping) {
-                tags$span(
-                  class = "task-toggle",
-                  onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
-                  if (st_for_task$done[j]) "☑️" else "⬜"
-                )
-              },
               tags$span(st_for_task$title[j])
             )
           }),
@@ -617,17 +612,6 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
-          if (is_shopping) {
-            actionButton(
-              paste0("export_shopping_", id),
-              sprintf("Export Shopping list - %s", df$task[i]),
-              style = "padding:2px 6px; font-size:0.85em;",
-              onclick = sprintf(
-                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-                id
-              )
-            )
-          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -742,17 +726,6 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
-          if (is_shopping) {
-            actionButton(
-              paste0("export_shopping_", id),
-              sprintf("Export Shopping list - %s", df$task[i]),
-              style = "padding:2px 6px; font-size:0.85em;",
-              onclick = sprintf(
-                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-                id
-              )
-            )
-          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1010,6 +983,12 @@ server <- function(input, output, session) {
     grid_minor  <- if (dark_mode) "#242424" else "#ededed"
     text_color  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
 
+    # deciding of step size for y axis
+    
+    max_y <- max(history$n, na.rm = TRUE)
+    step <- if (max_y <= 20) 2 else 5
+    
+    
     # Plot with ggplot
     ggplot(history, aes(x = date, y = n, color = type, fill = type)) +
       # Transparent fills under each line
@@ -1038,7 +1017,7 @@ server <- function(input, output, session) {
       ) +
       # Axis formatting
       scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
-      scale_y_continuous(breaks = seq(0, max(history$n, na.rm = TRUE) + 2, by = 2)) +
+      scale_y_continuous(breaks = seq(0, max_y + step, by = step)) + 
       # Theme
       theme_minimal(base_size = 18) +
       theme(
