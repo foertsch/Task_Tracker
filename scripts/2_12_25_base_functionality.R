@@ -407,6 +407,14 @@ server <- function(input, output, session) {
 
     updated_plan <- updated_plan %>% filter(!is.na(exercise), exercise != "")
 
+    current_plan <- parse_workout_plan(df$workout_plan[idx]) %>%
+      filter(!is.na(exercise), exercise != "")
+
+    # Skip work when both stored and incoming plans are effectively empty
+    if (nrow(updated_plan) == 0 && nrow(current_plan) == 0) {
+      return(invisible(NULL))
+    }
+
     serialized_plan <- serialize_workout_plan(updated_plan)
 
     # Skip downstream work if nothing actually changed to avoid reactive churn
@@ -478,7 +486,8 @@ server <- function(input, output, session) {
           {
             update_workout_details(id_l)
           },
-          ignoreInit = TRUE
+          ignoreInit = TRUE,
+          ignoreNULL = TRUE
         )
       })
     }
