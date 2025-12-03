@@ -32,6 +32,10 @@ normalize_tasks <- function(df) {
       id           = integer(),
       task         = character(),
       annotation   = character(),
+      exercise     = character(),
+      reps_per_set = numeric(),
+      num_sets     = integer(),
+      total_kcal   = numeric(),
       done         = logical(),
       created_at   = as.POSIXct(character()),
       completed_at = as.POSIXct(character())
@@ -41,6 +45,10 @@ normalize_tasks <- function(df) {
   if (!"id" %in% names(df)) df$id <- integer()
   if (!"task" %in% names(df)) df$task <- character()
   if (!"annotation" %in% names(df)) df$annotation <- character()
+  if (!"exercise" %in% names(df)) df$exercise <- character()
+  if (!"reps_per_set" %in% names(df)) df$reps_per_set <- numeric()
+  if (!"num_sets" %in% names(df)) df$num_sets <- integer()
+  if (!"total_kcal" %in% names(df)) df$total_kcal <- numeric()
   if (!"done" %in% names(df)) df$done <- logical()
   if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
   if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
@@ -48,6 +56,10 @@ normalize_tasks <- function(df) {
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
   df$annotation   <- as.character(df$annotation)
+  df$exercise     <- as.character(df$exercise)
+  df$reps_per_set <- as.numeric(df$reps_per_set)
+  df$num_sets     <- as.integer(df$num_sets)
+  df$total_kcal   <- as.numeric(df$total_kcal)
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
@@ -103,10 +115,34 @@ ui <- fluidPage(
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
+        actionButton("ann_workout", "Workout"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
-        
+
         div(style = "display:none;", textInput("annotation", NULL)),
+        conditionalPanel(
+          condition = "input.annotation == 'Workout'",
+          selectInput(
+            "workout_exercise",
+            "Exercise",
+            choices = c("Pushups", "Situps", "Calf Raises", "Curls"),
+            selected = "Pushups"
+          ),
+          numericInput(
+            "workout_reps",
+            "Reps per set",
+            value = 10,
+            min = 1,
+            step = 1
+          ),
+          numericInput(
+            "workout_sets",
+            "Number of sets",
+            value = 3,
+            min = 1,
+            step = 1
+          )
+        ),
         br(),
         actionButton("add_task", "Add Task"),
         br(), br()
@@ -133,9 +169,13 @@ ui <- fluidPage(
       
       h3("Tasks Created Today"),
       uiOutput("today_tasks"),
-      
+
       h3("Tasks Completed Today"),
-      uiOutput("completed_today_tasks")
+      uiOutput("completed_today_tasks"),
+
+      h3("Workout Calories"),
+      plotOutput("workout_kcal_plot", height = "250px"),
+      textOutput("workout_kcal_total")
     )
   )
 )
@@ -158,6 +198,7 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
+        Workout  = "#5a4a1f",
         `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
@@ -166,6 +207,7 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
+        Workout  = "#f0e5d2",
         `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
@@ -243,6 +285,20 @@ server <- function(input, output, session) {
     )
   }
 
+  calc_workout_kcal <- function(exercise, reps_per_set, num_sets) {
+    factor <- switch(
+      tolower(exercise),
+      "pushups"      = 0.48,
+      "situps"       = 0.35,
+      "calf raises"  = 0.13,
+      "curls"        = 0.30,
+      0
+    )
+
+    total_reps <- reps_per_set * num_sets
+    total_reps * factor
+  }
+
   output$theme_styles <- renderUI({
     mode <- if (isTRUE(input$dark_mode)) "dark" else "light"
     tags$style(HTML(theme_css(mode)))
@@ -260,6 +316,9 @@ server <- function(input, output, session) {
   })
   observeEvent(input$ann_work, {
     updateTextInput(session, "annotation", value = "Work")
+  })
+  observeEvent(input$ann_workout, {
+    updateTextInput(session, "annotation", value = "Workout")
   })
   observeEvent(input$ann_shopping, {
     updateTextInput(session, "annotation", value = "Shopping list")
@@ -322,7 +381,19 @@ server <- function(input, output, session) {
   observeEvent(input$add_task, {
     task_text <- trimws(input$task)
     req(task_text)
-    
+
+    is_workout <- identical(input$annotation, "Workout")
+    workout_exercise <- if (is_workout) input$workout_exercise else NA_character_
+    workout_reps     <- if (is_workout) as.numeric(input$workout_reps) else NA_real_
+    workout_sets     <- if (is_workout) as.numeric(input$workout_sets) else NA_real_
+
+    if (is_workout) {
+      if (is.na(workout_reps) || workout_reps <= 0 || is.na(workout_sets) || workout_sets <= 0) {
+        showNotification("Please enter reps per set and number of sets greater than zero for workouts.", type = "error")
+        return(NULL)
+      }
+    }
+
     df <- tasks()
     
     # prevent double-add within 2 seconds
@@ -335,11 +406,17 @@ server <- function(input, output, session) {
     }
     
     new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
-    
+
+    workout_kcal <- if (is_workout) calc_workout_kcal(workout_exercise, workout_reps, workout_sets) else NA_real_
+
     new_row <- tibble(
       id           = new_id,
       task         = task_text,
       annotation   = input$annotation,
+      exercise     = workout_exercise,
+      reps_per_set = workout_reps,
+      num_sets     = if (is_workout) as.integer(workout_sets) else NA_integer_,
+      total_kcal   = workout_kcal,
       done         = FALSE,
       created_at   = Sys.time(),
       completed_at = as.POSIXct(NA)
@@ -530,6 +607,12 @@ server <- function(input, output, session) {
     subtasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
+
+  workout_tasks <- reactive({
+    tasks() %>%
+      filter(annotation == "Workout") %>%
+      mutate(total_kcal = as.numeric(total_kcal))
+  })
   
   
   #──────────────────────────────────────────
@@ -545,6 +628,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       item_label <- if (is_shopping) "item" else "subtask"
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
@@ -560,6 +644,25 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
+
+      if (is_workout) {
+        workout_reps <- ifelse(is.na(df$reps_per_set[i]), 0, df$reps_per_set[i])
+        workout_sets <- ifelse(is.na(df$num_sets[i]), 0, df$num_sets[i])
+        workout_kcal <- ifelse(is.na(df$total_kcal[i]), 0, df$total_kcal[i])
+
+        workout_details <- tags$span(
+          style = "font-size:0.9em; opacity:0.8;",
+          sprintf(
+            "%s — %s reps x %s sets (%.1f kcal)",
+            ifelse(is.na(df$exercise[i]), "Exercise", df$exercise[i]),
+            workout_reps,
+            workout_sets,
+            round(workout_kcal, 1)
+          )
+        )
+      } else {
+        workout_details <- NULL
+      }
 
       sub_panel <- if (id %in% expanded_ids) {
         div(
@@ -623,6 +726,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          workout_details,
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -654,6 +758,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -668,6 +773,24 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
+      if (is_workout) {
+        workout_reps <- ifelse(is.na(df$reps_per_set[i]), 0, df$reps_per_set[i])
+        workout_sets <- ifelse(is.na(df$num_sets[i]), 0, df$num_sets[i])
+        workout_kcal <- ifelse(is.na(df$total_kcal[i]), 0, df$total_kcal[i])
+
+        workout_details <- tags$span(
+          style = "font-size:0.9em; opacity:0.8;",
+          sprintf(
+            "%s — %s reps x %s sets (%.1f kcal)",
+            ifelse(is.na(df$exercise[i]), "Exercise", df$exercise[i]),
+            workout_reps,
+            workout_sets,
+            round(workout_kcal, 1)
+          )
+        )
+      } else {
+        workout_details <- NULL
+      }
       sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
@@ -737,6 +860,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          workout_details,
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -763,6 +887,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -777,6 +902,24 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
+      if (is_workout) {
+        workout_reps <- ifelse(is.na(df$reps_per_set[i]), 0, df$reps_per_set[i])
+        workout_sets <- ifelse(is.na(df$num_sets[i]), 0, df$num_sets[i])
+        workout_kcal <- ifelse(is.na(df$total_kcal[i]), 0, df$total_kcal[i])
+
+        workout_details <- tags$span(
+          style = "font-size:0.9em; opacity:0.8;",
+          sprintf(
+            "%s — %s reps x %s sets (%.1f kcal)",
+            ifelse(is.na(df$exercise[i]), "Exercise", df$exercise[i]),
+            workout_reps,
+            workout_sets,
+            round(workout_kcal, 1)
+          )
+        )
+      } else {
+        workout_details <- NULL
+      }
       sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
@@ -857,6 +1000,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          workout_details,
           subtask_badge,
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
           actionButton(
@@ -897,6 +1041,46 @@ server <- function(input, output, session) {
     }
 
     do.call(tagList, c(task_rows, subtask_rows))
+  })
+
+  output$workout_kcal_total <- renderText({
+    df <- workout_tasks()
+    if (nrow(df) == 0) {
+      return("No workout entries yet.")
+    }
+
+    total <- sum(df$total_kcal, na.rm = TRUE)
+    paste("Total planned kcal from workouts:", round(total, 1))
+  })
+
+  output$workout_kcal_plot <- renderPlot({
+    df <- workout_tasks()
+    if (nrow(df) == 0) return(NULL)
+
+    summary <- df %>%
+      mutate(exercise = ifelse(is.na(exercise) | exercise == "", "Exercise", exercise)) %>%
+      group_by(exercise) %>%
+      summarise(total_kcal = sum(total_kcal, na.rm = TRUE), .groups = "drop")
+
+    dark_mode <- isTRUE(input$dark_mode)
+    plot_bg   <- if (dark_mode) "#121212" else "#ffffff"
+    panel_bg  <- if (dark_mode) "#121212" else "#f7f7f7"
+    grid_col  <- if (dark_mode) "#2a2a2a" else "#dcdcdc"
+    text_col  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
+
+    ggplot(summary, aes(x = exercise, y = total_kcal)) +
+      geom_col(fill = "#f4a261") +
+      labs(x = "Exercise", y = "Planned kcal", title = "Workout Energy Expenditure") +
+      theme_minimal(base_size = 16) +
+      theme(
+        plot.background = element_rect(fill = plot_bg, color = NA),
+        panel.background = element_rect(fill = panel_bg, color = NA),
+        panel.grid.major = element_line(color = grid_col),
+        panel.grid.minor = element_line(color = grid_col),
+        axis.text = element_text(color = text_col),
+        axis.title = element_text(color = text_col),
+        plot.title = element_text(color = text_col)
+      )
   })
   
   
