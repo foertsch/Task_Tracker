@@ -105,7 +105,9 @@ ui <- fluidPage(
         
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
-        actionButton("add_task", "Add Task")
+        actionButton("add_task", "Add Task"),
+        br(), br(),
+        actionButton("export_shopping", "Export Shopping List")
       ),
       
       br(),  # space between sidebars
