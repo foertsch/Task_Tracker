@@ -31,6 +31,7 @@ ui <- fluidPage(
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
+        actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
         
         div(style = "display:none;", textInput("annotation", NULL)),
@@ -84,6 +85,7 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
+        `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
     } else {
@@ -91,6 +93,7 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
+        `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
     }
@@ -183,6 +186,9 @@ server <- function(input, output, session) {
   })
   observeEvent(input$ann_work, {
     updateTextInput(session, "annotation", value = "Work")
+  })
+  observeEvent(input$ann_shopping, {
+    updateTextInput(session, "annotation", value = "Shopping list")
   })
   observeEvent(input$ann_misc, {
     updateTextInput(session, "annotation", value = "Misc")
@@ -413,11 +419,20 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
+      is_shopping <- identical(df$annotation[i], "Shopping list")
+      item_label <- if (is_shopping) "item" else "subtask"
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
           style = "font-size:0.9em; opacity:0.75;",
-          paste0("(", subtask_count, " subtask", ifelse(subtask_count > 1, "s", ""), ")")
+          paste0(
+            "(",
+            subtask_count,
+            " ",
+            item_label,
+            ifelse(subtask_count > 1, "s", ""),
+            ")"
+          )
         )
       } else NULL
 
@@ -433,18 +448,24 @@ server <- function(input, output, session) {
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
                 "❌"
               ),
-              tags$span(
-                class = "task-toggle",
-                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
-                if (st_for_task$done[j]) "☑️" else "⬜"
-              ),
+              if (!is_shopping) {
+                tags$span(
+                  class = "task-toggle",
+                  onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
+                  if (st_for_task$done[j]) "☑️" else "⬜"
+                )
+              },
               tags$span(st_for_task$title[j])
             )
           }),
-          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          textInput(
+            paste0("new_sub_", id),
+            NULL,
+            placeholder = if (is_shopping) "New item" else "New subtask"
+          ),
           actionButton(
             paste0("add_sub_", id),
-            "Add Subtask",
+            if (is_shopping) "Add Item" else "Add Subtask",
             onclick = sprintf(
               "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
               id
@@ -498,7 +519,22 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-          sub_panel <- if (id %in% expanded_ids) {
+      is_shopping <- identical(df$annotation[i], "Shopping list")
+      subtask_count <- nrow(st_for_task)
+      subtask_badge <- if (subtask_count > 0) {
+        tags$span(
+          style = "font-size:0.9em; opacity:0.75;",
+          paste0(
+            "(",
+            subtask_count,
+            " ",
+            if (is_shopping) "item" else "subtask",
+            ifelse(subtask_count > 1, "s", ""),
+            ")"
+          )
+        )
+      } else NULL
+      sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
@@ -510,18 +546,24 @@ server <- function(input, output, session) {
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
                 "❌"
               ),
-              tags$span(
-                class = "task-toggle",
-                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
-                if (st_for_task$done[j]) "☑️" else "⬜"
-              ),
+              if (!is_shopping) {
+                tags$span(
+                  class = "task-toggle",
+                  onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
+                  if (st_for_task$done[j]) "☑️" else "⬜"
+                )
+              },
               tags$span(st_for_task$title[j])
             )
           }),
-          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          textInput(
+            paste0("new_sub_", id),
+            NULL,
+            placeholder = if (is_shopping) "New item" else "New subtask"
+          ),
           actionButton(
             paste0("add_sub_", id),
-            "Add Subtask",
+            if (is_shopping) "Add Item" else "Add Subtask",
             onclick = sprintf(
               "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
               id
@@ -546,6 +588,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          subtask_badge,
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
@@ -569,7 +612,22 @@ server <- function(input, output, session) {
     task_rows <- lapply(seq_len(nrow(df)), function(i) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-          sub_panel <- if (id %in% expanded_ids) {
+      is_shopping <- identical(df$annotation[i], "Shopping list")
+      subtask_count <- nrow(st_for_task)
+      subtask_badge <- if (subtask_count > 0) {
+        tags$span(
+          style = "font-size:0.9em; opacity:0.75;",
+          paste0(
+            "(",
+            subtask_count,
+            " ",
+            if (is_shopping) "item" else "subtask",
+            ifelse(subtask_count > 1, "s", ""),
+            ")"
+          )
+        )
+      } else NULL
+      sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
           lapply(seq_len(nrow(st_for_task)), function(j) {
@@ -581,18 +639,24 @@ server <- function(input, output, session) {
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
                 "❌"
               ),
-              tags$span(
-                class = "task-toggle",
-                onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
-                if (st_for_task$done[j]) "☑️" else "⬜"
-              ),
+              if (!is_shopping) {
+                tags$span(
+                  class = "task-toggle",
+                  onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority:'event'});", sid),
+                  if (st_for_task$done[j]) "☑️" else "⬜"
+                )
+              },
               tags$span(st_for_task$title[j])
             )
           }),
-          textInput(paste0("new_sub_", id), NULL, placeholder = "New subtask"),
+          textInput(
+            paste0("new_sub_", id),
+            NULL,
+            placeholder = if (is_shopping) "New item" else "New subtask"
+          ),
           actionButton(
             paste0("add_sub_", id),
-            "Add Subtask",
+            if (is_shopping) "Add Item" else "Add Subtask",
             onclick = sprintf(
               "Shiny.setInputValue('add_subtask', {parent:%d, nonce:Math.random()}, {priority:'event'});",
               id
@@ -617,6 +681,7 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
+          subtask_badge,
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
           actionButton(
             paste0("expand_", id),
