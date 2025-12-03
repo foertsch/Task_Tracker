@@ -597,14 +597,17 @@ server <- function(input, output, session) {
         )
       } else NULL
 
-      export_btn <- if (is_shopping) {
-        actionButton(
-          paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
-          style = "padding:2px 6px; font-size:0.85em;",
-          onclick = sprintf(
-            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-            id
+      export_row <- if (is_shopping) {
+        tags$div(
+          style = "margin-top:4px; display:flex; justify-content:center;",
+          actionButton(
+            paste0("export_shopping_", id),
+            sprintf("Export Shopping list - %s", df$task[i]),
+            style = "padding:2px 6px; font-size:0.85em;",
+            onclick = sprintf(
+              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
           )
         )
       } else NULL
@@ -644,12 +647,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        if (!is.null(export_btn)) {
-          tags$div(
-            style = "margin-top:4px; display:flex; justify-content:center;", 
-            export_btn
-          )
-        },
+        export_row,
         sub_panel
       )
     })
@@ -724,14 +722,17 @@ server <- function(input, output, session) {
         )
       } else NULL
 
-      export_btn <- if (is_shopping) {
-        actionButton(
-          paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
-          style = "padding:2px 6px; font-size:0.85em;",
-          onclick = sprintf(
-            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-            id
+      export_row <- if (is_shopping) {
+        tags$div(
+          style = "margin-top:4px; display:flex; justify-content:center;",
+          actionButton(
+            paste0("export_shopping_", id),
+            sprintf("Export Shopping list - %s", df$task[i]),
+            style = "padding:2px 6px; font-size:0.85em;",
+            onclick = sprintf(
+              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
           )
         )
       } else NULL
@@ -771,12 +772,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        if (!is.null(export_btn)) {
-          tags$div(
-            style = "margin-top:4px; display:flex; justify-content:center;", 
-            export_btn
-          )
-        },
+        export_row,
         sub_panel
       )
     })
@@ -846,14 +842,17 @@ server <- function(input, output, session) {
         )
       } else NULL
 
-      export_btn <- if (is_shopping) {
-        actionButton(
-          paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
-          style = "padding:2px 6px; font-size:0.85em;",
-          onclick = sprintf(
-            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-            id
+      export_row <- if (is_shopping) {
+        tags$div(
+          style = "margin-top:4px; display:flex; justify-content:center;",
+          actionButton(
+            paste0("export_shopping_", id),
+            sprintf("Export Shopping list - %s", df$task[i]),
+            style = "padding:2px 6px; font-size:0.85em;",
+            onclick = sprintf(
+              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+              id
+            )
           )
         )
       } else NULL
@@ -894,12 +893,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        if (!is.null(export_btn)) {
-          tags$div(
-            style = "margin-top:4px; display:flex; justify-content:center;", 
-            export_btn
-          )
-        },
+        export_row,
         sub_panel
       )
     })
