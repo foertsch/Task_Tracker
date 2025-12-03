@@ -209,7 +209,8 @@ server <- function(input, output, session) {
       "  margin: 4px 8px 8px 0;",
       "  padding: 8px 12px;",
       "  border-radius: 8px;",
-      "  max-width: 350px;",
+      "  max-width: 520px;",
+      "  min-width: 360px;",
       "  white-space: normal;",
       "  color: ", card_text, ";",
       "  box-shadow: ", card_shadow, ";",
@@ -564,7 +565,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px;",
+              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -599,7 +600,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px;",
+          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           if (is_shopping) {
             actionButton(
@@ -673,7 +674,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px;",
+              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -708,7 +709,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px;",
+          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           if (is_shopping) {
             actionButton(
@@ -777,7 +778,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px;",
+              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -812,7 +813,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px;",
+          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "opacity:0.7;", df$annotation[i]),
           if (is_shopping) {
             actionButton(
@@ -854,7 +855,7 @@ server <- function(input, output, session) {
           class = "task-card-wrapper",
           style = "background-color:#f5f5f5;",
           tags$div(
-            style = "display:flex; align-items:center; gap:8px;",
+          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
             tags$span("Subtask:"),
             tags$span(style = "font-weight:bold;", completed_subs$title[j]),
             tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M"))),
