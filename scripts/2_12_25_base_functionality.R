@@ -31,6 +31,7 @@ ui <- fluidPage(
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
+        actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
         
         div(style = "display:none;", textInput("annotation", NULL)),
@@ -84,6 +85,7 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
+        `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
     } else {
@@ -91,6 +93,7 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
+        `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
     }
@@ -183,6 +186,9 @@ server <- function(input, output, session) {
   })
   observeEvent(input$ann_work, {
     updateTextInput(session, "annotation", value = "Work")
+  })
+  observeEvent(input$ann_shopping, {
+    updateTextInput(session, "annotation", value = "Shopping list")
   })
   observeEvent(input$ann_misc, {
     updateTextInput(session, "annotation", value = "Misc")
