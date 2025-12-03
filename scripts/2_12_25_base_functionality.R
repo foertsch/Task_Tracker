@@ -6,6 +6,14 @@ library(ggplot2)
 
 log_dir <- paste0(dirname(getSourceEditorContext()$path),"/../logs/")
 
+ensure_log_dir <- function() {
+  if (!dir.exists(log_dir)) {
+    dir.create(log_dir, recursive = TRUE, showWarnings = FALSE)
+  }
+}
+
+ensure_log_dir()
+
 daily_log_path <- function(date = Sys.Date()) {
   file.path(log_dir, paste0("tasks_", date, ".csv"))
 }
@@ -203,24 +211,30 @@ server <- function(input, output, session) {
   # Load today's log file OR previous file
   #──────────────────────────────────────────
   tasks <- reactiveVal({
+    ensure_log_dir()
     today_file <- daily_log_path()
     
     if (file.exists(today_file)) {
-      df <- read.csv(today_file, stringsAsFactors = FALSE)
+      df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
       files <- list.files(log_dir, pattern = "^tasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
       if (length(files) == 0) {
-        df <- tibble(
-          id           = integer(),
-          task         = character(),
-          annotation   = character(),
-          done         = logical(),
-          created_at   = as.POSIXct(character()),
-          completed_at = as.POSIXct(character())
-        )
+        df <- NULL
       } else {
-        df <- read.csv(files[which.max(file.info(files)$mtime)], stringsAsFactors = FALSE)
+        latest_file <- files[which.max(file.info(files)$mtime)]
+        df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
       }
+    }
+
+    if (is.null(df)) {
+      df <- tibble(
+        id           = integer(),
+        task         = character(),
+        annotation   = character(),
+        done         = logical(),
+        created_at   = as.POSIXct(character()),
+        completed_at = as.POSIXct(character())
+      )
     }
     
     if (nrow(df) > 0) {
@@ -239,24 +253,30 @@ server <- function(input, output, session) {
   #subtasks
 
   subtasks <- reactiveVal({
+    ensure_log_dir()
     today_file <- subtask_log_path()
 
     if (file.exists(today_file)) {
-      df <- read.csv(today_file, stringsAsFactors = FALSE)
+      df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
       files <- list.files(log_dir, pattern = "^subtasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
       if (length(files) == 0) {
-        df <- tibble(
-          sub_id = integer(),
-          parent_id = integer(),
-          title = character(),
-          done = logical(),
-          created_at = as.POSIXct(character()),
-          completed_at = as.POSIXct(character())
-        )
+        df <- NULL
       } else {
-        df <- read.csv(files[which.max(file.info(files)$mtime)], stringsAsFactors = FALSE)
+        latest_file <- files[which.max(file.info(files)$mtime)]
+        df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
       }
+    }
+
+    if (is.null(df)) {
+      df <- tibble(
+        sub_id = integer(),
+        parent_id = integer(),
+        title = character(),
+        done = logical(),
+        created_at = as.POSIXct(character()),
+        completed_at = as.POSIXct(character())
+      )
     }
 
     if (nrow(df) > 0) {
@@ -884,6 +904,7 @@ server <- function(input, output, session) {
   # Write out today's CSV
   #──────────────────────────────────────────
   observe({
+    ensure_log_dir()
     df <- tasks()
     if (nrow(df) > 0) {
       df$created_at   <- format(df$created_at, "%Y-%m-%d %H:%M")
@@ -893,7 +914,12 @@ server <- function(input, output, session) {
         format(df$completed_at, "%Y-%m-%d %H:%M")
       )
     }
-    write.csv(df, daily_log_path(), row.names = FALSE)
+    tryCatch(
+      write.csv(df, daily_log_path(), row.names = FALSE),
+      error = function(e) {
+        message("Failed to write task log: ", conditionMessage(e))
+      }
+    )
 
     st <- subtasks()
     if (nrow(st) > 0) {
@@ -904,7 +930,12 @@ server <- function(input, output, session) {
         format(st$completed_at, "%Y-%m-%d %H:%M")
       )
     }
-    write.csv(st, subtask_log_path(), row.names = FALSE)
+    tryCatch(
+      write.csv(st, subtask_log_path(), row.names = FALSE),
+      error = function(e) {
+        message("Failed to write subtask log: ", conditionMessage(e))
+      }
+    )
   })
   
 }
