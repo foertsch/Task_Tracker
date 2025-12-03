@@ -645,7 +645,10 @@ server <- function(input, output, session) {
           )
         ),
         if (!is.null(export_btn)) {
-          tags$div(style = "margin-top:4px;", export_btn)
+          tags$div(
+            style = "margin-top:4px; display:flex; justify-content:center;", 
+            export_btn
+          )
         },
         sub_panel
       )
@@ -769,7 +772,10 @@ server <- function(input, output, session) {
           )
         ),
         if (!is.null(export_btn)) {
-          tags$div(style = "margin-top:4px;", export_btn)
+          tags$div(
+            style = "margin-top:4px; display:flex; justify-content:center;", 
+            export_btn
+          )
         },
         sub_panel
       )
@@ -889,7 +895,10 @@ server <- function(input, output, session) {
           )
         ),
         if (!is.null(export_btn)) {
-          tags$div(style = "margin-top:4px;", export_btn)
+          tags$div(
+            style = "margin-top:4px; display:flex; justify-content:center;", 
+            export_btn
+          )
         },
         sub_panel
       )
