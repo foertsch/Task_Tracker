@@ -478,7 +478,7 @@ server <- function(input, output, session) {
     }
 
     list_name    <- shopping_task$task[1]
-    export_lines <- c(paste("Shopping list -", list_name), shopping_items$title)
+    export_lines <- c(list_name, shopping_items$title)
     export_path  <- file.path(script_dir, "shopping.txt")
     export_py    <- file.path(script_dir, "export_to_notes.py")
 
