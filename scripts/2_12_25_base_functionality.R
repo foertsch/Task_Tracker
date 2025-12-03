@@ -145,6 +145,29 @@ ui <- fluidPage(
         actionButton("ann_misc", "Misc"),
 
         div(style = "display:none;", textInput("annotation", NULL)),
+        conditionalPanel(
+          condition = "input.annotation == 'Workout'",
+          selectInput(
+            "workout_exercise",
+            "Exercise",
+            choices = c("Pushups", "Situps", "Calf Raises", "Curls"),
+            selected = "Pushups"
+          ),
+          numericInput(
+            "workout_reps",
+            "Reps per set",
+            value = 10,
+            min = 1,
+            step = 1
+          ),
+          numericInput(
+            "workout_sets",
+            "Number of sets",
+            value = 3,
+            min = 1,
+            step = 1
+          )
+        ),
         br(),
         actionButton("add_task", "Add Task"),
         br(), br()
