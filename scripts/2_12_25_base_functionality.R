@@ -453,25 +453,32 @@ server <- function(input, output, session) {
   # Export shopping list items to Notes
   #──────────────────────────────────────────
   observeEvent(input$export_shopping, {
+    payload <- input$export_shopping
+    if (is.null(payload$parent)) return()
+
+    target_id <- as.integer(payload$parent)
     df <- normalize_tasks(tasks())
     st <- normalize_subtasks(subtasks())
 
-    shopping_tasks <- df %>% filter(annotation == "Shopping list")
+    shopping_task <- df %>% filter(id == target_id, annotation == "Shopping list")
+    if (nrow(shopping_task) == 0) {
+      showNotification("Shopping list not found.", type = "error")
+      return()
+    }
+
     shopping_items <- st %>%
-      filter(parent_id %in% shopping_tasks$id) %>%
+      filter(parent_id == target_id) %>%
       mutate(title = trimws(title)) %>%
-      filter(title != "")
+      filter(title != "") %>%
+      arrange(created_at, sub_id)
 
     if (nrow(shopping_items) == 0) {
       showNotification("No shopping list items to export.", type = "message")
       return()
     }
 
-    shopping_items <- shopping_items %>%
-      mutate(parent_order = match(parent_id, shopping_tasks$id)) %>%
-      arrange(parent_order, created_at, sub_id)
-
-    export_lines <- shopping_items$title
+    list_name    <- shopping_task$task[1]
+    export_lines <- c(paste("Shopping list -", list_name), shopping_items$title)
     export_path  <- file.path(script_dir, "shopping.txt")
     export_py    <- file.path(script_dir, "export_to_notes.py")
 
@@ -491,7 +498,7 @@ server <- function(input, output, session) {
     )
 
     if (is.numeric(status) && status == 0) {
-      showNotification("Shopping list exported to Notes.", type = "message")
+      showNotification(sprintf("Shopping list '%s' exported to Notes.", list_name), type = "message")
     } else {
       showNotification("Export command failed; see R console for details.", type = "error")
       message("Export command output: ", status)
@@ -594,6 +601,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -692,6 +710,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -785,6 +814,17 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px;",
           tags$span(style = "opacity:0.7;", df$annotation[i]),
+          if (is_shopping) {
+            actionButton(
+              paste0("export_shopping_", id),
+              sprintf("Export Shopping list - %s", df$task[i]),
+              style = "padding:2px 6px; font-size:0.85em;",
+              onclick = sprintf(
+                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+                id
+              )
+            )
+          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
