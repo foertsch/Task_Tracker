@@ -5,10 +5,21 @@ import sys
 with open(sys.argv[1], "r") as f:
     lines = [line.strip() for line in f if line.strip()]
 
-n = len(lines)
+if not lines:
+    sys.exit(0)
+
+list_name = lines[0]
+item_lines = lines[1:] if len(lines) > 1 else []
+
+# If we only have a single line, treat it as both the name and the first item
+if not item_lines:
+    item_lines = [list_name]
+
+title_text = f"Shopping List - {list_name}"
+item_count = len(item_lines)
 
 script = f'''
-set itemList to {{ {", ".join([f'"{line}"' for line in lines])} }}
+set itemList to {{ {", ".join([f'"{line}"' for line in item_lines])} }}
 
 tell application "Notes"
     activate
@@ -40,7 +51,7 @@ tell application "System Events"
         --------------------------------------------------------------------
         -- STEP 2: Create the rest of the checklist items
         --------------------------------------------------------------------
-        repeat {n - 1} times
+        repeat {item_count - 1} times
             keystroke return
             delay 0.05
         end repeat
@@ -48,7 +59,7 @@ tell application "System Events"
         --------------------------------------------------------------------
         -- STEP 3: Move back to TOP USING ONLY ARROW KEYS (safe)
         --------------------------------------------------------------------
-        repeat {n - 1} times
+        repeat {item_count - 1} times
             key code 126 -- ↑
             delay 0.05
         end repeat
@@ -71,13 +82,13 @@ tell application "System Events"
         --------------------------------------------------------------------
         -- STEP 5: Go back to the VERY top and insert header
         --------------------------------------------------------------------
-        repeat {n} times
+        repeat {item_count} times
             key code 126 -- ↑
             delay 0.05
         end repeat
 
         -- Insert header before checklist
-        keystroke "Shopping List"
+        keystroke "{title_text}"
         keystroke return
 
         key code 126 -- ↑
