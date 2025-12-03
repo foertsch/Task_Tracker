@@ -3,6 +3,7 @@ library(tibble)
 library(dplyr)
 #library(rstudioapi)
 library(ggplot2)
+library(jsonlite)
 
 script_dir <- getwd()
 #log_dir <- file.path(app_dir, "logs")
@@ -35,6 +36,7 @@ normalize_tasks <- function(df) {
       exercise     = character(),
       reps_per_set = numeric(),
       num_sets     = integer(),
+      workout_plan = character(),
       total_kcal   = numeric(),
       done         = logical(),
       created_at   = as.POSIXct(character()),
@@ -50,6 +52,7 @@ normalize_tasks <- function(df) {
   if (!"exercise" %in% names(df)) df$exercise <- rep(NA_character_, n)
   if (!"reps_per_set" %in% names(df)) df$reps_per_set <- rep(NA_real_, n)
   if (!"num_sets" %in% names(df)) df$num_sets <- rep(NA_integer_, n)
+  if (!"workout_plan" %in% names(df)) df$workout_plan <- rep(NA_character_, n)
   if (!"total_kcal" %in% names(df)) df$total_kcal <- rep(NA_real_, n)
   if (!"done" %in% names(df)) df$done <- rep(NA, n)
   if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
@@ -61,10 +64,30 @@ normalize_tasks <- function(df) {
   df$exercise     <- as.character(df$exercise)
   df$reps_per_set <- as.numeric(df$reps_per_set)
   df$num_sets     <- as.integer(df$num_sets)
+  df$workout_plan <- as.character(df$workout_plan)
   df$total_kcal   <- as.numeric(df$total_kcal)
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
+
+  # backfill workout plan strings from legacy single-exercise columns when needed
+  if (n > 0 && "workout_plan" %in% names(df)) {
+    for (i in seq_len(n)) {
+      if (is.na(df$workout_plan[i]) || df$workout_plan[i] == "") {
+        if (!is.na(df$exercise[i]) && df$exercise[i] != "") {
+          legacy_plan <- tibble(
+            exercise     = df$exercise[i],
+            reps_per_set = df$reps_per_set[i],
+            num_sets     = df$num_sets[i]
+          )
+          df$workout_plan[i] <- toJSON(legacy_plan, auto_unbox = TRUE)
+        } else if (identical(df$annotation[i], "Workout")) {
+          df$workout_plan[i] <- toJSON(tibble(exercise = character(), reps_per_set = numeric(), num_sets = integer()), auto_unbox = TRUE)
+        }
+      }
+    }
+  }
+
   df
 }
 
@@ -287,20 +310,68 @@ server <- function(input, output, session) {
     )
   }
 
-  calc_workout_kcal <- function(exercise, reps_per_set, num_sets) {
-    if (is.na(reps_per_set) || is.na(num_sets)) return(NA_real_)
+  parse_workout_plan <- function(plan_str) {
+    if (is.null(plan_str) || is.na(plan_str) || plan_str == "") {
+      return(tibble(exercise = character(), reps_per_set = numeric(), num_sets = integer()))
+    }
 
-    factor <- switch(
-      tolower(exercise),
+    parsed <- tryCatch(fromJSON(plan_str, simplifyDataFrame = TRUE), error = function(e) NULL)
+    if (is.null(parsed)) {
+      return(tibble(exercise = character(), reps_per_set = numeric(), num_sets = integer()))
+    }
+
+    as_tibble(parsed) %>%
+      mutate(
+        exercise     = as.character(exercise),
+        reps_per_set = as.numeric(reps_per_set),
+        num_sets     = as.integer(num_sets)
+      )
+  }
+
+  serialize_workout_plan <- function(plan_df) {
+    toJSON(plan_df, auto_unbox = TRUE)
+  }
+
+  ensure_plan_with_blank_row <- function(plan_df) {
+    if (nrow(plan_df) == 0) {
+      plan_df <- tibble(exercise = "", reps_per_set = NA_real_, num_sets = NA_integer_)
+    }
+
+    last_row <- plan_df[nrow(plan_df), ]
+    if (!is.na(last_row$exercise) && last_row$exercise != "") {
+      plan_df <- bind_rows(plan_df, tibble(exercise = "", reps_per_set = NA_real_, num_sets = NA_integer_))
+    }
+
+    plan_df
+  }
+
+  calc_workout_kcal <- function(plan_df) {
+    if (is.null(plan_df) || nrow(plan_df) == 0) return(NA_real_)
+
+    plan_df <- plan_df %>%
+      mutate(
+        exercise     = tolower(trimws(exercise)),
+        reps_per_set = as.numeric(reps_per_set),
+        num_sets     = as.numeric(num_sets)
+      ) %>%
+      filter(exercise != "", !is.na(reps_per_set), !is.na(num_sets), reps_per_set > 0, num_sets > 0)
+
+    if (nrow(plan_df) == 0) return(NA_real_)
+
+    factors <- c(
       "pushups"      = 0.48,
       "situps"       = 0.35,
       "calf raises"  = 0.13,
-      "curls"        = 0.30,
-      0
+      "curls"        = 0.30
     )
 
-    total_reps <- reps_per_set * num_sets
-    total_reps * factor
+    plan_df$factor <- factors[plan_df$exercise]
+    plan_df$factor[is.na(plan_df$factor)] <- 0
+
+    totals <- plan_df$reps_per_set * plan_df$num_sets * plan_df$factor
+    if (length(totals) == 0) return(NA_real_)
+
+    sum(totals)
   }
 
   output$theme_styles <- renderUI({
@@ -314,50 +385,98 @@ server <- function(input, output, session) {
     idx <- which(df$id == task_id)
     if (length(idx) != 1) return(NULL)
 
-    exercise_id <- paste0("exercise_", task_id)
-    reps_id     <- paste0("reps_", task_id)
-    sets_id     <- paste0("sets_", task_id)
+    plan_df <- parse_workout_plan(df$workout_plan[idx])
+    plan_df <- ensure_plan_with_blank_row(plan_df)
 
-    df$exercise[idx]     <- input[[exercise_id]]
-    df$reps_per_set[idx] <- as.numeric(input[[reps_id]])
-    df$num_sets[idx]     <- as.integer(input[[sets_id]])
+    rows <- seq_len(nrow(plan_df))
+    updated_plan <- lapply(rows, function(r) {
+      exercise_id <- paste0("exercise_", task_id, "_", r)
+      reps_id     <- paste0("reps_", task_id, "_", r)
+      sets_id     <- paste0("sets_", task_id, "_", r)
+
+      exercise_val <- input[[exercise_id]]
+      reps_val     <- input[[reps_id]]
+      sets_val     <- input[[sets_id]]
+
+      tibble(
+        exercise     = if (is.null(exercise_val)) plan_df$exercise[r] else exercise_val,
+        reps_per_set = if (is.null(reps_val)) plan_df$reps_per_set[r] else as.numeric(reps_val),
+        num_sets     = if (is.null(sets_val)) plan_df$num_sets[r] else as.integer(sets_val)
+      )
+    }) %>% bind_rows()
+
+    updated_plan <- updated_plan %>% filter(!is.na(exercise), exercise != "")
+
+    df$workout_plan[idx] <- serialize_workout_plan(updated_plan)
 
     if (identical(df$annotation[idx], "Workout") && df$done[idx]) {
-      df$total_kcal[idx] <- calc_workout_kcal(df$exercise[idx], df$reps_per_set[idx], df$num_sets[idx])
+      df$total_kcal[idx] <- calc_workout_kcal(updated_plan)
     } else if (identical(df$annotation[idx], "Workout")) {
       df$total_kcal[idx] <- NA_real_
+    }
+
+    if (nrow(updated_plan) > 0) {
+      df$exercise[idx]     <- updated_plan$exercise[1]
+      df$reps_per_set[idx] <- updated_plan$reps_per_set[1]
+      df$num_sets[idx]     <- updated_plan$num_sets[1]
+    } else {
+      df$exercise[idx]     <- NA_character_
+      df$reps_per_set[idx] <- NA_real_
+      df$num_sets[idx]     <- NA_integer_
     }
 
     tasks(df)
     invisible(NULL)
   }
 
-  registered_workout_inputs <- reactiveVal(integer())
+  registered_workout_inputs <- reactiveVal(character())
 
   observe({
     df <- tasks()
+    workout_rows <- list()
     ids <- df$id[df$annotation == "Workout"]
-    new_ids <- setdiff(ids, registered_workout_inputs())
-    if (length(new_ids) == 0) return()
+    for (task_id in ids) {
+      plan_df <- parse_workout_plan(df$workout_plan[df$id == task_id])
+      plan_df <- ensure_plan_with_blank_row(plan_df)
+      workout_rows[[as.character(task_id)]] <- seq_len(nrow(plan_df))
+    }
 
-    for (task_id in new_ids) {
+    to_register <- character()
+    if (length(workout_rows) > 0) {
+      for (task_id in names(workout_rows)) {
+        rows <- workout_rows[[task_id]]
+        for (r in rows) {
+          to_register <- c(to_register, paste(task_id, r, sep = "_"))
+        }
+      }
+    }
+
+    new_keys <- setdiff(to_register, registered_workout_inputs())
+    if (length(new_keys) == 0) return()
+
+    for (key in new_keys) {
+      parts <- strsplit(key, "_")[[1]]
+      id_local <- as.integer(parts[1])
+      row_local <- as.integer(parts[2])
+
       local({
-        id_local <- task_id
-        observeEvent(input[[paste0("exercise_", id_local)]], {
-          update_workout_details(id_local)
-        }, ignoreInit = TRUE)
-
-        observeEvent(input[[paste0("reps_", id_local)]], {
-          update_workout_details(id_local)
-        }, ignoreInit = TRUE)
-
-        observeEvent(input[[paste0("sets_", id_local)]], {
-          update_workout_details(id_local)
-        }, ignoreInit = TRUE)
+        id_l <- id_local
+        row_l <- row_local
+        observeEvent(
+          list(
+            input[[paste0("exercise_", id_l, "_", row_l)]],
+            input[[paste0("reps_", id_l, "_", row_l)]],
+            input[[paste0("sets_", id_l, "_", row_l)]]
+          ),
+          {
+            update_workout_details(id_l)
+          },
+          ignoreInit = TRUE
+        )
       })
     }
 
-    registered_workout_inputs(c(registered_workout_inputs(), new_ids))
+    registered_workout_inputs(c(registered_workout_inputs(), new_keys))
   })
   
   
@@ -453,13 +572,20 @@ server <- function(input, output, session) {
 
     new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
 
+    workout_plan <- if (is_workout) {
+      serialize_workout_plan(tibble(exercise = "", reps_per_set = NA_real_, num_sets = NA_integer_))
+    } else {
+      NA_character_
+    }
+
     new_row <- tibble(
       id           = new_id,
       task         = task_text,
       annotation   = input$annotation,
-      exercise     = if (is_workout) "Pushups" else NA_character_,
-      reps_per_set = if (is_workout) 10 else NA_real_,
-      num_sets     = if (is_workout) 3L else NA_integer_,
+      exercise     = if (is_workout) NA_character_ else NA_character_,
+      reps_per_set = if (is_workout) NA_real_ else NA_real_,
+      num_sets     = if (is_workout) NA_integer_ else NA_integer_,
+      workout_plan = workout_plan,
       total_kcal   = NA_real_,
       done         = FALSE,
       created_at   = Sys.time(),
@@ -486,19 +612,19 @@ server <- function(input, output, session) {
     is_workout <- identical(df$annotation[idx], "Workout")
 
     if (marking_done && is_workout) {
-      exercise_input <- input[[paste0("exercise_", id)]]
-      reps_input     <- input[[paste0("reps_", id)]]
-      sets_input     <- input[[paste0("sets_", id)]]
+      plan_df <- parse_workout_plan(df$workout_plan[idx])
 
-      if (!is.null(exercise_input)) df$exercise[idx] <- exercise_input
-      if (!is.null(reps_input)) df$reps_per_set[idx] <- as.numeric(reps_input)
-      if (!is.null(sets_input)) df$num_sets[idx] <- as.integer(sets_input)
+      # refresh stored plan with current inputs before validation
+      update_workout_details(id)
+      df <- tasks()
+      idx <- which(df$id == id)
+      plan_df <- parse_workout_plan(df$workout_plan[idx])
 
-      reps <- df$reps_per_set[idx]
-      sets <- df$num_sets[idx]
-      if (is.na(reps) || reps <= 0 || is.na(sets) || sets <= 0) {
+      has_valid_entry <- nrow(plan_df %>% filter(!is.na(exercise), exercise != "", !is.na(reps_per_set), reps_per_set > 0, !is.na(num_sets), num_sets > 0)) > 0
+
+      if (!has_valid_entry) {
         showNotification(
-          "Please provide exercise details (reps and sets greater than zero) before completing the workout.",
+          "Please add at least one exercise with reps and sets greater than zero before completing the workout.",
           type = "error"
         )
         return(NULL)
@@ -510,7 +636,8 @@ server <- function(input, output, session) {
     if (df$done[idx]) {
       df$completed_at[idx] <- Sys.time()
       if (is_workout) {
-        df$total_kcal[idx] <- calc_workout_kcal(df$exercise[idx], df$reps_per_set[idx], df$num_sets[idx])
+        plan_df <- parse_workout_plan(df$workout_plan[idx])
+        df$total_kcal[idx] <- calc_workout_kcal(plan_df)
       }
     } else {
       df$completed_at[idx] <- as.POSIXct(NA)
@@ -721,36 +848,41 @@ server <- function(input, output, session) {
 
       workout_inputs <- NULL
       if (is_workout) {
-        exercise_value <- ifelse(is.na(df$exercise[i]), "Pushups", df$exercise[i])
-        reps_value     <- ifelse(is.na(df$reps_per_set[i]), 10, df$reps_per_set[i])
-        sets_value     <- ifelse(is.na(df$num_sets[i]), 3, df$num_sets[i])
+        plan_df <- parse_workout_plan(df$workout_plan[i])
+        plan_df <- ensure_plan_with_blank_row(plan_df)
 
         workout_inputs <- div(
-          style = "display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; font-size:0.9em;",
-          selectInput(
-            paste0("exercise_", id),
-            "Exercise",
-            choices = c("Pushups", "Situps", "Calf Raises", "Curls"),
-            selected = exercise_value,
-            width = "140px"
-          ),
-          numericInput(
-            paste0("reps_", id),
-            "Reps per set",
-            value = reps_value,
-            min = 1,
-            step = 1,
-            width = "140px"
-          ),
-          numericInput(
-            paste0("sets_", id),
-            "Number of sets",
-            value = sets_value,
-            min = 1,
-            step = 1,
-            width = "140px"
-          ),
-          tags$div(style = "font-size:0.85em; opacity:0.75;", "Calories calculated after completion")
+          style = "display:flex; flex-direction:column; gap:6px; font-size:0.9em;",
+          lapply(seq_len(nrow(plan_df)), function(row_idx) {
+            row_data <- plan_df[row_idx, ]
+            div(
+              style = "display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end;",
+              selectInput(
+                paste0("exercise_", id, "_", row_idx),
+                if (row_idx == 1) "Exercise" else NULL,
+                choices = c("", "Pushups", "Situps", "Calf Raises", "Curls"),
+                selected = ifelse(is.na(row_data$exercise), "", row_data$exercise),
+                width = "140px"
+              ),
+              numericInput(
+                paste0("reps_", id, "_", row_idx),
+                if (row_idx == 1) "Reps per set" else NULL,
+                value = ifelse(is.na(row_data$reps_per_set), 0, row_data$reps_per_set),
+                min = 0,
+                step = 1,
+                width = "140px"
+              ),
+              numericInput(
+                paste0("sets_", id, "_", row_idx),
+                if (row_idx == 1) "Number of sets" else NULL,
+                value = ifelse(is.na(row_data$num_sets), 0, row_data$num_sets),
+                min = 0,
+                step = 1,
+                width = "140px"
+              )
+            )
+          }),
+          tags$div(style = "font-size:0.85em; opacity:0.75;", "Select an exercise to add another row automatically. Calories are calculated after completion.")
         )
       }
 
@@ -864,8 +996,8 @@ server <- function(input, output, session) {
         )
       } else NULL
       if (is_workout) {
-        workout_reps <- ifelse(is.na(df$reps_per_set[i]), 0, df$reps_per_set[i])
-        workout_sets <- ifelse(is.na(df$num_sets[i]), 0, df$num_sets[i])
+        plan_df <- parse_workout_plan(df$workout_plan[i])
+        entries <- plan_df %>% filter(!is.na(exercise), exercise != "")
         workout_kcal <- df$total_kcal[i]
 
         kcal_note <- if (!is.na(workout_kcal)) {
@@ -874,16 +1006,19 @@ server <- function(input, output, session) {
           "(kcal shown after completion)"
         }
 
-        workout_details <- tags$span(
-          style = "font-size:0.9em; opacity:0.8;",
-          sprintf(
-            "%s — %s reps x %s sets %s",
-            ifelse(is.na(df$exercise[i]), "Exercise", df$exercise[i]),
-            workout_reps,
-            workout_sets,
-            kcal_note
+        if (nrow(entries) > 0) {
+          workout_details <- tags$div(
+            style = "font-size:0.9em; opacity:0.8; display:flex; gap:6px; flex-wrap:wrap; align-items:center;",
+            tags$span(kcal_note),
+            lapply(seq_len(nrow(entries)), function(r) {
+              tags$span(
+                sprintf("%s — %s reps x %s sets", entries$exercise[r], entries$reps_per_set[r], entries$num_sets[r])
+              )
+            })
           )
-        )
+        } else {
+          workout_details <- tags$span(style = "font-size:0.9em; opacity:0.8;", paste("Workout setup", kcal_note))
+        }
       } else {
         workout_details <- NULL
       }
@@ -999,8 +1134,8 @@ server <- function(input, output, session) {
         )
       } else NULL
       if (is_workout) {
-        workout_reps <- ifelse(is.na(df$reps_per_set[i]), 0, df$reps_per_set[i])
-        workout_sets <- ifelse(is.na(df$num_sets[i]), 0, df$num_sets[i])
+        plan_df <- parse_workout_plan(df$workout_plan[i])
+        entries <- plan_df %>% filter(!is.na(exercise), exercise != "")
         workout_kcal <- df$total_kcal[i]
 
         kcal_note <- if (!is.na(workout_kcal)) {
@@ -1009,16 +1144,19 @@ server <- function(input, output, session) {
           "(kcal shown after completion)"
         }
 
-        workout_details <- tags$span(
-          style = "font-size:0.9em; opacity:0.8;",
-          sprintf(
-            "%s — %s reps x %s sets %s",
-            ifelse(is.na(df$exercise[i]), "Exercise", df$exercise[i]),
-            workout_reps,
-            workout_sets,
-            kcal_note
+        if (nrow(entries) > 0) {
+          workout_details <- tags$div(
+            style = "font-size:0.9em; opacity:0.8; display:flex; gap:6px; flex-wrap:wrap; align-items:center;",
+            tags$span(kcal_note),
+            lapply(seq_len(nrow(entries)), function(r) {
+              tags$span(
+                sprintf("%s — %s reps x %s sets", entries$exercise[r], entries$reps_per_set[r], entries$num_sets[r])
+              )
+            })
           )
-        )
+        } else {
+          workout_details <- tags$span(style = "font-size:0.9em; opacity:0.8;", paste("Workout setup", kcal_note))
+        }
       } else {
         workout_details <- NULL
       }
