@@ -21,6 +21,62 @@ daily_log_path <- function(date = Sys.Date()) {
 subtask_log_path <- function(date = Sys.Date()) {
   file.path(log_dir, paste0("subtasks_", date, ".csv"))
 }
+
+normalize_tasks <- function(df) {
+  if (is.null(df)) {
+    df <- tibble(
+      id           = integer(),
+      task         = character(),
+      annotation   = character(),
+      done         = logical(),
+      created_at   = as.POSIXct(character()),
+      completed_at = as.POSIXct(character())
+    )
+  }
+
+  if (!"id" %in% names(df)) df$id <- integer()
+  if (!"task" %in% names(df)) df$task <- character()
+  if (!"annotation" %in% names(df)) df$annotation <- character()
+  if (!"done" %in% names(df)) df$done <- logical()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+
+  df$id           <- as.integer(df$id)
+  df$task         <- as.character(df$task)
+  df$annotation   <- as.character(df$annotation)
+  df$done         <- as.logical(df$done)
+  df$created_at   <- as.POSIXct(df$created_at)
+  df$completed_at <- as.POSIXct(df$completed_at)
+  df
+}
+
+normalize_subtasks <- function(df) {
+  if (is.null(df)) {
+    df <- tibble(
+      sub_id       = integer(),
+      parent_id    = integer(),
+      title        = character(),
+      done         = logical(),
+      created_at   = as.POSIXct(character()),
+      completed_at = as.POSIXct(character())
+    )
+  }
+
+  if (!"sub_id" %in% names(df)) df$sub_id <- integer()
+  if (!"parent_id" %in% names(df)) df$parent_id <- integer()
+  if (!"title" %in% names(df)) df$title <- character()
+  if (!"done" %in% names(df)) df$done <- logical()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+
+  df$sub_id       <- as.integer(df$sub_id)
+  df$parent_id    <- as.integer(df$parent_id)
+  df$title        <- as.character(df$title)
+  df$done         <- as.logical(df$done)
+  df$created_at   <- as.POSIXct(df$created_at)
+  df$completed_at <- as.POSIXct(df$completed_at)
+  df
+}
   
 ui <- fluidPage(
   tags$head(uiOutput("theme_styles")),
@@ -213,7 +269,7 @@ server <- function(input, output, session) {
   tasks <- reactiveVal({
     ensure_log_dir()
     today_file <- daily_log_path()
-    
+
     if (file.exists(today_file)) {
       df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
@@ -226,27 +282,7 @@ server <- function(input, output, session) {
       }
     }
 
-    if (is.null(df)) {
-      df <- tibble(
-        id           = integer(),
-        task         = character(),
-        annotation   = character(),
-        done         = logical(),
-        created_at   = as.POSIXct(character()),
-        completed_at = as.POSIXct(character())
-      )
-    }
-    
-    if (nrow(df) > 0) {
-      df$id           <- as.integer(df$id)
-      df$task         <- as.character(df$task)
-      df$annotation   <- as.character(df$annotation)
-      df$done         <- as.logical(df$done)
-      df$created_at   <- as.POSIXct(df$created_at)
-      df$completed_at <- as.POSIXct(df$completed_at)
-    }
-    
-    df
+    normalize_tasks(df)
   })
 
 
@@ -268,27 +304,7 @@ server <- function(input, output, session) {
       }
     }
 
-    if (is.null(df)) {
-      df <- tibble(
-        sub_id = integer(),
-        parent_id = integer(),
-        title = character(),
-        done = logical(),
-        created_at = as.POSIXct(character()),
-        completed_at = as.POSIXct(character())
-      )
-    }
-
-    if (nrow(df) > 0) {
-      df$sub_id       <- as.integer(df$sub_id)
-      df$parent_id    <- as.integer(df$parent_id)
-      df$title        <- as.character(df$title)
-      df$done         <- as.logical(df$done)
-      df$created_at   <- as.POSIXct(df$created_at)
-      df$completed_at <- as.POSIXct(df$completed_at)
-    }
-
-    df
+    normalize_subtasks(df)
   })
   
   expanded <- reactiveVal(integer())
@@ -365,7 +381,7 @@ server <- function(input, output, session) {
 
   observeEvent(input$delete_task, {
     df <- tasks()
-    st <- subtasks()
+    st <- normalize_subtasks(subtasks())
     id <- as.integer(input$delete_task)
 
     if (nrow(df) == 0 || is.na(id)) return()
@@ -379,9 +395,9 @@ server <- function(input, output, session) {
   
   
   #observe subtask add
-  
+
   observeEvent(input$add_subtask, {
-    st <- subtasks()
+    st <- normalize_subtasks(subtasks())
 
     id <- as.integer(input$add_subtask$parent)
     req(id)
@@ -407,7 +423,7 @@ server <- function(input, output, session) {
   }, ignoreInit = TRUE)
   
   observeEvent(input$toggle_subtask, {
-    st <- subtasks()
+    st <- normalize_subtasks(subtasks())
     sid <- as.integer(input$toggle_subtask)
 
     idx <- which(st$sub_id == sid)
@@ -419,7 +435,7 @@ server <- function(input, output, session) {
   })
 
   observeEvent(input$delete_subtask, {
-    st <- subtasks()
+    st <- normalize_subtasks(subtasks())
     sid <- as.integer(input$delete_subtask)
 
     if (nrow(st) == 0 || is.na(sid)) return()
