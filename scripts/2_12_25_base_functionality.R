@@ -42,16 +42,18 @@ normalize_tasks <- function(df) {
     )
   }
 
-  if (!"id" %in% names(df)) df$id <- integer()
-  if (!"task" %in% names(df)) df$task <- character()
-  if (!"annotation" %in% names(df)) df$annotation <- character()
-  if (!"exercise" %in% names(df)) df$exercise <- character()
-  if (!"reps_per_set" %in% names(df)) df$reps_per_set <- numeric()
-  if (!"num_sets" %in% names(df)) df$num_sets <- integer()
-  if (!"total_kcal" %in% names(df)) df$total_kcal <- numeric()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"id" %in% names(df)) df$id <- rep(NA_integer_, n)
+  if (!"task" %in% names(df)) df$task <- rep(NA_character_, n)
+  if (!"annotation" %in% names(df)) df$annotation <- rep(NA_character_, n)
+  if (!"exercise" %in% names(df)) df$exercise <- rep(NA_character_, n)
+  if (!"reps_per_set" %in% names(df)) df$reps_per_set <- rep(NA_real_, n)
+  if (!"num_sets" %in% names(df)) df$num_sets <- rep(NA_integer_, n)
+  if (!"total_kcal" %in% names(df)) df$total_kcal <- rep(NA_real_, n)
+  if (!"done" %in% names(df)) df$done <- rep(NA, n)
+  if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
+  if (!"completed_at" %in% names(df)) df$completed_at <- rep(as.POSIXct(NA), n)
 
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
