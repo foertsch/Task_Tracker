@@ -129,6 +129,22 @@ normalize_workouts <- function(df) {
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
+
+  if (n > 0) {
+    assigned_ids <- df$workout_id
+    max_id <- suppressWarnings(max(assigned_ids, na.rm = TRUE))
+    if (!is.finite(max_id)) max_id <- 0L
+
+    for (i in seq_len(n)) {
+      needs_id <- is.na(assigned_ids[i]) || assigned_ids[i] == 0L || assigned_ids[i] %in% assigned_ids[seq_len(i - 1)]
+      if (needs_id) {
+        max_id <- max_id + 1L
+        assigned_ids[i] <- max_id
+      }
+    }
+
+    df$workout_id <- as.integer(assigned_ids)
+  }
   df
 }
 
@@ -259,7 +275,10 @@ ui <- fluidPage(
       uiOutput("completed_today_tasks"),
 
       h3("Today's Workouts"),
-      uiOutput("today_workouts")
+      uiOutput("today_workouts"),
+
+      h3("Completed Workouts"),
+      uiOutput("completed_workouts")
     )
   )
 )
@@ -768,6 +787,12 @@ server <- function(input, output, session) {
   workouts_today <- reactive({
     workouts() %>% filter(as.Date(created_at) == Sys.Date())
   })
+
+  workouts_completed_today <- reactive({
+    workouts() %>%
+      filter(done, !is.na(completed_at)) %>%
+      filter(as.Date(completed_at) == Sys.Date())
+  })
   
   subtasks_completed_today <- reactive({
     subtasks() %>% filter(done, !is.na(completed_at)) %>%
@@ -1114,7 +1139,7 @@ server <- function(input, output, session) {
   })
 
   output$today_workouts <- renderUI({
-    df <- workouts_today()
+    df <- workouts_today() %>% filter(!done)
     ws <- workout_sets()
     if (nrow(df) == 0) {
       return(tags$div("No workouts added yet."))
@@ -1180,6 +1205,68 @@ server <- function(input, output, session) {
             style = "font-size:0.85em; opacity:0.8;",
             format(df$created_at[i], "%Y-%m-%d %H:%M")
           )
+        )
+      )
+    })
+
+    do.call(tagList, rows)
+  })
+
+  output$completed_workouts <- renderUI({
+    df <- workouts_completed_today()
+    ws <- workout_sets()
+
+    if (nrow(df) == 0) {
+      return(tags$div("No workouts completed yet."))
+    }
+
+    rows <- lapply(seq_len(nrow(df)), function(i) {
+      workout_id <- df$workout_id[i]
+      sets_for_workout <- ws %>% filter(workout_id == workout_id)
+      has_sets <- nrow(sets_for_workout) > 0
+      tags$div(
+        class = "task-card-wrapper",
+        style = "background-color:#f6c27a; color:#1a1a1a; opacity:0.85;",
+        tags$div(
+          style = "display:flex; flex-direction:column; gap:6px;",
+          div(
+            style = "display:flex; align-items:center; gap:8px;",
+            tags$span("☑️"),
+            tags$span(
+              style = "font-weight:bold; text-decoration:line-through;",
+              df$workout_type[i]
+            ),
+            tags$span(
+              style = "font-size:0.85em; opacity:0.8;",
+              paste("Completed:", format(df$completed_at[i], "%H:%M"))
+            )
+          ),
+          if (identical(df$workout_type[i], "Home workout")) {
+            tags$span(
+              paste0(df$exercise[i], " - ", df$repetitions[i], " reps"),
+              style = "font-size:0.95em;"
+            )
+          } else NULL,
+          if (has_sets) {
+            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(df$set_count[i], " set", ifelse(df$set_count[i] == 1, "", "s")))
+          } else NULL,
+          if (has_sets) {
+            div(
+              style = "margin-left:6px; display:flex; flex-direction:column; gap:4px;",
+              lapply(seq_len(nrow(sets_for_workout)), function(j) {
+                tags$div(
+                  style = "display:flex; align-items:center; gap:8px; opacity:0.8;",
+                  tags$span("☑️"),
+                  tags$span(sets_for_workout$label[j], style = "text-decoration:line-through;")
+                )
+              })
+            )
+          } else NULL,
+          if (!is.na(df$notes[i]) && trimws(df$notes[i]) != "") {
+            tags$div(
+              style = "font-size:0.9em; opacity:0.8;", df$notes[i]
+            )
+          } else NULL
         )
       )
     })
@@ -1356,12 +1443,17 @@ server <- function(input, output, session) {
       }
     )
 
-    wk <- workouts()
-    if (nrow(wk) > 0) {
-      wk$created_at <- format(wk$created_at, "%Y-%m-%d %H:%M")
-    }
-    tryCatch(
-      write.csv(wk, workout_log_path(), row.names = FALSE),
+  wk <- workouts()
+  if (nrow(wk) > 0) {
+    wk$created_at <- format(wk$created_at, "%Y-%m-%d %H:%M")
+    wk$completed_at <- ifelse(
+      is.na(wk$completed_at),
+      NA,
+      format(wk$completed_at, "%Y-%m-%d %H:%M")
+    )
+  }
+  tryCatch(
+    write.csv(wk, workout_log_path(), row.names = FALSE),
       error = function(e) {
         message("Failed to write workout log: ", conditionMessage(e))
       }
