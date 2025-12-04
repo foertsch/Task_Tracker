@@ -3,6 +3,7 @@ library(tibble)
 library(dplyr)
 #library(rstudioapi)
 library(ggplot2)
+library(jsonlite)
 
 script_dir <- getwd()
 #log_dir <- file.path(app_dir, "logs")
@@ -112,6 +113,7 @@ ui <- fluidPage(
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
+        actionButton("ann_workout", "Workout"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
 
@@ -132,7 +134,7 @@ ui <- fluidPage(
         h4("Recent Activity"),
         plotOutput("task_history_plot", height = "250px")
       )
-    ),   # ← FIXED: this parenthesis closes column(width=3)
+    ),  
     
     # MAIN PANEL
     column(
@@ -167,6 +169,7 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
+        Workout  = "#5a4a1f",
         `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
@@ -175,6 +178,7 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
+        Workout  = "#f0e5d2",
         `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
@@ -202,7 +206,7 @@ server <- function(input, output, session) {
     hover_text    <- if (dark) "#ffffff" else "#000000"
 
     paste0(
-      "body {",
+      "body, .container-fluid {",
       "  background: ", bg, ";",
       "  color: ", text_color, ";",
       "  font-family: 'Helvetica Neue', Arial, sans-serif;",
@@ -235,17 +239,23 @@ server <- function(input, output, session) {
       "  font-size: 20px;",
       "  cursor: pointer;",
       "}",
+      ".shiny-input-container > label, .control-label {",
+      "  color: ", text_color, ";",
+      "}",
       ".form-control, .well input[type='text'] {",
       "  background: ", form_bg, ";",
       "  color: ", text_color, ";",
       "  border: 1px solid ", form_border, ";",
       "}",
-      ".btn-default, .btn {",
+      ".form-control::placeholder {",
+      "  color: ", hover_text, ";",
+      "}",
+      ".btn-default, .btn, .action-button {",
       "  background: ", btn_bg, ";",
       "  border-color: ", btn_border, ";",
       "  color: ", text_color, ";",
       "}",
-      ".btn-default:hover, .btn:hover {",
+      ".btn-default:hover, .btn:hover, .action-button:hover {",
       "  background: ", btn_hover, ";",
       "  color: ", hover_text, ";",
       "}",
@@ -254,12 +264,6 @@ server <- function(input, output, session) {
       "}"
     )
   }
-
-  output$theme_styles <- renderUI({
-    mode <- if (isTRUE(input$dark_mode)) "dark" else "light"
-    tags$style(HTML(theme_css(mode)))
-  })
-  
   
   #──────────────────────────────────────────
   # Annotation buttons → hidden textInput
@@ -367,7 +371,7 @@ server <- function(input, output, session) {
   #──────────────────────────────────────────
   # Emoji checkbox toggle
   #──────────────────────────────────────────
-  observeEvent(input$toggle_task, {
+  observeEvent(input$toggle_task,{
     df <- tasks()
     if (nrow(df) == 0) return()
 
@@ -561,6 +565,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       item_label <- if (is_shopping) "item" else "subtask"
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
@@ -670,6 +675,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -779,6 +785,7 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
