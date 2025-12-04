@@ -27,6 +27,7 @@ subtask_log_path <- function(date = Sys.Date()) {
 }
 
 normalize_tasks <- function(df) {
+  # Keep the task table lean to avoid baggage from removed features.
   if (is.null(df)) {
     df <- tibble(
       id           = integer(),
@@ -38,12 +39,14 @@ normalize_tasks <- function(df) {
     )
   }
 
-  if (!"id" %in% names(df)) df$id <- integer()
-  if (!"task" %in% names(df)) df$task <- character()
-  if (!"annotation" %in% names(df)) df$annotation <- character()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"id" %in% names(df)) df$id <- rep(NA_integer_, n)
+  if (!"task" %in% names(df)) df$task <- rep(NA_character_, n)
+  if (!"annotation" %in% names(df)) df$annotation <- rep(NA_character_, n)
+  if (!"done" %in% names(df)) df$done <- rep(NA, n)
+  if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
+  if (!"completed_at" %in% names(df)) df$completed_at <- rep(as.POSIXct(NA), n)
 
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
@@ -51,7 +54,9 @@ normalize_tasks <- function(df) {
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
-  df
+
+  # Drop any legacy columns (including workout remnants) to keep persisted CSVs simple.
+  df %>% select(id, task, annotation, done, created_at, completed_at)
 }
 
 normalize_subtasks <- function(df) {
@@ -105,7 +110,7 @@ ui <- fluidPage(
         actionButton("ann_work", "Work"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
-        
+
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
         actionButton("add_task", "Add Task"),
@@ -133,7 +138,7 @@ ui <- fluidPage(
       
       h3("Tasks Created Today"),
       uiOutput("today_tasks"),
-      
+
       h3("Tasks Completed Today"),
       uiOutput("completed_today_tasks")
     )
@@ -276,6 +281,8 @@ server <- function(input, output, session) {
     ensure_log_dir()
     today_file <- daily_log_path()
 
+    # Prefer today's log but gracefully fall back to the most recent file so the UI stays populated
+    # even if the current day's CSV hasn't been created yet.
     if (file.exists(today_file)) {
       df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
@@ -322,10 +329,10 @@ server <- function(input, output, session) {
   observeEvent(input$add_task, {
     task_text <- trimws(input$task)
     req(task_text)
-    
+
     df <- tasks()
-    
-    # prevent double-add within 2 seconds
+
+    # Prevent double-add within 2 seconds so accidental double-clicks don't create duplicates.
     if (nrow(df) > 0) {
       if (task_text == df$task[nrow(df)] &&
           difftime(Sys.time(), df$created_at[nrow(df)], units = "secs") < 2) {
@@ -333,9 +340,9 @@ server <- function(input, output, session) {
         return(NULL)
       }
     }
-    
+
     new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
-    
+
     new_row <- tibble(
       id           = new_id,
       task         = task_text,
@@ -356,19 +363,22 @@ server <- function(input, output, session) {
   observeEvent(input$toggle_task, {
     df <- tasks()
     if (nrow(df) == 0) return()
-    
+
     id  <- as.integer(input$toggle_task)
     idx <- which(df$id == id)
     if (length(idx) != 1) return()
-    
-    df$done[idx] <- !df$done[idx]
-    
+
+    marking_done <- !df$done[idx]
+
+    df$done[idx] <- marking_done
+
     if (df$done[idx]) {
+      # Stamp completion time when the toggle is set to done; clearing done wipes the timestamp.
       df$completed_at[idx] <- Sys.time()
     } else {
       df$completed_at[idx] <- as.POSIXct(NA)
     }
-    
+
     tasks(df)
   })
 
@@ -530,8 +540,7 @@ server <- function(input, output, session) {
     subtasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
-  
-  
+
   #──────────────────────────────────────────
   # Render: UNDONE TASKS
   #──────────────────────────────────────────
@@ -898,8 +907,7 @@ server <- function(input, output, session) {
 
     do.call(tagList, c(task_rows, subtask_rows))
   })
-  
-  
+
   
   #──────────────────────────────────────────
   # Today's counters
@@ -1051,6 +1059,7 @@ server <- function(input, output, session) {
         format(df$completed_at, "%Y-%m-%d %H:%M")
       )
     }
+    # Persist the day's task log on every reactive change to keep the CSVs up to date.
     tryCatch(
       write.csv(df, daily_log_path(), row.names = FALSE),
       error = function(e) {
