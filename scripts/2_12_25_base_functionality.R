@@ -40,7 +40,6 @@ normalize_tasks <- function(df) {
     )
   }
 
-
   n <- nrow(df)
 
   if (!"id" %in% names(df)) df$id <- rep(NA_integer_, n)
@@ -207,7 +206,7 @@ server <- function(input, output, session) {
     hover_text    <- if (dark) "#ffffff" else "#000000"
 
     paste0(
-      "body {",
+      "body, .container-fluid {",
       "  background: ", bg, ";",
       "  color: ", text_color, ";",
       "  font-family: 'Helvetica Neue', Arial, sans-serif;",
@@ -240,19 +239,33 @@ server <- function(input, output, session) {
       "  font-size: 20px;",
       "  cursor: pointer;",
       "}",
+      ".shiny-input-container > label, .control-label {",
+      "  color: ", text_color, ";",
+      "}",
       ".form-control, .well input[type='text'] {",
       "  background: ", form_bg, ";",
       "  color: ", text_color, ";",
       "  border: 1px solid ", form_border, ";",
       "}",
-      ".btn-default, .btn {",
+      ".form-control::placeholder {",
+      "  color: ", hover_text, ";",
+      "}",
+      ".btn-default, .btn, .action-button {",
       "  background: ", btn_bg, ";",
       "  border-color: ", btn_border, ";",
       "  color: ", text_color, ";",
       "}",
-      ".btn-default:hover, .btn:hover {",
+      ".btn-default:hover, .btn:hover, .action-button:hover {",
       "  background: ", btn_hover, ";",
       "  color: ", hover_text, ";",
+      "}",
+      ".well .plot-output, .well .shiny-plot-output {",
+      "  background: ", well_bg, ";",
+      "}",
+      ".shiny-notification {",
+      "  background: ", well_bg, ";",
+      "  color: ", text_color, ";",
+      "  border: 1px solid ", well_border, ";",
       "}"
     )
   }
@@ -376,10 +389,12 @@ server <- function(input, output, session) {
     df$done[idx] <- marking_done
 
     if (df$done[idx]) {
+      # Stamp completion time when the toggle is set to done; clearing done wipes the timestamp.
       df$completed_at[idx] <- Sys.time()
     } else {
       df$completed_at[idx] <- as.POSIXct(NA)
     }
+
     tasks(df)
   })
 
