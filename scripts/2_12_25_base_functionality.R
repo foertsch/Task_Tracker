@@ -861,33 +861,11 @@ server <- function(input, output, session) {
         sub_panel
       )
     })
-    subtask_rows <- if (nrow(completed_subs) > 0) {
-      lapply(seq_len(nrow(completed_subs)), function(j) {
-        div(
-          class = "task-card-wrapper",
-          style = "background-color:#f5f5f5;",
-          tags$div(
-            style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-            tags$span("Subtask:"),
-            tags$span(style = "font-weight:bold;", completed_subs$title[j]),
-            tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M"))),
-            tags$span(
-              style = "cursor:pointer; color:#cc0000;",
-              onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", completed_subs$sub_id[j]),
-              "❌"
-            )
-          )
-        )
-      })
-    } else {
-      list()
+    if (length(task_rows) == 0) {
+      return("No parent tasks completed today yet (completed subtasks are counted in stats and will appear under their parent when it is finished).")
     }
-    
-    if (length(task_rows) == 0 && length(subtask_rows) == 0) {
-      return("No tasks completed today yet.")
-    }
-    
-    do.call(tagList, c(task_rows, subtask_rows))
+
+    do.call(tagList, task_rows)
   })
   
   
