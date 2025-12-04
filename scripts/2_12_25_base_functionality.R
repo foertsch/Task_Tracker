@@ -62,6 +62,7 @@ normalize_tasks <- function(df) {
 }
 
 normalize_subtasks <- function(df) {
+  # Subtask log normalization mirrors the task sanitizer to ensure tidy CSVs.
   if (is.null(df)) {
     df <- tibble(
       sub_id       = integer(),
@@ -73,12 +74,14 @@ normalize_subtasks <- function(df) {
     )
   }
 
-  if (!"sub_id" %in% names(df)) df$sub_id <- integer()
-  if (!"parent_id" %in% names(df)) df$parent_id <- integer()
-  if (!"title" %in% names(df)) df$title <- character()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"sub_id" %in% names(df)) df$sub_id <- rep(NA_integer_, n)
+  if (!"parent_id" %in% names(df)) df$parent_id <- rep(NA_integer_, n)
+  if (!"title" %in% names(df)) df$title <- rep(NA_character_, n)
+  if (!"done" %in% names(df)) df$done <- rep(NA, n)
+  if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
+  if (!"completed_at" %in% names(df)) df$completed_at <- rep(as.POSIXct(NA), n)
 
   df$sub_id       <- as.integer(df$sub_id)
   df$parent_id    <- as.integer(df$parent_id)
@@ -86,7 +89,8 @@ normalize_subtasks <- function(df) {
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
-  df
+
+  df %>% select(sub_id, parent_id, title, done, created_at, completed_at)
 }
   
 ui <- fluidPage(
