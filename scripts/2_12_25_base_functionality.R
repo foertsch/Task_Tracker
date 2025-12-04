@@ -102,7 +102,9 @@ normalize_workouts <- function(df) {
       exercise = character(),
       repetitions = integer(),
       set_count = integer(),
-      created_at = as.POSIXct(character())
+      done = logical(),
+      created_at = as.POSIXct(character()),
+      completed_at = as.POSIXct(character())
     )
   }
 
@@ -114,7 +116,9 @@ normalize_workouts <- function(df) {
   if (!"exercise" %in% names(df)) df$exercise <- character(n)
   if (!"repetitions" %in% names(df)) df$repetitions <- rep(NA_integer_, n)
   if (!"set_count" %in% names(df)) df$set_count <- rep(0L, n)
+  if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
   if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
 
   df$workout_id   <- as.integer(df$workout_id)
   df$workout_type <- as.character(df$workout_type)
@@ -122,7 +126,9 @@ normalize_workouts <- function(df) {
   df$exercise     <- as.character(df$exercise)
   df$repetitions  <- as.integer(df$repetitions)
   df$set_count    <- as.integer(df$set_count)
+  df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
+  df$completed_at <- as.POSIXct(df$completed_at)
   df
 }
 
@@ -608,6 +614,18 @@ server <- function(input, output, session) {
     }
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
+  observeEvent(input$toggle_workout, {
+    wk <- normalize_workouts(workouts())
+    wid <- as.integer(input$toggle_workout)
+
+    idx <- which(wk$workout_id == wid)
+    if (length(idx) == 1) {
+      wk$done[idx] <- !wk$done[idx]
+      wk$completed_at[idx] <- if (wk$done[idx]) Sys.time() else as.POSIXct(NA)
+      workouts(wk)
+    }
+  }, ignoreInit = TRUE, ignoreNULL = TRUE)
+
   observeEvent(input$delete_workout_set, {
     ws <- normalize_workout_sets(workout_sets())
     sid <- as.integer(input$delete_workout_set)
@@ -638,7 +656,9 @@ server <- function(input, output, session) {
       exercise = exercise,
       repetitions = reps,
       set_count = set_count,
-      created_at = Sys.time()
+      done = FALSE,
+      created_at = Sys.time(),
+      completed_at = as.POSIXct(NA)
     )
 
     workouts(bind_rows(df, new_row))
@@ -1102,14 +1122,27 @@ server <- function(input, output, session) {
 
     rows <- lapply(seq_len(nrow(df)), function(i) {
       workout_id <- df$workout_id[i]
+      workout_done <- isTRUE(df$done[i])
       sets_for_workout <- ws %>% filter(workout_id == workout_id)
       has_sets <- nrow(sets_for_workout) > 0
+      title_style <- paste0(
+        "font-weight:bold;",
+        if (workout_done) " text-decoration:line-through; opacity:0.7;" else ""
+      )
       tags$div(
         class = "task-card-wrapper",
         style = "background-color:#ff9800; color:#1a1a1a;",
         tags$div(
           style = "display:flex; flex-direction:column; gap:6px;",
-          tags$span(style = "font-weight:bold;", df$workout_type[i]),
+          div(
+            style = "display:flex; align-items:center; gap:8px;",
+            tags$span(
+              class = "task-toggle",
+              onclick = sprintf("Shiny.setInputValue('toggle_workout', %d, {priority:'event'});", workout_id),
+              if (workout_done) "☑️" else "⬜"
+            ),
+            tags$span(style = title_style, df$workout_type[i])
+          ),
           if (identical(df$workout_type[i], "Home workout")) {
             tags$span(
               paste0(df$exercise[i], " - ", df$repetitions[i], " reps"),
