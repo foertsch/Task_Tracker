@@ -1,9 +1,7 @@
 library(shiny)
 library(tibble)
 library(dplyr)
-#library(rstudioapi)
 library(ggplot2)
-library(jsonlite)
 
 script_dir <- getwd()
 #log_dir <- file.path(app_dir, "logs")
@@ -28,7 +26,6 @@ subtask_log_path <- function(date = Sys.Date()) {
 }
 
 normalize_tasks <- function(df) {
-  # Keep the task table lean to avoid baggage from removed features.
   if (is.null(df)) {
     df <- tibble(
       id           = integer(),
@@ -39,29 +36,24 @@ normalize_tasks <- function(df) {
       completed_at = as.POSIXct(character())
     )
   }
-
-  n <- nrow(df)
-
-  if (!"id" %in% names(df)) df$id <- rep(NA_integer_, n)
-  if (!"task" %in% names(df)) df$task <- rep(NA_character_, n)
-  if (!"annotation" %in% names(df)) df$annotation <- rep(NA_character_, n)
-  if (!"done" %in% names(df)) df$done <- rep(NA, n)
-  if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
-  if (!"completed_at" %in% names(df)) df$completed_at <- rep(as.POSIXct(NA), n)
-
+  
+  if (!"id" %in% names(df)) df$id <- integer()
+  if (!"task" %in% names(df)) df$task <- character()
+  if (!"annotation" %in% names(df)) df$annotation <- character()
+  if (!"done" %in% names(df)) df$done <- logical()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
   df$annotation   <- as.character(df$annotation)
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
-
-  # Drop any legacy columns (including workout remnants) to keep persisted CSVs simple.
-  df %>% select(id, task, annotation, done, created_at, completed_at)
+  df
 }
 
 normalize_subtasks <- function(df) {
-  # Subtask log normalization mirrors the task sanitizer to ensure tidy CSVs.
   if (is.null(df)) {
     df <- tibble(
       sub_id       = integer(),
@@ -72,30 +64,27 @@ normalize_subtasks <- function(df) {
       completed_at = as.POSIXct(character())
     )
   }
-
-  n <- nrow(df)
-
-  if (!"sub_id" %in% names(df)) df$sub_id <- rep(NA_integer_, n)
-  if (!"parent_id" %in% names(df)) df$parent_id <- rep(NA_integer_, n)
-  if (!"title" %in% names(df)) df$title <- rep(NA_character_, n)
-  if (!"done" %in% names(df)) df$done <- rep(NA, n)
-  if (!"created_at" %in% names(df)) df$created_at <- rep(as.POSIXct(NA), n)
-  if (!"completed_at" %in% names(df)) df$completed_at <- rep(as.POSIXct(NA), n)
-
+  
+  if (!"sub_id" %in% names(df)) df$sub_id <- integer()
+  if (!"parent_id" %in% names(df)) df$parent_id <- integer()
+  if (!"title" %in% names(df)) df$title <- character()
+  if (!"done" %in% names(df)) df$done <- logical()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  
   df$sub_id       <- as.integer(df$sub_id)
   df$parent_id    <- as.integer(df$parent_id)
   df$title        <- as.character(df$title)
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
-
-  df %>% select(sub_id, parent_id, title, done, created_at, completed_at)
+  df
 }
-  
+
 ui <- fluidPage(
   tags$head(uiOutput("theme_styles")),
   titlePanel("Task Tracker"),
-
+  
   fluidRow(
     
     # LEFT SIDE: Two stacked sidebars
@@ -107,20 +96,18 @@ ui <- fluidPage(
         h3("Add Task"),
         checkboxInput("dark_mode", "Dark mode", value = TRUE),
         textInput("task", "Task", placeholder = "Write a task"),
-
+        
         strong("Annotation:"),
         br(), br(),
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
-        actionButton("ann_workout", "Workout"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
-
+        
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
-        actionButton("add_task", "Add Task"),
-        br(), br()
+        actionButton("add_task", "Add Task")
       ),
       
       br(),  # space between sidebars
@@ -134,7 +121,7 @@ ui <- fluidPage(
         h4("Recent Activity"),
         plotOutput("task_history_plot", height = "250px")
       )
-    ),  
+    ),   # ← FIXED: this parenthesis closes column(width=3)
     
     # MAIN PANEL
     column(
@@ -144,7 +131,7 @@ ui <- fluidPage(
       
       h3("Tasks Created Today"),
       uiOutput("today_tasks"),
-
+      
       h3("Tasks Completed Today"),
       uiOutput("completed_today_tasks")
     )
@@ -159,7 +146,7 @@ ui <- fluidPage(
 
 
 server <- function(input, output, session) {
-
+  
   #──────────────────────────────────────────
   # Annotation color palette
   #──────────────────────────────────────────
@@ -169,7 +156,6 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
-        Workout  = "#5a4a1f",
         `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
@@ -178,7 +164,6 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
-        Workout  = "#f0e5d2",
         `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
@@ -187,10 +172,10 @@ server <- function(input, output, session) {
     fallback <- if (dark_mode) "#ffffff" else "#f5f5f5"
     ifelse(is.na(col), fallback, col)
   }
-
+  
   theme_css <- function(mode = "dark") {
     dark <- identical(mode, "dark")
-
+    
     bg            <- if (dark) "#121212" else "#f4f4f4"
     text_color    <- if (dark) "#e4e4e4" else "#1f1f1f"
     heading_color <- if (dark) "#f0f0f0" else "#1a1a1a"
@@ -204,9 +189,9 @@ server <- function(input, output, session) {
     btn_border    <- if (dark) "#3a3a3a" else "#d0d0d0"
     btn_hover     <- if (dark) "#3a3a3a" else "#e0e0e0"
     hover_text    <- if (dark) "#ffffff" else "#000000"
-
+    
     paste0(
-      "body, .container-fluid {",
+      "body {",
       "  background: ", bg, ";",
       "  color: ", text_color, ";",
       "  font-family: 'Helvetica Neue', Arial, sans-serif;",
@@ -239,31 +224,28 @@ server <- function(input, output, session) {
       "  font-size: 20px;",
       "  cursor: pointer;",
       "}",
-      ".shiny-input-container > label, .control-label {",
-      "  color: ", text_color, ";",
-      "}",
       ".form-control, .well input[type='text'] {",
       "  background: ", form_bg, ";",
       "  color: ", text_color, ";",
       "  border: 1px solid ", form_border, ";",
       "}",
-      ".form-control::placeholder {",
-      "  color: ", hover_text, ";",
-      "}",
-      ".btn-default, .btn, .action-button {",
+      ".btn-default, .btn {",
       "  background: ", btn_bg, ";",
       "  border-color: ", btn_border, ";",
       "  color: ", text_color, ";",
       "}",
-      ".btn-default:hover, .btn:hover, .action-button:hover {",
+      ".btn-default:hover, .btn:hover {",
       "  background: ", btn_hover, ";",
       "  color: ", hover_text, ";",
-      "}",
-      ".well .plot-output, .well .shiny-plot-output {",
-      "  background: ", well_bg, ";",
       "}"
     )
   }
+  
+  output$theme_styles <- renderUI({
+    mode <- if (isTRUE(input$dark_mode)) "dark" else "light"
+    tags$style(HTML(theme_css(mode)))
+  })
+  
   
   #──────────────────────────────────────────
   # Annotation buttons → hidden textInput
@@ -291,9 +273,7 @@ server <- function(input, output, session) {
   tasks <- reactiveVal({
     ensure_log_dir()
     today_file <- daily_log_path()
-
-    # Prefer today's log but gracefully fall back to the most recent file so the UI stays populated
-    # even if the current day's CSV hasn't been created yet.
+    
     if (file.exists(today_file)) {
       df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
@@ -305,17 +285,17 @@ server <- function(input, output, session) {
         df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
       }
     }
-
+    
     normalize_tasks(df)
   })
-
-
+  
+  
   #subtasks
-
+  
   subtasks <- reactiveVal({
     ensure_log_dir()
     today_file <- subtask_log_path()
-
+    
     if (file.exists(today_file)) {
       df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
     } else {
@@ -327,7 +307,7 @@ server <- function(input, output, session) {
         df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
       }
     }
-
+    
     normalize_subtasks(df)
   })
   
@@ -340,10 +320,10 @@ server <- function(input, output, session) {
   observeEvent(input$add_task, {
     task_text <- trimws(input$task)
     req(task_text)
-
+    
     df <- tasks()
-
-    # Prevent double-add within 2 seconds so accidental double-clicks don't create duplicates.
+    
+    # prevent double-add within 2 seconds
     if (nrow(df) > 0) {
       if (task_text == df$task[nrow(df)] &&
           difftime(Sys.time(), df$created_at[nrow(df)], units = "secs") < 2) {
@@ -351,9 +331,9 @@ server <- function(input, output, session) {
         return(NULL)
       }
     }
-
+    
     new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
-
+    
     new_row <- tibble(
       id           = new_id,
       task         = task_text,
@@ -371,48 +351,45 @@ server <- function(input, output, session) {
   #──────────────────────────────────────────
   # Emoji checkbox toggle
   #──────────────────────────────────────────
-  observeEvent(input$toggle_task,{
+  observeEvent(input$toggle_task, {
     df <- tasks()
     if (nrow(df) == 0) return()
-
+    
     id  <- as.integer(input$toggle_task)
     idx <- which(df$id == id)
     if (length(idx) != 1) return()
-
-    marking_done <- !df$done[idx]
-
-    df$done[idx] <- marking_done
-
+    
+    df$done[idx] <- !df$done[idx]
+    
     if (df$done[idx]) {
-      # Stamp completion time when the toggle is set to done; clearing done wipes the timestamp.
       df$completed_at[idx] <- Sys.time()
     } else {
       df$completed_at[idx] <- as.POSIXct(NA)
     }
-
+    
     tasks(df)
   })
-
-
+  
+  
   #observe subtask expansion
   observeEvent(input$toggle_expand, {
     id <- as.integer(input$toggle_expand)
     expanded_ids <- expanded()
-
+    
     if (id %in% expanded_ids) {
       expanded(setdiff(expanded_ids, id))
     } else {
       expanded(c(expanded_ids, id))
     }
   }, ignoreInit = TRUE)
-
+  
   observeEvent(input$delete_task, {
     df <- tasks()
     st <- normalize_subtasks(subtasks())
     id <- as.integer(input$delete_task)
-
+    
     if (nrow(df) == 0 || is.na(id)) return()
-
+    
     if (id %in% df$id) {
       tasks(df %>% filter(id != !!id))
       subtasks(st %>% filter(parent_id != !!id))
@@ -422,19 +399,19 @@ server <- function(input, output, session) {
   
   
   #observe subtask add
-
+  
   observeEvent(input$add_subtask, {
     st <- normalize_subtasks(subtasks())
-
+    
     id <- as.integer(input$add_subtask$parent)
     req(id)
-
+    
     input_id <- paste0("new_sub_", id)
     new_text <- trimws(input[[input_id]])
     if (new_text == "") return()
-
+    
     new_sub_id <- if (nrow(st) == 0) 1L else max(st$sub_id) + 1L
-
+    
     new_row <- tibble(
       sub_id = new_sub_id,
       parent_id = id,
@@ -443,16 +420,16 @@ server <- function(input, output, session) {
       created_at = Sys.time(),
       completed_at = as.POSIXct(NA)
     )
-
+    
     subtasks(bind_rows(st, new_row))
-
+    
     updateTextInput(session, input_id, value = "")
   }, ignoreInit = TRUE)
   
   observeEvent(input$toggle_subtask, {
     st <- normalize_subtasks(subtasks())
     sid <- as.integer(input$toggle_subtask)
-
+    
     idx <- which(st$sub_id == sid)
     if (length(idx) == 1) {
       st$done[idx] <- !st$done[idx]
@@ -460,52 +437,52 @@ server <- function(input, output, session) {
       subtasks(st)
     }
   })
-
+  
   observeEvent(input$delete_subtask, {
     st <- normalize_subtasks(subtasks())
     sid <- as.integer(input$delete_subtask)
-
+    
     if (nrow(st) == 0 || is.na(sid)) return()
-
+    
     if (sid %in% st$sub_id) {
       subtasks(st %>% filter(sub_id != sid))
     }
   }, ignoreInit = TRUE)
-
-
+  
+  
   #──────────────────────────────────────────
   # Export shopping list items to Notes
   #──────────────────────────────────────────
   observeEvent(input$export_shopping, {
     payload <- input$export_shopping
     if (is.null(payload$parent)) return()
-
+    
     target_id <- as.integer(payload$parent)
     df <- normalize_tasks(tasks())
     st <- normalize_subtasks(subtasks())
-
+    
     shopping_task <- df %>% filter(id == target_id, annotation == "Shopping list")
     if (nrow(shopping_task) == 0) {
       showNotification("Shopping list not found.", type = "error")
       return()
     }
-
+    
     shopping_items <- st %>%
       filter(parent_id == target_id) %>%
       mutate(title = trimws(title)) %>%
       filter(title != "") %>%
       arrange(created_at, sub_id)
-
+    
     if (nrow(shopping_items) == 0) {
       showNotification("No shopping list items to export.", type = "message")
       return()
     }
-
+    
     list_name    <- shopping_task$task[1]
     export_lines <- c(list_name, shopping_items$title)
     export_path  <- file.path(script_dir, "shopping.txt")
     export_py    <- file.path(script_dir, "export_to_notes.py")
-
+    
     tryCatch(
       writeLines(export_lines, export_path),
       error = function(e) {
@@ -513,14 +490,14 @@ server <- function(input, output, session) {
         stop(e)
       }
     )
-
+    
     cmd <- sprintf("python3 %s %s", shQuote(export_py), shQuote(export_path))
     status <- tryCatch(
       system(cmd),
       warning = function(w) w,
       error   = function(e) e
     )
-
+    
     if (is.numeric(status) && status == 0) {
       showNotification(sprintf("Shopping list '%s' exported to Notes.", list_name), type = "message")
     } else {
@@ -546,12 +523,13 @@ server <- function(input, output, session) {
     tasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
-
+  
   subtasks_completed_today <- reactive({
     subtasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
-
+  
+  
   #──────────────────────────────────────────
   # Render: UNDONE TASKS
   #──────────────────────────────────────────
@@ -565,7 +543,6 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
-      is_workout <- identical(df$annotation[i], "Workout")
       item_label <- if (is_shopping) "item" else "subtask"
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
@@ -581,7 +558,7 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-
+      
       sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
@@ -594,6 +571,13 @@ server <- function(input, output, session) {
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
                 "❌"
               ),
+              if (!is_shopping) {
+                tags$span(
+                  class = "task-toggle",
+                  onclick = sprintf("Shiny.setInputValue('toggle_subtask', %d, {priority: 'event'});", sid),
+                  if (st_for_task$done[j]) "☑️" else "⬜"
+                )
+              },
               tags$span(st_for_task$title[j])
             )
           }),
@@ -612,18 +596,15 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-
-      export_row <- if (is_shopping) {
-        tags$div(
-          style = "margin-top:4px; display:flex; justify-content:center;",
-          actionButton(
-            paste0("export_shopping_", id),
-            sprintf("Export Shopping list - %s", df$task[i]),
-            style = "padding:2px 6px; font-size:0.85em;",
-            onclick = sprintf(
-              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-              id
-            )
+      
+      export_btn <- if (is_shopping) {
+        actionButton(
+          paste0("export_shopping_", id),
+          sprintf("Export Shopping list - %s", df$task[i]),
+          style = "padding:2px 6px; font-size:0.85em;",
+          onclick = sprintf(
+            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+            id
           )
         )
       } else NULL
@@ -652,7 +633,9 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        export_row,
+        if (!is.null(export_btn)) {
+          tags$div(style = "margin-top:4px;", export_btn)
+        },
         sub_panel
       )
     })
@@ -675,7 +658,6 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
-      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -727,18 +709,15 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-
-      export_row <- if (is_shopping) {
-        tags$div(
-          style = "margin-top:4px; display:flex; justify-content:center;",
-          actionButton(
-            paste0("export_shopping_", id),
-            sprintf("Export Shopping list - %s", df$task[i]),
-            style = "padding:2px 6px; font-size:0.85em;",
-            onclick = sprintf(
-              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-              id
-            )
+      
+      export_btn <- if (is_shopping) {
+        actionButton(
+          paste0("export_shopping_", id),
+          sprintf("Export Shopping list - %s", df$task[i]),
+          style = "padding:2px 6px; font-size:0.85em;",
+          onclick = sprintf(
+            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+            id
           )
         )
       } else NULL
@@ -767,7 +746,9 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        export_row,
+        if (!is.null(export_btn)) {
+          tags$div(style = "margin-top:4px;", export_btn)
+        },
         sub_panel
       )
     })
@@ -785,7 +766,6 @@ server <- function(input, output, session) {
       id <- df$id[i]
       st_for_task <- st %>% filter(parent_id == id)
       is_shopping <- identical(df$annotation[i], "Shopping list")
-      is_workout <- identical(df$annotation[i], "Workout")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -837,18 +817,15 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-
-      export_row <- if (is_shopping) {
-        tags$div(
-          style = "margin-top:4px; display:flex; justify-content:center;",
-          actionButton(
-            paste0("export_shopping_", id),
-            sprintf("Export Shopping list - %s", df$task[i]),
-            style = "padding:2px 6px; font-size:0.85em;",
-            onclick = sprintf(
-              "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-              id
-            )
+      
+      export_btn <- if (is_shopping) {
+        actionButton(
+          paste0("export_shopping_", id),
+          sprintf("Export Shopping list - %s", df$task[i]),
+          style = "padding:2px 6px; font-size:0.85em;",
+          onclick = sprintf(
+            "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
+            id
           )
         )
       } else NULL
@@ -858,17 +835,6 @@ server <- function(input, output, session) {
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
           tags$span(style = "opacity:0.7;", df$annotation[i]),
-          if (is_shopping) {
-            actionButton(
-              paste0("export_shopping_", id),
-              sprintf("Export Shopping list - %s", df$task[i]),
-              style = "padding:2px 6px; font-size:0.85em;",
-              onclick = sprintf(
-                "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
-                id
-              )
-            )
-          },
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -889,7 +855,9 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_expand', %d, {priority:'event'});", id)
           )
         ),
-        export_row,
+        if (!is.null(export_btn)) {
+          tags$div(style = "margin-top:4px;", export_btn)
+        },
         sub_panel
       )
     })
@@ -899,7 +867,7 @@ server <- function(input, output, session) {
           class = "task-card-wrapper",
           style = "background-color:#f5f5f5;",
           tags$div(
-          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+            style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
             tags$span("Subtask:"),
             tags$span(style = "font-weight:bold;", completed_subs$title[j]),
             tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(completed_subs$completed_at[j], "%H:%M"))),
@@ -914,14 +882,15 @@ server <- function(input, output, session) {
     } else {
       list()
     }
-
+    
     if (length(task_rows) == 0 && length(subtask_rows) == 0) {
       return("No tasks completed today yet.")
     }
-
+    
     do.call(tagList, c(task_rows, subtask_rows))
   })
-
+  
+  
   
   #──────────────────────────────────────────
   # Today's counters
@@ -963,12 +932,12 @@ server <- function(input, output, session) {
   output$task_history_plot <- renderPlot({
     df <- all_logs()
     if (is.null(df)) return(NULL)
-
+    
     dark_mode <- isTRUE(input$dark_mode)
-
+    
     today <- Sys.Date()
     last14 <- seq(today - 13, today, by = "day")
-
+    
     # Tasks added last 14 days
     added <- df %>%
       mutate(date = as.Date(created_at)) %>%
@@ -983,12 +952,12 @@ server <- function(input, output, session) {
       mutate(date = as.Date(completed_at)) %>%
       filter(!is.na(date), date %in% last14) %>%
       count(date)
-
+    
     done_subtasks <- subtasks() %>%
       mutate(date = as.Date(completed_at)) %>%
       filter(!is.na(date), date %in% last14) %>%
       count(date)
-
+    
     done <- bind_rows(done_tasks, done_subtasks) %>%
       group_by(date) %>%
       summarise(n = sum(n), .groups = "drop") %>%
@@ -998,18 +967,12 @@ server <- function(input, output, session) {
     
     # Combine into one df for ggplot
     history <- bind_rows(added, done)
-
+    
     plot_bg     <- if (dark_mode) "#121212" else "#ffffff"
     panel_bg    <- if (dark_mode) "#121212" else "#f7f7f7"
     grid_major  <- if (dark_mode) "#2a2a2a" else "#dcdcdc"
     grid_minor  <- if (dark_mode) "#242424" else "#ededed"
     text_color  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
-
-    # deciding of step size for y axis
-    
-    max_y <- max(history$n, na.rm = TRUE)
-    step <- if (max_y <= 20) 2 else 5
-    
     
     # Plot with ggplot
     ggplot(history, aes(x = date, y = n, color = type, fill = type)) +
@@ -1039,7 +1002,7 @@ server <- function(input, output, session) {
       ) +
       # Axis formatting
       scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
-      scale_y_continuous(breaks = seq(0, max_y + step, by = step)) + 
+      scale_y_continuous(breaks = seq(0, max(history$n, na.rm = TRUE) + 2, by = 2)) +
       # Theme
       theme_minimal(base_size = 18) +
       theme(
@@ -1054,7 +1017,7 @@ server <- function(input, output, session) {
         legend.text = element_text(color = text_color),
         legend.background = element_rect(fill = panel_bg, color = NA)
       )
-
+    
   })
   
   
@@ -1073,14 +1036,13 @@ server <- function(input, output, session) {
         format(df$completed_at, "%Y-%m-%d %H:%M")
       )
     }
-    # Persist the day's task log on every reactive change to keep the CSVs up to date.
     tryCatch(
       write.csv(df, daily_log_path(), row.names = FALSE),
       error = function(e) {
         message("Failed to write task log: ", conditionMessage(e))
       }
     )
-
+    
     st <- subtasks()
     if (nrow(st) > 0) {
       st$created_at   <- format(st$created_at, "%Y-%m-%d %H:%M")
