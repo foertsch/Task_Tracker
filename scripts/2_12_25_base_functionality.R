@@ -3,11 +3,11 @@ library(tibble)
 library(dplyr)
 library(ggplot2)
 
-script_dir <- getwd()
+script_dir <- normalizePath(getwd())
 #log_dir <- file.path(app_dir, "logs")
 
 #script_dir <- dirname(getSourceEditorContext()$path)
-log_dir <- paste0(script_dir,"/../logs/")
+log_dir <- file.path(script_dir, "logs")
 
 ensure_log_dir <- function() {
   if (!dir.exists(log_dir)) {
@@ -598,7 +598,7 @@ server <- function(input, output, session) {
       ws$completed_at[idx] <- if (ws$done[idx]) Sys.time() else as.POSIXct(NA)
       workout_sets(ws)
     }
-  })
+  }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
   observeEvent(input$delete_workout_set, {
     ws <- normalize_workout_sets(workout_sets())
@@ -649,7 +649,7 @@ server <- function(input, output, session) {
       )
       workout_sets(bind_rows(ws, new_sets))
     }
-  })
+  }, ignoreInit = TRUE)
   
   observeEvent(input$delete_subtask, {
     st <- normalize_subtasks(subtasks())
