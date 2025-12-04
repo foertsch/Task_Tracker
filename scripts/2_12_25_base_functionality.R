@@ -45,12 +45,14 @@ normalize_tasks <- function(df) {
     )
   }
   
-  if (!"id" %in% names(df)) df$id <- integer()
-  if (!"task" %in% names(df)) df$task <- character()
-  if (!"annotation" %in% names(df)) df$annotation <- character()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"id" %in% names(df)) df$id <- integer(n)
+  if (!"task" %in% names(df)) df$task <- character(n)
+  if (!"annotation" %in% names(df)) df$annotation <- character(n)
+  if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
   
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
@@ -73,12 +75,14 @@ normalize_subtasks <- function(df) {
     )
   }
   
-  if (!"sub_id" %in% names(df)) df$sub_id <- integer()
-  if (!"parent_id" %in% names(df)) df$parent_id <- integer()
-  if (!"title" %in% names(df)) df$title <- character()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"sub_id" %in% names(df)) df$sub_id <- integer(n)
+  if (!"parent_id" %in% names(df)) df$parent_id <- integer(n)
+  if (!"title" %in% names(df)) df$title <- character(n)
+  if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
   
   df$sub_id       <- as.integer(df$sub_id)
   df$parent_id    <- as.integer(df$parent_id)
@@ -102,13 +106,15 @@ normalize_workouts <- function(df) {
     )
   }
 
-  if (!"workout_id" %in% names(df)) df$workout_id <- integer()
-  if (!"workout_type" %in% names(df)) df$workout_type <- character()
-  if (!"notes" %in% names(df)) df$notes <- character()
-  if (!"exercise" %in% names(df)) df$exercise <- character()
-  if (!"repetitions" %in% names(df)) df$repetitions <- integer()
-  if (!"set_count" %in% names(df)) df$set_count <- integer()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"workout_id" %in% names(df)) df$workout_id <- integer(n)
+  if (!"workout_type" %in% names(df)) df$workout_type <- character(n)
+  if (!"notes" %in% names(df)) df$notes <- character(n)
+  if (!"exercise" %in% names(df)) df$exercise <- character(n)
+  if (!"repetitions" %in% names(df)) df$repetitions <- rep(NA_integer_, n)
+  if (!"set_count" %in% names(df)) df$set_count <- rep(0L, n)
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
 
   df$workout_id   <- as.integer(df$workout_id)
   df$workout_type <- as.character(df$workout_type)
@@ -132,12 +138,14 @@ normalize_workout_sets <- function(df) {
     )
   }
 
-  if (!"set_id" %in% names(df)) df$set_id <- integer()
-  if (!"workout_id" %in% names(df)) df$workout_id <- integer()
-  if (!"label" %in% names(df)) df$label <- character()
-  if (!"done" %in% names(df)) df$done <- logical()
-  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
-  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+  n <- nrow(df)
+
+  if (!"set_id" %in% names(df)) df$set_id <- integer(n)
+  if (!"workout_id" %in% names(df)) df$workout_id <- integer(n)
+  if (!"label" %in% names(df)) df$label <- character(n)
+  if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
 
   df$set_id      <- as.integer(df$set_id)
   df$workout_id  <- as.integer(df$workout_id)
