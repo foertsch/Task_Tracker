@@ -261,11 +261,6 @@ server <- function(input, output, session) {
       "}",
       ".well .plot-output, .well .shiny-plot-output {",
       "  background: ", well_bg, ";",
-      "}",
-      ".shiny-notification {",
-      "  background: ", well_bg, ";",
-      "  color: ", text_color, ";",
-      "  border: 1px solid ", well_border, ";",
       "}"
     )
   }
