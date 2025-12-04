@@ -25,6 +25,14 @@ subtask_log_path <- function(date = Sys.Date()) {
   file.path(log_dir, paste0("subtasks_", date, ".csv"))
 }
 
+workout_log_path <- function(date = Sys.Date()) {
+  file.path(log_dir, paste0("workouts_", date, ".csv"))
+}
+
+workout_set_log_path <- function(date = Sys.Date()) {
+  file.path(log_dir, paste0("workout_sets_", date, ".csv"))
+}
+
 normalize_tasks <- function(df) {
   if (is.null(df)) {
     df <- tibble(
@@ -81,6 +89,65 @@ normalize_subtasks <- function(df) {
   df
 }
 
+normalize_workouts <- function(df) {
+  if (is.null(df)) {
+    df <- tibble(
+      workout_id = integer(),
+      workout_type = character(),
+      notes = character(),
+      exercise = character(),
+      repetitions = integer(),
+      set_count = integer(),
+      created_at = as.POSIXct(character())
+    )
+  }
+
+  if (!"workout_id" %in% names(df)) df$workout_id <- integer()
+  if (!"workout_type" %in% names(df)) df$workout_type <- character()
+  if (!"notes" %in% names(df)) df$notes <- character()
+  if (!"exercise" %in% names(df)) df$exercise <- character()
+  if (!"repetitions" %in% names(df)) df$repetitions <- integer()
+  if (!"set_count" %in% names(df)) df$set_count <- integer()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+
+  df$workout_id   <- as.integer(df$workout_id)
+  df$workout_type <- as.character(df$workout_type)
+  df$notes        <- as.character(df$notes)
+  df$exercise     <- as.character(df$exercise)
+  df$repetitions  <- as.integer(df$repetitions)
+  df$set_count    <- as.integer(df$set_count)
+  df$created_at   <- as.POSIXct(df$created_at)
+  df
+}
+
+normalize_workout_sets <- function(df) {
+  if (is.null(df)) {
+    df <- tibble(
+      set_id = integer(),
+      workout_id = integer(),
+      label = character(),
+      done = logical(),
+      created_at = as.POSIXct(character()),
+      completed_at = as.POSIXct(character())
+    )
+  }
+
+  if (!"set_id" %in% names(df)) df$set_id <- integer()
+  if (!"workout_id" %in% names(df)) df$workout_id <- integer()
+  if (!"label" %in% names(df)) df$label <- character()
+  if (!"done" %in% names(df)) df$done <- logical()
+  if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(character())
+  if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(character())
+
+  df$set_id      <- as.integer(df$set_id)
+  df$workout_id  <- as.integer(df$workout_id)
+  df$label       <- as.character(df$label)
+  df$done        <- as.logical(df$done)
+  df$created_at  <- as.POSIXct(df$created_at)
+  df$completed_at <- as.POSIXct(df$completed_at)
+  df
+}
+
 ui <- fluidPage(
   tags$head(uiOutput("theme_styles")),
   titlePanel("Task Tracker"),
@@ -120,6 +187,48 @@ ui <- fluidPage(
         br(),
         h4("Recent Activity"),
         plotOutput("task_history_plot", height = "250px")
+      ),
+
+      br(),
+
+      wellPanel(
+        h3("Workout Tracker"),
+        selectInput(
+          "workout_type",
+          "Workout Type",
+          choices = c("Home workout", "Gym workout", "Basketball"),
+          selected = "Home workout"
+        ),
+        conditionalPanel(
+          condition = "input.workout_type == 'Home workout'",
+          selectInput(
+            "home_exercise",
+            "Exercise",
+            choices = c("Pushups", "Situps", "Calf raises", "Biceps curl", "Squats"),
+            selected = "Pushups"
+          ),
+          numericInput(
+            "home_reps",
+            "Repetitions per set",
+            value = 10,
+            min = 1,
+            step = 1
+          ),
+          numericInput(
+            "home_sets",
+            "Number of sets",
+            value = 3,
+            min = 1,
+            step = 1
+          )
+        ),
+        textAreaInput(
+          "workout_notes",
+          "Details (optional)",
+          placeholder = "e.g., 30 min HIIT, leg day routine, scrimmage notes",
+          height = "80px"
+        ),
+        actionButton("add_workout", "Add Workout")
       )
     ),   # ← FIXED: this parenthesis closes column(width=3)
     
@@ -133,7 +242,10 @@ ui <- fluidPage(
       uiOutput("today_tasks"),
       
       h3("Tasks Completed Today"),
-      uiOutput("completed_today_tasks")
+      uiOutput("completed_today_tasks"),
+
+      h3("Today's Workouts"),
+      uiOutput("today_workouts")
     )
   )
 )
@@ -310,6 +422,44 @@ server <- function(input, output, session) {
     
     normalize_subtasks(df)
   })
+
+  workouts <- reactiveVal({
+    ensure_log_dir()
+    today_file <- workout_log_path()
+
+    if (file.exists(today_file)) {
+      df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
+    } else {
+      files <- list.files(log_dir, pattern = "^workouts_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+      if (length(files) == 0) {
+        df <- NULL
+      } else {
+        latest_file <- files[which.max(file.info(files)$mtime)]
+        df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
+      }
+    }
+
+    normalize_workouts(df)
+  })
+
+  workout_sets <- reactiveVal({
+    ensure_log_dir()
+    today_file <- workout_set_log_path()
+
+    if (file.exists(today_file)) {
+      df <- tryCatch(read.csv(today_file, stringsAsFactors = FALSE), error = function(e) NULL)
+    } else {
+      files <- list.files(log_dir, pattern = "^workout_sets_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+      if (length(files) == 0) {
+        df <- NULL
+      } else {
+        latest_file <- files[which.max(file.info(files)$mtime)]
+        df <- tryCatch(read.csv(latest_file, stringsAsFactors = FALSE), error = function(e) NULL)
+      }
+    }
+
+    normalize_workout_sets(df)
+  })
   
   expanded <- reactiveVal(integer())
   
@@ -437,6 +587,69 @@ server <- function(input, output, session) {
       subtasks(st)
     }
   })
+
+  observeEvent(input$toggle_workout_set, {
+    ws <- normalize_workout_sets(workout_sets())
+    sid <- as.integer(input$toggle_workout_set)
+
+    idx <- which(ws$set_id == sid)
+    if (length(idx) == 1) {
+      ws$done[idx] <- !ws$done[idx]
+      ws$completed_at[idx] <- if (ws$done[idx]) Sys.time() else as.POSIXct(NA)
+      workout_sets(ws)
+    }
+  })
+
+  observeEvent(input$delete_workout_set, {
+    ws <- normalize_workout_sets(workout_sets())
+    sid <- as.integer(input$delete_workout_set)
+    if (sid %in% ws$set_id) {
+      workout_sets(ws %>% filter(set_id != !!sid))
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$add_workout, {
+    df <- workouts()
+    workout_type <- input$workout_type
+    notes <- trimws(input$workout_notes)
+
+    exercise <- if (identical(workout_type, "Home workout")) input$home_exercise else ""
+    reps <- if (identical(workout_type, "Home workout")) as.integer(input$home_reps) else NA_integer_
+    set_count <- if (identical(workout_type, "Home workout")) as.integer(input$home_sets) else 0L
+
+    if (identical(workout_type, "Home workout")) {
+      req(exercise, !is.na(reps), reps > 0, !is.na(set_count), set_count > 0)
+    }
+
+    new_id <- if (nrow(df) == 0) 1L else max(df$workout_id) + 1L
+
+    new_row <- tibble(
+      workout_id = new_id,
+      workout_type = workout_type,
+      notes = notes,
+      exercise = exercise,
+      repetitions = reps,
+      set_count = set_count,
+      created_at = Sys.time()
+    )
+
+    workouts(bind_rows(df, new_row))
+    updateTextAreaInput(session, "workout_notes", value = "")
+
+    if (identical(workout_type, "Home workout")) {
+      ws <- normalize_workout_sets(workout_sets())
+      starting_id <- if (nrow(ws) == 0) 1L else max(ws$set_id) + 1L
+      new_sets <- tibble(
+        set_id = starting_id:(starting_id + set_count - 1L),
+        workout_id = new_id,
+        label = paste0("Set ", seq_len(set_count), " - ", reps, " reps"),
+        done = FALSE,
+        created_at = Sys.time(),
+        completed_at = as.POSIXct(NA)
+      )
+      workout_sets(bind_rows(ws, new_sets))
+    }
+  })
   
   observeEvent(input$delete_subtask, {
     st <- normalize_subtasks(subtasks())
@@ -522,6 +735,10 @@ server <- function(input, output, session) {
   tasks_completed_today <- reactive({
     tasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
+  })
+
+  workouts_today <- reactive({
+    workouts() %>% filter(as.Date(created_at) == Sys.Date())
   })
   
   subtasks_completed_today <- reactive({
@@ -867,6 +1084,67 @@ server <- function(input, output, session) {
 
     do.call(tagList, task_rows)
   })
+
+  output$today_workouts <- renderUI({
+    df <- workouts_today()
+    ws <- workout_sets()
+    if (nrow(df) == 0) {
+      return(tags$div("No workouts added yet."))
+    }
+
+    rows <- lapply(seq_len(nrow(df)), function(i) {
+      workout_id <- df$workout_id[i]
+      sets_for_workout <- ws %>% filter(workout_id == workout_id)
+      has_sets <- nrow(sets_for_workout) > 0
+      tags$div(
+        class = "task-card-wrapper",
+        style = "background-color:#ff9800; color:#1a1a1a;",
+        tags$div(
+          style = "display:flex; flex-direction:column; gap:6px;",
+          tags$span(style = "font-weight:bold;", df$workout_type[i]),
+          if (identical(df$workout_type[i], "Home workout")) {
+            tags$span(
+              paste0(df$exercise[i], " - ", df$repetitions[i], " reps"),
+              style = "font-size:0.95em;"
+            )
+          } else NULL,
+          if (has_sets) {
+            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(df$set_count[i], " set", ifelse(df$set_count[i] == 1, "", "s")))
+          } else NULL,
+          if (has_sets) {
+            div(
+              style = "margin-left:6px; display:flex; flex-direction:column; gap:4px;",
+              lapply(seq_len(nrow(sets_for_workout)), function(j) {
+                sid <- sets_for_workout$set_id[j]
+                div(
+                  style = "display:flex; align-items:center; gap:8px;",
+                  tags$span(
+                    style = "cursor:pointer; color:#cc0000;", 
+                    onclick = sprintf("Shiny.setInputValue('delete_workout_set', %d, {priority:'event'});", sid),
+                    "❌"
+                  ),
+                  tags$span(
+                    class = "task-toggle",
+                    style = "font-size:18px;",
+                    onclick = sprintf("Shiny.setInputValue('toggle_workout_set', %d, {priority:'event'});", sid),
+                    if (sets_for_workout$done[j]) "☑️" else "⬜"
+                  ),
+                  tags$span(sets_for_workout$label[j])
+                )
+              })
+            )
+          } else NULL,
+          if (nzchar(df$notes[i])) tags$span(df$notes[i]) else NULL,
+          tags$span(
+            style = "font-size:0.85em; opacity:0.8;",
+            format(df$created_at[i], "%Y-%m-%d %H:%M")
+          )
+        )
+      )
+    })
+
+    do.call(tagList, rows)
+  })
   
   
   
@@ -1034,6 +1312,33 @@ server <- function(input, output, session) {
       write.csv(st, subtask_log_path(), row.names = FALSE),
       error = function(e) {
         message("Failed to write subtask log: ", conditionMessage(e))
+      }
+    )
+
+    wk <- workouts()
+    if (nrow(wk) > 0) {
+      wk$created_at <- format(wk$created_at, "%Y-%m-%d %H:%M")
+    }
+    tryCatch(
+      write.csv(wk, workout_log_path(), row.names = FALSE),
+      error = function(e) {
+        message("Failed to write workout log: ", conditionMessage(e))
+      }
+    )
+
+    wks <- workout_sets()
+    if (nrow(wks) > 0) {
+      wks$created_at <- format(wks$created_at, "%Y-%m-%d %H:%M")
+      wks$completed_at <- ifelse(
+        is.na(wks$completed_at),
+        NA,
+        format(wks$completed_at, "%Y-%m-%d %H:%M")
+      )
+    }
+    tryCatch(
+      write.csv(wks, workout_set_log_path(), row.names = FALSE),
+      error = function(e) {
+        message("Failed to write workout set log: ", conditionMessage(e))
       }
     )
   })
