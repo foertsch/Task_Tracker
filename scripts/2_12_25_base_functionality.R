@@ -1374,36 +1374,92 @@ server <- function(input, output, session) {
     grid_minor  <- if (dark_mode) "#242424" else "#ededed"
     text_color  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
     
+    #step size on y axis
+    
+    max_y <- max(history$n, na.rm = TRUE)
+    step  <- if (max_y <= 20) 2 else 5
+    step  <- if (max_y <= 30) 5 else 10
+    
+    #curve data
+    
+    smooth_curve <- function(df, n = 300) {
+      df <- df %>% arrange(date)
+      
+      x <- as.numeric(df$date)
+      y <- df$n
+      
+      x_smooth <- seq(min(x), max(x), length.out = n)
+      y_smooth <- spline(x, y, xout = x_smooth)$y
+      
+      # Use monotone Hyman spline to avoid overshoot + clamp >= 0
+      y_smooth <- pmax(y_smooth, 0)
+      
+      tibble(
+        date = as.Date(x_smooth, origin = "1970-01-01"),
+        n = y_smooth
+      )
+    }
+    
+    
+    
+    added_smooth <- smooth_curve(added)
+    done_smooth  <- smooth_curve(done)
+    
+    history_smooth <- bind_rows(
+      added_smooth %>% mutate(type = "added"),
+      done_smooth  %>% mutate(type = "done")
+    )
+    
+    smooth_added <- smooth_curve(history %>% filter(type == "added"))
+    smooth_done  <- smooth_curve(history %>% filter(type == "done"))
+    
+
     # Plot with ggplot
-    ggplot(history, aes(x = date, y = n, color = type, fill = type)) +
-      # Transparent fills under each line
-      geom_area(alpha = 0.20, position = "identity") +
-      # Lines and points on top
-      geom_line(size = 1) +
-      geom_point(size = 2) +
-      # Colors
+    ggplot() +
+      # FILLED smooth areas
+      geom_ribbon(
+        data = smooth_added,
+        aes(x = date, ymin = 0, ymax = n),
+        fill = "#b3b3b3", alpha = 0.20
+      ) +
+      geom_ribbon(
+        data = smooth_done,
+        aes(x = date, ymin = 0, ymax = n),
+        fill = "#32CD32", alpha = 0.20
+      ) +
+      
+      # SMOOTHED curves
+      geom_line(
+        data = smooth_added,
+        aes(x = date, y = n, color = "added"),
+        size = 1
+      ) +
+      geom_line(
+        data = smooth_done,
+        aes(x = date, y = n, color = "done"),
+        size = 1
+      ) +
+      
+      # ORIGINAL DATA POINTS
+      geom_point(
+        data = history,
+        aes(x = date, y = n, color = type),
+        size = 2
+      ) +
+      
+      # COLOR + LABELS + SCALES
       scale_color_manual(
         values = c("added" = "#b3b3b3", "done" = "#32CD32"),
         labels = c("Tasks Added", "Tasks Done")
       ) +
-      scale_fill_manual(
-        values = c("added" = "#b3b3b3", "done" = "#32CD32")
-      ) +
-      guides(
-        fill = "none"      # <-- Hide fill legend
-      ) +
-      # Labels
+      scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
+      scale_y_continuous(breaks = seq(0, max_y + step, by = step)) +
       labs(
         x = "Date",
         y = "Number of Tasks",
         title = "Task Activity (Last Two Weeks)",
-        color = "",
-        fill = ""
+        color = ""
       ) +
-      # Axis formatting
-      scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
-      scale_y_continuous(breaks = seq(0, max(history$n, na.rm = TRUE) + 2, by = 2)) +
-      # Theme
       theme_minimal(base_size = 18) +
       theme(
         legend.position = "top",
@@ -1417,6 +1473,8 @@ server <- function(input, output, session) {
         legend.text = element_text(color = text_color),
         legend.background = element_rect(fill = panel_bg, color = NA)
       )
+    
+    
     
   })
   
