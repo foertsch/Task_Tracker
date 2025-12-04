@@ -179,7 +179,23 @@ normalize_workout_sets <- function(df) {
 }
 
 ui <- fluidPage(
-  tags$head(uiOutput("theme_styles")),
+  tags$head(uiOutput("theme_styles"),
+            #30 min inactivity leads to closure of web browser window and terminal windows.
+            tags$script(HTML("
+            var lastActivity = Date.now();
+            document.addEventListener('click', () => lastActivity = Date.now());
+            document.addEventListener('keydown', () => lastActivity = Date.now());
+            document.addEventListener('mousemove', () => lastActivity = Date.now());
+            
+            // Check inactivity every 10 seconds
+            setInterval(function() {
+              var elapsed = Date.now() - lastActivity;
+              if (elapsed > 30 * 60 * 1000) {   // 30 minutes
+                Shiny.setInputValue('browser_inactive', Math.random());
+              }
+            }, 10000);
+            "))
+            ),
   titlePanel("Task Tracker"),
   
   fluidRow(
@@ -1474,6 +1490,17 @@ server <- function(input, output, session) {
         message("Failed to write workout set log: ", conditionMessage(e))
       }
     )
+  })
+  
+  
+  observeEvent(input$browser_inactive, {
+    message("Auto-shutdown triggered due to inactivity.")
+    
+    # Let the browser close first
+    session$close()
+    
+    # Then stop the R process
+    stopApp()
   })
   
 }
