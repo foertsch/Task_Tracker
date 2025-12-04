@@ -39,7 +39,7 @@ normalize_tasks <- function(df) {
       completed_at = as.POSIXct(character())
     )
   }
-}
+
 
   n <- nrow(df)
 
@@ -376,13 +376,12 @@ server <- function(input, output, session) {
     df$done[idx] <- marking_done
 
     if (df$done[idx]) {
-      # Stamp completion time when the toggle is set to done; clearing done wipes the timestamp.
       df$completed_at[idx] <- Sys.time()
+    } else {
       df$completed_at[idx] <- as.POSIXct(NA)
     }
-
     tasks(df)
-    )
+  })
 
 
   #observe subtask expansion
@@ -635,7 +634,6 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
-          workout_inputs,
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -751,7 +749,6 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
-          workout_details,
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -873,7 +870,6 @@ server <- function(input, output, session) {
             if (df$done[i]) "☑️" else "⬜"
           ),
           tags$span(style = "font-weight:bold;", df$task[i]),
-          workout_details,
           subtask_badge,
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
           actionButton(
