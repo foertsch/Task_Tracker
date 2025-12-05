@@ -199,17 +199,17 @@ ui <- fluidPage(
   titlePanel("Task Tracker"),
   
   fluidRow(
-    
+
     # LEFT SIDE: Two stacked sidebars
     column(
       width = 3,
-      
+
       # SIDEBAR 1 — Task Entry
       wellPanel(
         h3("Add Task"),
         checkboxInput("dark_mode", "Dark mode", value = TRUE),
         textInput("task", "Task", placeholder = "Write a task"),
-        
+
         strong("Annotation:"),
         br(), br(),
         actionButton("ann_personal", "Personal"),
@@ -217,14 +217,14 @@ ui <- fluidPage(
         actionButton("ann_work", "Work"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
-        
+
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
         actionButton("add_task", "Add Task")
       ),
-      
+
       br(),  # space between sidebars
-      
+
       # SIDEBAR 2 — Today's Stats
       wellPanel(
         h3("Today's Stats"),
@@ -233,10 +233,26 @@ ui <- fluidPage(
         br(),
         h4("Recent Activity"),
         plotOutput("task_history_plot", height = "250px")
-      ),
+      )
+    ),   # ← FIXED: this parenthesis closes column(width=3)
 
-      br(),
+    # MAIN PANEL
+    column(
+      width = 9,
+      h3("Current Undone Tasks"),
+      div(class = "task-columns-window", uiOutput("undone_tasks")),
 
+      h3("Tasks Created Today"),
+      div(class = "task-columns-window", uiOutput("today_tasks")),
+
+      h3("Tasks Completed Today"),
+      div(class = "task-columns-window", uiOutput("completed_today_tasks"))
+    )
+  ),
+
+  fluidRow(
+    column(
+      width = 3,
       wellPanel(
         h3("Workout Tracker"),
         selectInput(
@@ -276,20 +292,10 @@ ui <- fluidPage(
         ),
         actionButton("add_workout", "Add Workout")
       )
-    ),   # ← FIXED: this parenthesis closes column(width=3)
-    
-    # MAIN PANEL
+    ),
+
     column(
       width = 9,
-      h3("Current Undone Tasks"),
-      div(class = "task-columns-window", uiOutput("undone_tasks")),
-
-      h3("Tasks Created Today"),
-      div(class = "task-columns-window", uiOutput("today_tasks")),
-
-      h3("Tasks Completed Today"),
-      div(class = "task-columns-window", uiOutput("completed_today_tasks")),
-
       h3("Today's Workouts"),
       div(class = "task-columns-window", uiOutput("today_workouts")),
 
