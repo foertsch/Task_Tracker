@@ -282,13 +282,13 @@ ui <- fluidPage(
     column(
       width = 9,
       h3("Current Undone Tasks"),
-      uiOutput("undone_tasks"),
-      
+      div(class = "task-columns-window", uiOutput("undone_tasks")),
+
       h3("Tasks Created Today"),
-      uiOutput("today_tasks"),
-      
+      div(class = "task-columns-window", uiOutput("today_tasks")),
+
       h3("Tasks Completed Today"),
-      uiOutput("completed_today_tasks"),
+      div(class = "task-columns-window", uiOutput("completed_today_tasks")),
 
       h3("Today's Workouts"),
       uiOutput("today_workouts"),
@@ -399,6 +399,11 @@ server <- function(input, output, session) {
       "  display: flex;",
       "  flex-wrap: wrap;",
       "  gap: 12px;",
+      "}",
+      ".task-columns-window {",
+      "  max-height: 650px;",
+      "  overflow-y: auto;",
+      "  padding-right: 6px;",
       "}",
       ".annotation-column {",
       "  flex: 1;",
