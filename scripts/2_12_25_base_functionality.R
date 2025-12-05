@@ -356,19 +356,21 @@ server <- function(input, output, session) {
   theme_css <- function(mode = "dark") {
     dark <- identical(mode, "dark")
     
-    bg            <- if (dark) "#121212" else "#f4f4f4"
-    text_color    <- if (dark) "#e4e4e4" else "#1f1f1f"
-    heading_color <- if (dark) "#f0f0f0" else "#1a1a1a"
-    well_bg       <- if (dark) "#1c1c1c" else "#ffffff"
-    well_border   <- if (dark) "#2b2b2b" else "#dcdcdc"
-    card_shadow   <- if (dark) "0 2px 10px rgba(0,0,0,0.35)" else "0 2px 8px rgba(0,0,0,0.08)"
-    card_text     <- if (dark) "#f7f7f7" else "#1a1a1a"
-    form_bg       <- if (dark) "#1f1f1f" else "#ffffff"
-    form_border   <- if (dark) "#333333" else "#cccccc"
-    btn_bg        <- if (dark) "#2a2a2a" else "#f0f0f0"
-    btn_border    <- if (dark) "#3a3a3a" else "#d0d0d0"
-    btn_hover     <- if (dark) "#3a3a3a" else "#e0e0e0"
-    hover_text    <- if (dark) "#ffffff" else "#000000"
+    bg             <- if (dark) "#121212" else "#f4f4f4"
+    text_color     <- if (dark) "#e4e4e4" else "#1f1f1f"
+    heading_color  <- if (dark) "#f0f0f0" else "#1a1a1a"
+    well_bg        <- if (dark) "#1c1c1c" else "#ffffff"
+    well_border    <- if (dark) "#2b2b2b" else "#dcdcdc"
+    window_bg      <- if (dark) "#161616" else "#ffffff"
+    window_border  <- if (dark) "#3a3a3a" else "#c8c8c8"
+    card_shadow    <- if (dark) "0 2px 10px rgba(0,0,0,0.35)" else "0 2px 8px rgba(0,0,0,0.08)"
+    card_text      <- if (dark) "#f7f7f7" else "#1a1a1a"
+    form_bg        <- if (dark) "#1f1f1f" else "#ffffff"
+    form_border    <- if (dark) "#333333" else "#cccccc"
+    btn_bg         <- if (dark) "#2a2a2a" else "#f0f0f0"
+    btn_border     <- if (dark) "#3a3a3a" else "#d0d0d0"
+    btn_hover      <- if (dark) "#3a3a3a" else "#e0e0e0"
+    hover_text     <- if (dark) "#ffffff" else "#000000"
     
     paste0(
       "body {",
@@ -403,7 +405,11 @@ server <- function(input, output, session) {
       ".task-columns-window {",
       "  max-height: 650px;",
       "  overflow-y: auto;",
-      "  padding-right: 6px;",
+      "  padding: 12px 10px 12px 12px;",
+      "  border: 1px solid ", window_border, ";",
+      "  border-radius: 12px;",
+      "  background: ", window_bg, ";",
+      "  box-shadow: ", card_shadow, ";",
       "}",
       ".annotation-column {",
       "  flex: 1;",
