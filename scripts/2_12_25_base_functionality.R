@@ -199,17 +199,17 @@ ui <- fluidPage(
   titlePanel("Task Tracker"),
   
   fluidRow(
-    
+
     # LEFT SIDE: Two stacked sidebars
     column(
       width = 3,
-      
+
       # SIDEBAR 1 — Task Entry
       wellPanel(
         h3("Add Task"),
         checkboxInput("dark_mode", "Dark mode", value = TRUE),
         textInput("task", "Task", placeholder = "Write a task"),
-        
+
         strong("Annotation:"),
         br(), br(),
         actionButton("ann_personal", "Personal"),
@@ -217,26 +217,45 @@ ui <- fluidPage(
         actionButton("ann_work", "Work"),
         actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
-        
+
         div(style = "display:none;", textInput("annotation", NULL)),
         br(),
         actionButton("add_task", "Add Task")
       ),
-      
+
       br(),  # space between sidebars
-      
-      # SIDEBAR 2 — Today's Stats
+
+      # SIDEBAR 2 — Recent Activity
       wellPanel(
-        h3("Today's Stats"),
-        textOutput("tasks_added_today"),
-        textOutput("tasks_done_today"),
+        h3("Recent Activity"),
+        div(
+          style = "display:flex; gap:12px; flex-wrap:wrap; align-items:center;",
+          textOutput("tasks_added_today", container = span),
+          textOutput("tasks_done_today", container = span)
+        ),
         br(),
-        h4("Recent Activity"),
+        h4("Task activity (two weeks)"),
         plotOutput("task_history_plot", height = "250px")
-      ),
+      )
+    ),   # ← FIXED: this parenthesis closes column(width=3)
 
-      br(),
+    # MAIN PANEL
+    column(
+      width = 9,
+      h3("Current Undone Tasks"),
+      div(class = "task-columns-window", uiOutput("undone_tasks")),
 
+      h3("Tasks Created Today"),
+      div(class = "task-columns-window", uiOutput("today_tasks")),
+
+      h3("Tasks Completed Today"),
+      div(class = "task-columns-window", uiOutput("completed_today_tasks"))
+    )
+  ),
+
+  fluidRow(
+    column(
+      width = 3,
       wellPanel(
         h3("Workout Tracker"),
         selectInput(
@@ -276,25 +295,15 @@ ui <- fluidPage(
         ),
         actionButton("add_workout", "Add Workout")
       )
-    ),   # ← FIXED: this parenthesis closes column(width=3)
-    
-    # MAIN PANEL
+    ),
+
     column(
       width = 9,
-      h3("Current Undone Tasks"),
-      uiOutput("undone_tasks"),
-      
-      h3("Tasks Created Today"),
-      uiOutput("today_tasks"),
-      
-      h3("Tasks Completed Today"),
-      uiOutput("completed_today_tasks"),
-
       h3("Today's Workouts"),
-      uiOutput("today_workouts"),
+      div(class = "task-columns-window", uiOutput("today_workouts")),
 
       h3("Completed Workouts"),
-      uiOutput("completed_workouts")
+      div(class = "task-columns-window", uiOutput("completed_workouts"))
     )
   )
 )
@@ -333,23 +342,44 @@ server <- function(input, output, session) {
     fallback <- if (dark_mode) "#ffffff" else "#f5f5f5"
     ifelse(is.na(col), fallback, col)
   }
+
+  annotation_order <- c("Personal", "Work", "Official", "Shopping list", "Misc")
+
+  build_annotation_columns <- function(df, card_builder, empty_message) {
+    if (nrow(df) == 0) return(empty_message)
+
+    columns <- lapply(annotation_order, function(ann) {
+      subset <- df %>% filter(annotation == ann)
+      cards <- if (nrow(subset) == 0) list() else lapply(seq_len(nrow(subset)), function(i) card_builder(subset, i))
+
+      tags$div(
+        class = "annotation-column",
+        tags$h4(class = "annotation-title", ann),
+        if (length(cards) == 0) tags$span(class = "annotation-empty", "No tasks") else do.call(tagList, cards)
+      )
+    })
+
+    div(class = "annotation-columns", columns)
+  }
   
   theme_css <- function(mode = "dark") {
     dark <- identical(mode, "dark")
     
-    bg            <- if (dark) "#121212" else "#f4f4f4"
-    text_color    <- if (dark) "#e4e4e4" else "#1f1f1f"
-    heading_color <- if (dark) "#f0f0f0" else "#1a1a1a"
-    well_bg       <- if (dark) "#1c1c1c" else "#ffffff"
-    well_border   <- if (dark) "#2b2b2b" else "#dcdcdc"
-    card_shadow   <- if (dark) "0 2px 10px rgba(0,0,0,0.35)" else "0 2px 8px rgba(0,0,0,0.08)"
-    card_text     <- if (dark) "#f7f7f7" else "#1a1a1a"
-    form_bg       <- if (dark) "#1f1f1f" else "#ffffff"
-    form_border   <- if (dark) "#333333" else "#cccccc"
-    btn_bg        <- if (dark) "#2a2a2a" else "#f0f0f0"
-    btn_border    <- if (dark) "#3a3a3a" else "#d0d0d0"
-    btn_hover     <- if (dark) "#3a3a3a" else "#e0e0e0"
-    hover_text    <- if (dark) "#ffffff" else "#000000"
+    bg             <- if (dark) "#121212" else "#f4f4f4"
+    text_color     <- if (dark) "#e4e4e4" else "#1f1f1f"
+    heading_color  <- if (dark) "#f0f0f0" else "#1a1a1a"
+    well_bg        <- if (dark) "#1c1c1c" else "#ffffff"
+    well_border    <- if (dark) "#2b2b2b" else "#dcdcdc"
+    window_bg      <- if (dark) "#161616" else "#ffffff"
+    window_border  <- if (dark) "#3a3a3a" else "#c8c8c8"
+    card_shadow    <- if (dark) "0 2px 10px rgba(0,0,0,0.35)" else "0 2px 8px rgba(0,0,0,0.08)"
+    card_text      <- if (dark) "#f7f7f7" else "#1a1a1a"
+    form_bg        <- if (dark) "#1f1f1f" else "#ffffff"
+    form_border    <- if (dark) "#333333" else "#cccccc"
+    btn_bg         <- if (dark) "#2a2a2a" else "#f0f0f0"
+    btn_border     <- if (dark) "#3a3a3a" else "#d0d0d0"
+    btn_hover      <- if (dark) "#3a3a3a" else "#e0e0e0"
+    hover_text     <- if (dark) "#ffffff" else "#000000"
     
     paste0(
       "body {",
@@ -366,15 +396,44 @@ server <- function(input, output, session) {
       "  box-shadow: ", card_shadow, ";",
       "}",
       ".task-card-wrapper {",
-      "  display: inline-block;",
-      "  margin: 4px 8px 8px 0;",
+      "  display: block;",
+      "  margin: 0 0 10px 0;",
       "  padding: 8px 12px;",
       "  border-radius: 8px;",
-      "  max-width: 520px;",
-      "  min-width: 360px;",
+      "  width: 100%;",
+      "  box-sizing: border-box;",
       "  white-space: normal;",
       "  color: ", card_text, ";",
       "  box-shadow: ", card_shadow, ";",
+      "}",
+      ".annotation-columns {",
+      "  display: flex;",
+      "  flex-wrap: wrap;",
+      "  gap: 12px;",
+      "}",
+      ".task-columns-window {",
+      "  max-height: 650px;",
+      "  overflow-y: auto;",
+      "  padding: 12px 10px 12px 12px;",
+      "  border: 1px solid ", window_border, ";",
+      "  border-radius: 12px;",
+      "  background: ", window_bg, ";",
+      "  box-shadow: ", card_shadow, ";",
+      "}",
+      ".annotation-column {",
+      "  flex: 1;",
+      "  min-width: 240px;",
+      "  display: flex;",
+      "  flex-direction: column;",
+      "  gap: 8px;",
+      "}",
+      ".annotation-title {",
+      "  margin: 0 0 4px 0;",
+      "  font-size: 1.1em;",
+      "}",
+      ".annotation-empty {",
+      "  opacity: 0.6;",
+      "  font-style: italic;",
       "}",
       ".task-row {",
       "  display: flex;",
@@ -824,11 +883,10 @@ server <- function(input, output, session) {
     st <- subtasks()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
-    if (nrow(df) == 0) return("No undone tasks — well done!")
-    task_rows <- lapply(seq_len(nrow(df)), function(i) {
-      id <- df$id[i]
+    build_annotation_columns(df, function(df_subset, i) {
+      id <- df_subset$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_shopping <- identical(df_subset$annotation[i], "Shopping list")
       item_label <- if (is_shopping) "item" else "subtask"
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
@@ -844,7 +902,7 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-      
+
       sub_panel <- if (id %in% expanded_ids) {
         div(
           style = "margin-left:20px; margin-top:5px;",
@@ -882,11 +940,11 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-      
+
       export_btn <- if (is_shopping) {
         actionButton(
           paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
+          sprintf("Export Shopping list - %s", df_subset$task[i]),
           style = "padding:2px 6px; font-size:0.85em;",
           onclick = sprintf(
             "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
@@ -894,12 +952,12 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
+
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
+        style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -908,9 +966,9 @@ server <- function(input, output, session) {
           tags$span(
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
-            if (df$done[i]) "☑️" else "⬜"
+            if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "font-weight:bold;", df_subset$task[i]),
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -924,8 +982,7 @@ server <- function(input, output, session) {
         },
         sub_panel
       )
-    })
-    do.call(tagList, task_rows)
+    }, "No undone tasks — well done!")
   })
   
   
@@ -939,11 +996,10 @@ server <- function(input, output, session) {
     st <- subtasks()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
-    if (nrow(df) == 0) return("No tasks created today.")
-    task_rows <- lapply(seq_len(nrow(df)), function(i) {
-      id <- df$id[i]
+    build_annotation_columns(df, function(df_subset, i) {
+      id <- df_subset$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_shopping <- identical(df_subset$annotation[i], "Shopping list")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -995,11 +1051,11 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-      
+
       export_btn <- if (is_shopping) {
         actionButton(
           paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
+          sprintf("Export Shopping list - %s", df_subset$task[i]),
           style = "padding:2px 6px; font-size:0.85em;",
           onclick = sprintf(
             "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
@@ -1009,10 +1065,9 @@ server <- function(input, output, session) {
       } else NULL
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
+        style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "font-size:0.85em; opacity:0.8;", df$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1021,10 +1076,11 @@ server <- function(input, output, session) {
           tags$span(
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
-            if (df$done[i]) "☑️" else "⬜"
+            if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "font-weight:bold;", df_subset$task[i]),
           subtask_badge,
+          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
@@ -1037,21 +1093,18 @@ server <- function(input, output, session) {
         },
         sub_panel
       )
-    })
-    do.call(tagList, task_rows)
+    }, "No tasks created today.")
   })
-  
-  
   output$completed_today_tasks <- renderUI({
     df <- tasks_completed_today()
     st <- subtasks()
     completed_subs <- subtasks_completed_today()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
-    task_rows <- lapply(seq_len(nrow(df)), function(i) {
-      id <- df$id[i]
+    build_annotation_columns(df, function(df_subset, i) {
+      id <- df_subset$id[i]
       st_for_task <- st %>% filter(parent_id == id)
-      is_shopping <- identical(df$annotation[i], "Shopping list")
+      is_shopping <- identical(df_subset$annotation[i], "Shopping list")
       subtask_count <- nrow(st_for_task)
       subtask_badge <- if (subtask_count > 0) {
         tags$span(
@@ -1103,11 +1156,11 @@ server <- function(input, output, session) {
           )
         )
       } else NULL
-      
+
       export_btn <- if (is_shopping) {
         actionButton(
           paste0("export_shopping_", id),
-          sprintf("Export Shopping list - %s", df$task[i]),
+          sprintf("Export Shopping list - %s", df_subset$task[i]),
           style = "padding:2px 6px; font-size:0.85em;",
           onclick = sprintf(
             "Shiny.setInputValue('export_shopping', {parent:%d, nonce:Math.random()}, {priority:'event'});",
@@ -1117,10 +1170,9 @@ server <- function(input, output, session) {
       } else NULL
       div(
         class = "task-card-wrapper",
-        style = paste0("background-color:", annotation_color(df$annotation[i], dark_mode), ";"),
+        style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "opacity:0.7;", df$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1129,11 +1181,11 @@ server <- function(input, output, session) {
           tags$span(
             class = "task-toggle",
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
-            if (df$done[i]) "☑️" else "⬜"
+            if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df$task[i]),
+          tags$span(style = "font-weight:bold;", df_subset$task[i]),
           subtask_badge,
-          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df$completed_at[i], "%H:%M"))),
+          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
@@ -1146,14 +1198,8 @@ server <- function(input, output, session) {
         },
         sub_panel
       )
-    })
-    if (length(task_rows) == 0) {
-      return("No parent tasks completed today yet (completed subtasks are counted in stats and will appear under their parent when it is finished).")
-    }
-
-    do.call(tagList, task_rows)
+    }, "No parent tasks completed today yet (completed subtasks are counted in stats and will appear under their parent when it is finished).")
   })
-
   output$today_workouts <- renderUI({
     df <- workouts_today() %>% filter(!done)
     ws <- workout_sets()
@@ -1301,7 +1347,7 @@ server <- function(input, output, session) {
   
   output$tasks_done_today <- renderText({
     total_done <- nrow(tasks_completed_today()) + nrow(subtasks_completed_today())
-    paste("Tasks done today (including subtasks):", total_done)
+    paste("Tasks done today (incl. subtasks):", total_done)
   })
   
   
@@ -1457,7 +1503,6 @@ server <- function(input, output, session) {
       labs(
         x = "Date",
         y = "Number of Tasks",
-        title = "Task Activity (Last Two Weeks)",
         color = ""
       ) +
       theme_minimal(base_size = 18) +
