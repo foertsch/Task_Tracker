@@ -225,13 +225,16 @@ ui <- fluidPage(
 
       br(),  # space between sidebars
 
-      # SIDEBAR 2 — Today's Stats
+      # SIDEBAR 2 — Recent Activity
       wellPanel(
-        h3("Today's Stats"),
-        textOutput("tasks_added_today"),
-        textOutput("tasks_done_today"),
+        h3("Recent Activity"),
+        div(
+          style = "display:flex; gap:12px; flex-wrap:wrap; align-items:center;",
+          textOutput("tasks_added_today", container = span),
+          textOutput("tasks_done_today", container = span)
+        ),
         br(),
-        h4("Recent Activity"),
+        h4("Task activity (two weeks)"),
         plotOutput("task_history_plot", height = "250px")
       )
     ),   # ← FIXED: this parenthesis closes column(width=3)
@@ -1344,7 +1347,7 @@ server <- function(input, output, session) {
   
   output$tasks_done_today <- renderText({
     total_done <- nrow(tasks_completed_today()) + nrow(subtasks_completed_today())
-    paste("Tasks done today (including subtasks):", total_done)
+    paste("Tasks done today (incl. subtasks):", total_done)
   })
   
   
@@ -1500,7 +1503,6 @@ server <- function(input, output, session) {
       labs(
         x = "Date",
         y = "Number of Tasks",
-        title = "Task Activity (Last Two Weeks)",
         color = ""
       ) +
       theme_minimal(base_size = 18) +
