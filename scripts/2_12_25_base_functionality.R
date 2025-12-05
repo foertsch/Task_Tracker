@@ -291,10 +291,10 @@ ui <- fluidPage(
       div(class = "task-columns-window", uiOutput("completed_today_tasks")),
 
       h3("Today's Workouts"),
-      uiOutput("today_workouts"),
+      div(class = "task-columns-window", uiOutput("today_workouts")),
 
       h3("Completed Workouts"),
-      uiOutput("completed_workouts")
+      div(class = "task-columns-window", uiOutput("completed_workouts"))
     )
   )
 )
@@ -949,7 +949,6 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "font-size:0.85em; opacity:0.8;", df_subset$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1060,7 +1059,6 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "opacity:0.7;", df_subset$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1166,7 +1164,6 @@ server <- function(input, output, session) {
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
-          tags$span(style = "opacity:0.7;", df_subset$annotation[i]),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
