@@ -5,7 +5,7 @@
 6,"Finalize WIFI setup","Personal",TRUE,"2025-12-02 17:05","2025-12-04 12:45"
 7,"Send Email to Ori","Work",TRUE,"2025-12-02 17:06","2025-12-04 11:27"
 8,"Send email to Hubert","Work",FALSE,"2025-12-02 17:06",NA
-9,"Roche Postdoc Application","Work",FALSE,"2025-12-02 17:06",NA
+9,"Roche Postdoc Application","Work",TRUE,"2025-12-02 17:06","2025-12-05 16:17"
 10,"IHB Postdoc Application","Work",FALSE,"2025-12-02 17:06",NA
 11,"Manuscript editing","Work",TRUE,"2025-12-02 17:06","2025-12-03 15:49"
 13,"Maler in die Wohnung lassen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:41"
@@ -29,5 +29,5 @@
 33,"Mama's Christmas Gift","Personal",FALSE,"2025-12-04 13:24",NA
 34,"Paper Revision","Work",FALSE,"2025-12-05 10:54",NA
 35,"Max and Ale's wedding","Personal",FALSE,"2025-12-05 10:56",NA
-36,"Migro's","Shopping list",FALSE,"2025-12-05 10:58",NA
+36,"Migro's","Shopping list",TRUE,"2025-12-05 10:58","2025-12-05 16:29"
 37,"Think about calendar integration to the task tracker app","Personal",FALSE,"2025-12-05 11:00",NA

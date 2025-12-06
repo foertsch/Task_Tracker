@@ -25,7 +25,7 @@
 30,18,"Länge ca 1.65m",FALSE,"2025-12-03 15:52",NA
 31,18,"breite der jetzigen Stange 5 cm",FALSE,"2025-12-03 15:52",NA
 32,18,"Verlängerungskabel",FALSE,"2025-12-03 15:53",NA
-33,9,"complete application through Cecilias referral link",FALSE,"2025-12-04 11:32",NA
+33,9,"complete application through Cecilias referral link",TRUE,"2025-12-04 11:32","2025-12-05 16:17"
 34,19,"1kg Tortellini (vegetarisch)",FALSE,"2025-12-04 12:47",NA
 35,19,"200 ml Sahne",FALSE,"2025-12-04 12:47",NA
 36,19,"200g Speckwürfel",FALSE,"2025-12-04 12:47",NA
@@ -48,20 +48,18 @@
 54,27,"Remind Iga and Naama about Weihnachtsmarkt",FALSE,"2025-12-04 13:20",NA
 55,28,"Going to Cologne (18th?)",FALSE,"2025-12-04 13:21",NA
 56,28,"Coming back (2nd of January)",FALSE,"2025-12-04 13:21",NA
-57,29,"Talk to Kevin about what to do",FALSE,"2025-12-04 13:21",NA
+57,29,"Talk to Kevin about what to do",TRUE,"2025-12-04 13:21","2025-12-05 16:26"
 58,29,"Rent AirBnB the night before",FALSE,"2025-12-04 13:22",NA
-59,29,"Book train tickets from Cologne to Heidelberg (19th)",FALSE,"2025-12-04 13:22",NA
 60,29,"Book train tickets from Heidelberg to Cologne (20th)",TRUE,"2025-12-04 13:22","2025-12-05 10:54"
 61,30,"Mug has been ordered",FALSE,"2025-12-04 13:23",NA
 62,30,"Something else?",FALSE,"2025-12-04 13:23",NA
 63,31,"Look on the amazon wishlist she sent around",FALSE,"2025-12-04 13:23",NA
-64,32,"Inquire again when the book will be sent.",FALSE,"2025-12-04 13:24",NA
+64,32,"Inquire again when the book will be sent.",TRUE,"2025-12-04 13:24","2025-12-05 16:40"
 65,33,"Maybe Boo's photo album that Marie made?",FALSE,"2025-12-04 13:24",NA
 66,34,"Re-make combined file with blue newly added text and add figure back to it",TRUE,"2025-12-05 10:54","2025-12-05 11:42"
 67,34,"Re-read Mia's file about stipulations for combined file",TRUE,"2025-12-05 10:55","2025-12-05 11:42"
 68,35,"Mark in calendar",FALSE,"2025-12-05 10:56",NA
-69,35,"RSVP with mobile number",FALSE,"2025-12-05 10:56",NA
-70,35,"Look at trains to Heilbronn which reach at 3pm",FALSE,"2025-12-05 10:56",NA
+69,35,"RSVP with mobile number",TRUE,"2025-12-05 10:56","2025-12-05 13:31"
 71,36,"200g Marzipan Rohmasse",FALSE,"2025-12-05 10:59",NA
 72,36,"100g gehackte Haselnüsse",FALSE,"2025-12-05 10:59",NA
 73,37,"Can we easily talk to calendar similar as to Notes",FALSE,"2025-12-05 11:01",NA
@@ -72,3 +70,6 @@
 78,25,"vorraussichtlich 10 Tage Bearbeitungszeit",FALSE,"2025-12-05 11:10",NA
 79,3,"Signed cancellation antrag",TRUE,"2025-12-05 11:33","2025-12-05 11:33"
 80,34,"Ask Asifa to send the email to Mia again",TRUE,"2025-12-05 11:42","2025-12-05 11:42"
+81,23,"Take down Laundry",FALSE,"2025-12-05 13:07",NA
+82,35,"Look at trains to Heilbronn which reach until 3pm",FALSE,"2025-12-05 13:31",NA
+83,29,"Probably will go from Basel SBB to Heidelberg on the 19th.",FALSE,"2025-12-05 16:27",NA
