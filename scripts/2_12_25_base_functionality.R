@@ -418,6 +418,17 @@ server <- function(input, output, session) {
       "  min-width: 0;",
       "  word-break: break-word;",
       "}",
+      ".subtask-row {",
+      "  display: flex;",
+      "  align-items: flex-start;",
+      "  gap: 8px;",
+      "  flex-wrap: wrap;",
+      "}",
+      ".subtask-title {",
+      "  flex: 1;",
+      "  min-width: 0;",
+      "  word-break: break-word;",
+      "}",
       ".annotation-columns {",
       "  display: flex;",
       "  flex-wrap: wrap;",
@@ -921,7 +932,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+              class = "subtask-row",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -934,7 +945,7 @@ server <- function(input, output, session) {
                   if (st_for_task$done[j]) "☑️" else "⬜"
                 )
               },
-              tags$span(st_for_task$title[j])
+              tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
           textInput(
@@ -1032,7 +1043,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+              class = "subtask-row",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -1045,7 +1056,7 @@ server <- function(input, output, session) {
                   if (st_for_task$done[j]) "☑️" else "⬜"
                 )
               },
-              tags$span(st_for_task$title[j])
+              tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
           textInput(
@@ -1137,7 +1148,7 @@ server <- function(input, output, session) {
           lapply(seq_len(nrow(st_for_task)), function(j) {
             sid <- st_for_task$sub_id[j]
             div(
-              style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+              class = "subtask-row",
               tags$span(
                 style = "cursor:pointer; color:#cc0000;",
                 onclick = sprintf("Shiny.setInputValue('delete_subtask', %d, {priority:'event'});", sid),
@@ -1150,7 +1161,7 @@ server <- function(input, output, session) {
                   if (st_for_task$done[j]) "☑️" else "⬜"
                 )
               },
-              tags$span(st_for_task$title[j])
+              tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
           textInput(
