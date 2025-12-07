@@ -406,6 +406,18 @@ server <- function(input, output, session) {
       "  color: ", card_text, ";",
       "  box-shadow: ", card_shadow, ";",
       "}",
+      ".task-card-row {",
+      "  display: flex;",
+      "  align-items: flex-start;",
+      "  gap: 8px;",
+      "  flex-wrap: wrap;",
+      "}",
+      ".task-title {",
+      "  font-weight: bold;",
+      "  flex: 1;",
+      "  min-width: 0;",
+      "  word-break: break-word;",
+      "}",
       ".annotation-columns {",
       "  display: flex;",
       "  flex-wrap: wrap;",
@@ -957,7 +969,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+          class = "task-card-row",
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -968,7 +980,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df_subset$task[i]),
+          tags$span(class = "task-title", df_subset$task[i]),
           subtask_badge,
           actionButton(
             paste0("expand_", id),
@@ -1067,7 +1079,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+          class = "task-card-row",
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1078,7 +1090,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df_subset$task[i]),
+          tags$span(class = "task-title", df_subset$task[i]),
           subtask_badge,
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
@@ -1172,7 +1184,7 @@ server <- function(input, output, session) {
         class = "task-card-wrapper",
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
-          style = "display:flex; align-items:center; gap:8px; flex-wrap:wrap;",
+          class = "task-card-row",
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1183,7 +1195,7 @@ server <- function(input, output, session) {
             onclick = sprintf("Shiny.setInputValue('toggle_task', %d, {priority:'event'});", id),
             if (df_subset$done[i]) "☑️" else "⬜"
           ),
-          tags$span(style = "font-weight:bold;", df_subset$task[i]),
+          tags$span(class = "task-title", df_subset$task[i]),
           subtask_badge,
           tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
