@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Tracker Board</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="page-header">
+    <h1>Task Tracker</h1>
+    <p>Drag and drop the cards to reorder tasks inside each column.</p>
+  </header>
+
+  <main class="board">
+    <section class="column" data-column="todo">
+      <header>To Do</header>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Sketch wireframes</div>
+      </div>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Draft project brief</div>
+      </div>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Plan user testing</div>
+      </div>
+    </section>
+
+    <section class="column" data-column="in-progress">
+      <header>In Progress</header>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Build prototype</div>
+      </div>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Write automation script</div>
+      </div>
+    </section>
+
+    <section class="column" data-column="done">
+      <header>Done</header>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Gather requirements</div>
+      </div>
+      <div class="card" tabindex="0">
+        <button class="drag-handle" aria-label="Drag task" title="Drag task">☰</button>
+        <div class="card-body">Set up repository</div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
