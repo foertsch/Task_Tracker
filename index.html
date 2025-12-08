@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Tracker Board</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="page-header">
+    <h1>Task Tracker</h1>
+    <p>Drag and drop the cards to reorder tasks inside each column.</p>
+  </header>
+
+  <main class="board">
+    <section class="column" data-column="todo">
+      <header>To Do</header>
+      <div class="card" tabindex="0">Sketch wireframes</div>
+      <div class="card" tabindex="0">Draft project brief</div>
+      <div class="card" tabindex="0">Plan user testing</div>
+    </section>
+
+    <section class="column" data-column="in-progress">
+      <header>In Progress</header>
+      <div class="card" tabindex="0">Build prototype</div>
+      <div class="card" tabindex="0">Write automation script</div>
+    </section>
+
+    <section class="column" data-column="done">
+      <header>Done</header>
+      <div class="card" tabindex="0">Gather requirements</div>
+      <div class="card" tabindex="0">Set up repository</div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

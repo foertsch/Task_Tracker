@@ -1,0 +1,111 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --card-border: #334155;
+  --accent: #38bdf8;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --shadow: 0 10px 25px rgba(15, 23, 42, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top left, #111827, #0f172a 40%, #0b1222 100%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.page-header {
+  text-align: center;
+  padding: 32px 16px 12px;
+}
+
+.page-header h1 {
+  margin: 0 0 4px;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  max-width: 1100px;
+  margin: 0 auto 32px;
+}
+
+.column {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid #1f2937;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+  min-height: 240px;
+}
+
+.column > header {
+  padding: 4px 6px 12px;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  cursor: grab;
+  box-shadow: var(--shadow);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(56, 189, 248, 0.18);
+}
+
+.card.dragging {
+  opacity: 0.9;
+  transform: scale(1.02);
+  cursor: grabbing;
+  background: linear-gradient(135deg, #1f2937, #0ea5e9);
+  color: #f8fafc;
+}
+
+.placeholder {
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  margin-bottom: 10px;
+  min-height: 52px;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.column:empty::before,
+.column > header + :last-child.placeholder:last-child::before {
+  content: "Drop here";
+  display: block;
+  text-align: center;
+  padding: 18px 8px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
