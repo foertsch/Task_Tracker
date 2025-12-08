@@ -67,11 +67,13 @@ body {
   background: var(--card);
   border: 1px solid var(--card-border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 10px 12px;
   margin-bottom: 10px;
-  cursor: grab;
   box-shadow: var(--shadow);
   transition: transform 120ms ease, box-shadow 120ms ease;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .card:focus-visible {
@@ -90,6 +92,38 @@ body {
   cursor: grabbing;
   background: linear-gradient(135deg, #1f2937, #0ea5e9);
   color: #f8fafc;
+}
+
+.drag-handle {
+  border: 1px solid var(--card-border);
+  background: rgba(56, 189, 248, 0.08);
+  color: var(--text);
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  font-size: 1.05rem;
+  line-height: 1;
+  transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
+  flex-shrink: 0;
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  background: rgba(56, 189, 248, 0.18);
+  box-shadow: 0 8px 18px rgba(56, 189, 248, 0.2);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+  transform: scale(0.98);
+}
+
+.card-body {
+  flex: 1;
 }
 
 .placeholder {

@@ -81,8 +81,13 @@ const handlePointerUp = () => {
 };
 
 const handlePointerDown = (event) => {
-  const card = event.target.closest('.card');
+  const handle = event.target.closest('.drag-handle');
+  if (!handle) return;
+
+  const card = handle.closest('.card');
   if (!card) return;
+
+  event.preventDefault();
 
   activeCard = card;
   startColumn = card.closest('.column');
