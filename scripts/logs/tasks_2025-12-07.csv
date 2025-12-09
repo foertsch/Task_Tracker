@@ -20,7 +20,7 @@
 23,"Do Laundry tomorrows","Personal",TRUE,"2025-12-04 12:54","2025-12-07 10:47"
 25,"Confirm TK cancellation","Official",FALSE,"2025-12-04 13:18",NA
 26,"Sign Allianz Zahnzusatzversicherung","Official",FALSE,"2025-12-04 13:18",NA
-27,"Clean Freiburg apartment on Saturday","Personal",FALSE,"2025-12-04 13:20",NA
+27,"Clean Freiburg apartment on Saturday","Personal",TRUE,"2025-12-04 13:20","2025-12-07 11:03"
 28,"Order train tickets for Christmas","Personal",FALSE,"2025-12-04 13:21",NA
 29,"Victors Wedding","Personal",FALSE,"2025-12-04 13:21",NA
 30,"Marie's Christmas Gift","Personal",FALSE,"2025-12-04 13:23",NA
@@ -33,3 +33,6 @@
 37,"Think about calendar integration to the task tracker app","Personal",FALSE,"2025-12-05 11:00",NA
 38,"Cancel Envivas Auslandskrankenversicherung","Official",FALSE,"2025-12-07 10:28",NA
 39,"Wohnungsübergabe","Official",FALSE,"2025-12-07 10:43",NA
+40,"Basketball Practive with Basel Bären","Personal",FALSE,"2025-12-07 11:11",NA
+41,"House Whatsapp group","Personal",FALSE,"2025-12-07 11:11",NA
+42,"Take a look at the Papers Ori sent","Work",FALSE,"2025-12-07 11:13",NA
