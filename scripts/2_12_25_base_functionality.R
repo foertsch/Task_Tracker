@@ -1379,7 +1379,7 @@ server <- function(input, output, session) {
   #──────────────────────────────────────────
   all_logs <- reactive({
     tasks()   # <-- ensures this reactive depends on tasks()
-    
+
     files <- list.files(log_dir, pattern = "^tasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
     if (length(files) == 0) return(NULL)
     
@@ -1389,8 +1389,12 @@ server <- function(input, output, session) {
       df$completed_at <- as.POSIXct(df$completed_at)
       df
     })
-    
-    bind_rows(logs)
+
+    bind_rows(logs) %>%
+      arrange(id, created_at) %>%
+      group_by(id) %>%
+      slice_head(n = 1) %>%
+      ungroup()
   })
   
   
