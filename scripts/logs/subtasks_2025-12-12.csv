@@ -1,0 +1,109 @@
+"sub_id","parent_id","title","done","created_at","completed_at"
+1,18,"Kabeltunnel 2m 3x",FALSE,"2025-12-03 10:08",NA
+2,18,"Duschvorhangs-Stange",FALSE,"2025-12-03 10:08",NA
+6,19,"Rotwein 2x",FALSE,"2025-12-03 10:35",NA
+7,19,"Orangensaft",FALSE,"2025-12-03 10:35",NA
+8,19,"1 Netz Orangen",FALSE,"2025-12-03 10:36",NA
+9,9,"write CV",TRUE,"2025-12-03 10:39","2025-12-04 11:32"
+10,9,"write Cover Letter",TRUE,"2025-12-03 10:39","2025-12-04 11:32"
+11,9,"ask for Cecilias recommendation link",TRUE,"2025-12-03 10:40","2025-12-04 11:32"
+12,10,"write CV",FALSE,"2025-12-03 10:40",NA
+13,10,"write Cover Letter",FALSE,"2025-12-03 10:40",NA
+14,10,"ask for Cecilias recommendation",TRUE,"2025-12-03 10:40","2025-12-11 09:47"
+15,11,"cut caption of Fig.5 below 300 words",FALSE,"2025-12-03 10:40",NA
+16,11,"add Biorender citations for all igure captions",FALSE,"2025-12-03 10:41",NA
+17,11,"cut captions wordcount again",FALSE,"2025-12-03 10:41",NA
+18,11,"change Qiu et al and Amadei et al to Science style citations",FALSE,"2025-12-03 10:41",NA
+19,20,"Write email about Voucher",TRUE,"2025-12-03 10:42","2025-12-03 10:45"
+20,20,"Receive Voucher and order GA from 1st of January 2026",FALSE,"2025-12-03 10:42",NA
+21,6,"Cut the Kabeltunnel to the right height",FALSE,"2025-12-03 10:43",NA
+22,6,"Glue them to the wall",FALSE,"2025-12-03 10:43",NA
+23,6,"Run glass fibre cable through them",FALSE,"2025-12-03 10:43",NA
+24,3,"Send email to Finanzdata so they take care of this.",TRUE,"2025-12-03 10:44","2025-12-05 11:07"
+25,7,"touch base; have moved to Basel",FALSE,"2025-12-03 10:44",NA
+26,7,"Can I do anything to support the onboarding process?",FALSE,"2025-12-03 10:44",NA
+30,18,"Länge ca 1.65m",FALSE,"2025-12-03 15:52",NA
+31,18,"breite der jetzigen Stange 5 cm",FALSE,"2025-12-03 15:52",NA
+32,18,"Verlängerungskabel",FALSE,"2025-12-03 15:53",NA
+33,9,"complete application through Cecilias referral link",TRUE,"2025-12-04 11:32","2025-12-05 16:17"
+34,19,"1kg Tortellini (vegetarisch)",FALSE,"2025-12-04 12:47",NA
+35,19,"200 ml Sahne",FALSE,"2025-12-04 12:47",NA
+36,19,"200g Speckwürfel",FALSE,"2025-12-04 12:47",NA
+37,19,"150 g geriebener Käse",FALSE,"2025-12-04 12:47",NA
+38,19,"Milch",FALSE,"2025-12-04 12:47",NA
+39,19,"Schlagsahne",FALSE,"2025-12-04 12:47",NA
+40,19,"6 Eier",FALSE,"2025-12-04 12:48",NA
+41,19,"200g Marzipan Rohmasse",FALSE,"2025-12-04 12:48",NA
+43,19,"100g gehackte Haselnüsse",FALSE,"2025-12-04 12:48",NA
+44,19,"Passierte Tomaten",FALSE,"2025-12-04 12:49",NA
+45,19,"100g gemahlene geröstete Haselnüsse",FALSE,"2025-12-04 12:49",NA
+46,19,"Schokoladen Glasur",FALSE,"2025-12-04 12:50",NA
+47,19,"250g gemahlene Mandeln",FALSE,"2025-12-04 12:50",NA
+48,19,"Kakao",FALSE,"2025-12-04 12:53",NA
+49,2,"take measurements",TRUE,"2025-12-04 13:18","2025-12-05 11:05"
+50,2,"order enough for two separators (cutting boards and Deckel)",TRUE,"2025-12-04 13:19","2025-12-11 09:52"
+51,23,"Laundry",TRUE,"2025-12-04 13:19","2025-12-05 10:54"
+52,23,"Hang up Laundry",TRUE,"2025-12-04 13:19","2025-12-05 11:49"
+53,27,"Take old bike with you on the train",TRUE,"2025-12-04 13:20","2025-12-09 12:21"
+54,27,"Remind Iga and Naama about Weihnachtsmarkt",TRUE,"2025-12-04 13:20","2025-12-09 12:21"
+56,28,"Coming back (2nd of January)",TRUE,"2025-12-04 13:21","2025-12-09 12:22"
+57,29,"Talk to Kevin about what to do",TRUE,"2025-12-04 13:21","2025-12-05 16:26"
+58,29,"Rent AirBnB the night before",TRUE,"2025-12-04 13:22","2025-12-07 10:47"
+60,29,"Book train tickets from Heidelberg to Cologne (20th)",TRUE,"2025-12-04 13:22","2025-12-05 10:54"
+61,30,"Mug has been ordered",TRUE,"2025-12-04 13:23","2025-12-07 10:47"
+62,30,"Something else?",TRUE,"2025-12-04 13:23","2025-12-12 18:12"
+63,31,"Look on the amazon wishlist she sent around",FALSE,"2025-12-04 13:23",NA
+64,32,"Inquire again when the book will be sent.",TRUE,"2025-12-04 13:24","2025-12-05 16:40"
+66,34,"Re-make combined file with blue newly added text and add figure back to it",TRUE,"2025-12-05 10:54","2025-12-05 11:42"
+67,34,"Re-read Mia's file about stipulations for combined file",TRUE,"2025-12-05 10:55","2025-12-05 11:42"
+68,35,"Mark in calendar",TRUE,"2025-12-05 10:56","2025-12-07 10:47"
+69,35,"RSVP with mobile number",TRUE,"2025-12-05 10:56","2025-12-05 13:31"
+71,36,"200g Marzipan Rohmasse",FALSE,"2025-12-05 10:59",NA
+72,36,"100g gehackte Haselnüsse",FALSE,"2025-12-05 10:59",NA
+73,37,"Can we easily talk to calendar similar as to Notes",FALSE,"2025-12-05 11:01",NA
+74,37,"Small view of Calendar in the dashboard app",FALSE,"2025-12-05 11:01",NA
+75,37,"exporting events to calendar?",FALSE,"2025-12-05 11:01",NA
+76,2,"Send email back to ask if 1m Stange is available",TRUE,"2025-12-05 11:05","2025-12-05 11:05"
+77,3,"Get confirmation of cancellation",FALSE,"2025-12-05 11:07",NA
+78,25,"vorraussichtlich 10 Tage Bearbeitungszeit",TRUE,"2025-12-05 11:10","2025-12-11 09:43"
+79,3,"Signed cancellation antrag",TRUE,"2025-12-05 11:33","2025-12-05 11:33"
+80,34,"Ask Asifa to send the email to Mia again",TRUE,"2025-12-05 11:42","2025-12-05 11:42"
+81,23,"Take down Laundry",TRUE,"2025-12-05 13:07","2025-12-07 10:47"
+82,35,"Look at trains to Heilbronn which reach until 3pm",FALSE,"2025-12-05 13:31",NA
+83,29,"Probably will go from Basel SBB to Heidelberg on the 19th.",FALSE,"2025-12-05 16:27",NA
+84,38,"Kündigungsschreiben ausdrucken",TRUE,"2025-12-07 10:40","2025-12-09 12:20"
+85,38,"Per Post in Freiburg versenden",TRUE,"2025-12-07 10:40","2025-12-09 12:21"
+86,38,"Unterschreiben",TRUE,"2025-12-07 10:40","2025-12-09 12:21"
+87,39,"Zug um 1:58 vom Bad Bhf nehmen",TRUE,"2025-12-07 10:43","2025-12-09 12:21"
+88,39,"Zu Obi fahren (Teleskopstange plus Haken reserviert)",TRUE,"2025-12-07 10:44","2025-12-09 12:21"
+89,39,"Brief unterschreiben, frankieren und abschicken",TRUE,"2025-12-07 10:44","2025-12-09 12:21"
+90,3,"Get money back for the payment I already made",TRUE,"2025-12-07 10:47","2025-12-09 12:21"
+91,38,"Brief wurde zugestellt",TRUE,"2025-12-09 12:21","2025-12-09 12:21"
+92,38,"Wait for their response",FALSE,"2025-12-09 12:21",NA
+93,33,"Fotodecke",TRUE,"2025-12-09 12:22","2025-12-11 09:40"
+94,28,"Going to cologne (20th)",TRUE,"2025-12-09 12:22","2025-12-09 12:22"
+95,30,"Ipad cover",TRUE,"2025-12-09 12:24","2025-12-12 18:12"
+96,41,"Paprika",FALSE,"2025-12-10 11:58",NA
+97,41,"Zitronen",FALSE,"2025-12-10 12:01",NA
+98,41,"400g Hähnchen",FALSE,"2025-12-10 12:01",NA
+99,41,"kleine Fladenbrote",FALSE,"2025-12-10 12:02",NA
+100,41,"Gurke",FALSE,"2025-12-10 12:02",NA
+101,41,"Tzatziki",FALSE,"2025-12-10 12:02",NA
+102,41,"Eistee",FALSE,"2025-12-10 12:03",NA
+103,41,"Eier",FALSE,"2025-12-10 12:03",NA
+104,42,"write to MPI IT",FALSE,"2025-12-10 15:47",NA
+105,44,"make sandbox coding box appear next to the volcano plot allowing for change of colors",FALSE,"2025-12-12 17:49",NA
+106,44,"Make barplot of gene lists",FALSE,"2025-12-12 17:50",NA
+107,44,"helper script to download right version of libraries",FALSE,"2025-12-12 17:51",NA
+108,44,"Start integrating Counts as plots",FALSE,"2025-12-12 17:52",NA
+109,44,"cut isoform information from rows in counts => integration with gene_names",FALSE,"2025-12-12 17:52",NA
+110,44,"think about conditions (input from User)",FALSE,"2025-12-12 17:53",NA
+111,2,"Wait for confirmation of order",FALSE,"2025-12-12 17:53",NA
+112,20,"Ask how quickly the GA is issued and if it is possible to buy it for incomplete month",FALSE,"2025-12-12 17:54",NA
+113,29,"Coordinate with car where to go when.",FALSE,"2025-12-12 17:54",NA
+114,45,"FInalize things with Marie",FALSE,"2025-12-12 18:09",NA
+115,45,"Email Marvin asking about bureocratic details since we dont want to be on the hook as Untermieter. The status of the new tenants should be as new tenants already and they will be liable for all damages.",FALSE,"2025-12-12 18:09",NA
+116,30,"check tracking again tomorrow",FALSE,"2025-12-12 18:14",NA
+117,46,"Do two machines",FALSE,"2025-12-12 18:15",NA
+118,46,"Hang up laundry",FALSE,"2025-12-12 18:15",NA
+119,46,"Get laundry from drying room",FALSE,"2025-12-12 18:15",NA
