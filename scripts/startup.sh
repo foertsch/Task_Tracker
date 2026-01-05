@@ -34,4 +34,17 @@ done
 
 printf 'Using directory: %s\n' "$selected_dir"
 cd "$selected_dir"
+
+if [[ -f "index.html" ]]; then
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    open "index.html"
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "index.html" >/dev/null 2>&1 &
+  else
+    printf 'index.html found, but no supported opener is available.\n'
+  fi
+else
+  printf 'index.html not found; skipping app launch.\n'
+fi
+
 exec "$SHELL" -l
