@@ -14,7 +14,17 @@ if [[ -d "$default_dir" ]]; then
 fi
 
 while [[ -z "$selected_dir" ]]; do
-  read -r -p "Enter the directory to run from: " input_dir
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    if input_dir="$(osascript -e 'POSIX path of (choose folder with prompt "Select the directory to run from:")' 2>/dev/null)"; then
+      input_dir="${input_dir%/}"
+    else
+      printf 'No directory selected. Please try again.\n'
+      continue
+    fi
+  else
+    read -r -p "Enter the directory to run from: " input_dir
+  fi
+
   if [[ -d "$input_dir" ]]; then
     selected_dir="$input_dir"
   else
