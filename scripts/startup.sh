@@ -35,16 +35,22 @@ done
 printf 'Using directory: %s\n' "$selected_dir"
 cd "$selected_dir"
 
-if [[ -f "index.html" ]]; then
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    open "index.html"
-  elif command -v xdg-open >/dev/null 2>&1; then
-    xdg-open "index.html" >/dev/null 2>&1 &
+app_script=""
+if [[ -f "scripts/2_12_25_base_functionality.R" ]]; then
+  app_script="scripts/2_12_25_base_functionality.R"
+elif [[ -f "2_12_25_base_functionality.R" ]]; then
+  app_script="2_12_25_base_functionality.R"
+fi
+
+if [[ -n "$app_script" ]]; then
+  if command -v Rscript >/dev/null 2>&1; then
+    printf 'Starting Shiny app: %s\n' "$app_script"
+    Rscript -e "shiny::runApp('$app_script', launch.browser = TRUE)"
   else
-    printf 'index.html found, but no supported opener is available.\n'
+    printf 'Rscript not found; unable to start Shiny app.\n'
   fi
 else
-  printf 'index.html not found; skipping app launch.\n'
+  printf 'Shiny app script not found; skipping app launch.\n'
 fi
 
 exec "$SHELL" -l
