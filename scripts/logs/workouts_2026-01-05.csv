@@ -1,0 +1,11 @@
+"workout_id","workout_type","notes","created_at","exercise","repetitions","set_count","done","completed_at"
+1,"Home workout","3 sets; 
+per set 20 pushups; 20 situps; 40 calf raises","2025-12-04 11:41","",NA,0,TRUE,"2025-12-04 12:41"
+2,"Home workout","","2025-12-04 12:00","Pushups",10,3,TRUE,"2025-12-04 12:12"
+3,"Home workout","","2025-12-04 12:01","Situps",20,3,TRUE,"2025-12-04 12:12"
+4,"Home workout","","2025-12-04 12:02","Situps",20,3,TRUE,"2025-12-04 12:53"
+5,"Basketball","","2025-12-04 12:02","",NA,0,TRUE,"2025-12-04 12:14"
+6,"Basketball","","2025-12-04 12:41","",NA,0,TRUE,"2025-12-04 12:41"
+7,"Basketball","","2025-12-04 12:41","",NA,0,TRUE,"2025-12-04 12:54"
+8,"Home workout","","2026-01-05 11:44","Pushups",10,3,TRUE,"2026-01-05 11:44"
+9,"Home workout","","2026-01-05 11:44","Pushups",10,3,TRUE,"2026-01-05 11:44"

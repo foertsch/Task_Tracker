@@ -918,9 +918,6 @@ server <- function(input, output, session) {
           paste0(
             "(",
             subtask_count,
-            " ",
-            item_label,
-            ifelse(subtask_count > 1, "s", ""),
             ")"
           )
         )
