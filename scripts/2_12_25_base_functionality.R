@@ -1028,8 +1028,8 @@ server <- function(input, output, session) {
             "(",
             subtask_count,
             " ",
-            if (is_shopping) "item" else "subtask",
-            ifelse(subtask_count > 1, "s", ""),
+            if (is_shopping) "item" else "",
+              ifelse(subtask_count > 1, "s", ""),
             ")"
           )
         )

@@ -159,13 +159,23 @@
 169,50,"Nachweis Wohnungsauflösung",FALSE,"2026-01-02 15:24",NA
 170,60,"Read second paper Ori sent",TRUE,"2026-01-04 11:39","2026-01-05 11:43"
 171,60,"Read a review",TRUE,"2026-01-04 11:39","2026-01-05 11:43"
-172,61,"Get Aktenzeichen from Berlin Finanzamt",FALSE,"2026-01-05 11:46",NA
-173,61,"Set up Elster ID",FALSE,"2026-01-05 11:46",NA
+172,61,"Get Aktenzeichen from Berlin Finanzamt",TRUE,"2026-01-05 11:46","2026-01-06 10:52"
+173,61,"Set up Elster ID",TRUE,"2026-01-05 11:46","2026-01-06 10:52"
 174,63,"wait until Ausländerausweis arrives",FALSE,"2026-01-05 15:32",NA
 175,64,"wait until Ausländerausweis arrives",FALSE,"2026-01-05 15:32",NA
 176,68,"Julian",FALSE,"2026-01-06 08:49",NA
 177,67,"Laptop might take a while",FALSE,"2026-01-06 10:45",NA
 178,69,"New laptop might take between 2-6 weeks",FALSE,"2026-01-06 10:45",NA
 179,69,"Docking station should arrive faster (next week)",FALSE,"2026-01-06 10:46",NA
-180,65,"Sexual Harassment",FALSE,"2026-01-06 10:49",NA
-181,65,"Unconcious bias",FALSE,"2026-01-06 10:49",NA
+180,65,"Sexual Harassment",TRUE,"2026-01-06 10:49","2026-01-06 11:08"
+181,65,"Unconcious bias",TRUE,"2026-01-06 10:49","2026-01-06 11:16"
+182,68,"Adhi",TRUE,"2026-01-06 13:42","2026-01-06 13:42"
+183,68,"Ali",FALSE,"2026-01-06 13:42",NA
+184,68,"Kemo",FALSE,"2026-01-06 13:42",NA
+185,68,"Ajda",FALSE,"2026-01-06 13:47",NA
+186,68,"Michael",FALSE,"2026-01-06 13:47",NA
+187,68,"Pjeter",FALSE,"2026-01-06 13:47",NA
+188,70,"Schedule for Thursday?",FALSE,"2026-01-06 13:54",NA
+189,70,"SIB Course about multi-omics integration; dont have so much experience in proteomics or lipodomics so this could be useful.",FALSE,"2026-01-06 13:56",NA
+190,70,"Talk about meetings with group members.",FALSE,"2026-01-06 13:56",NA
+191,70,"What are the goals for the year?",FALSE,"2026-01-06 13:56",NA

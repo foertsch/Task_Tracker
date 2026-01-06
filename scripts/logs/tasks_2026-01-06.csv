@@ -46,7 +46,7 @@
 50,"Cancel tax at Finanzamt Freiburg","Official",FALSE,"2026-01-02 14:40",NA
 51,"Mediamarkt","Personal",TRUE,"2026-01-02 14:40","2026-01-04 11:30"
 52,"Buy Ticket to work on Monday","Work",TRUE,"2026-01-02 14:42","2026-01-04 15:17"
-53,"Buy ticket from work on Monday","Work",FALSE,"2026-01-02 14:42",NA
+53,"Buy ticket from work on Monday","Work",TRUE,"2026-01-02 14:42","2026-01-06 13:42"
 54,"Migros","Shopping list",TRUE,"2026-01-02 14:43","2026-01-04 11:38"
 55,"Freiburg Wohnung","Personal",FALSE,"2026-01-02 14:52",NA
 56,"Mediamarkt","Shopping list",TRUE,"2026-01-02 14:53","2026-01-04 11:38"
@@ -54,12 +54,13 @@
 58,"Set up Airtag","Personal",TRUE,"2026-01-02 15:11","2026-01-04 11:37"
 59,"Send email to BAsel Bürgeramt asking when my papers arrive","Official",TRUE,"2026-01-04 11:38","2026-01-04 15:18"
 60,"Read about muscular distrophy","Work",TRUE,"2026-01-04 11:38","2026-01-05 11:43"
-61,"Set up Elster ID for the Berlin flat","Official",FALSE,"2026-01-05 11:45",NA
+61,"Set up Elster ID for the Berlin flat","Official",TRUE,"2026-01-05 11:45","2026-01-06 10:52"
 62,"order GA with voucher","Personal",TRUE,"2026-01-05 15:31","2026-01-06 10:46"
 63,"get bank account","Personal",FALSE,"2026-01-05 15:32",NA
 64,"get phone contract","Personal",FALSE,"2026-01-05 15:32",NA
-65,"Do recommended E-learning courses","Work",FALSE,"2026-01-06 08:44",NA
+65,"Do recommended E-learning courses","Work",TRUE,"2026-01-06 08:44","2026-01-06 11:16"
 66,"Figure out FGCZ email","Work",FALSE,"2026-01-06 08:44",NA
 67,"Respond to IT lady","Work",TRUE,"2026-01-06 08:48","2026-01-06 10:45"
 68,"schedule meetings with lab members","Work",FALSE,"2026-01-06 08:49",NA
 69,"IT Setup of workplace","Work",FALSE,"2026-01-06 10:45",NA
+70,"Meeting with Ori","Work",FALSE,"2026-01-06 13:54",NA
