@@ -1482,10 +1482,42 @@ server <- function(input, output, session) {
     
     smooth_added <- smooth_curve(history %>% filter(type == "added"))
     smooth_done  <- smooth_curve(history %>% filter(type == "done"))
-    
+
+    month_ranges <- tibble(date = last14) %>%
+      mutate(month = format(date, "%Y-%m")) %>%
+      group_by(month) %>%
+      summarise(
+        month_start = min(date),
+        month_end = max(date),
+        month_mid = month_start + floor((month_end - month_start) / 2),
+        .groups = "drop"
+      ) %>%
+      mutate(
+        label = format(month_start, "%b"),
+        fill_group = row_number()
+      )
+
+    month_fill_colors <- if (dark_mode) {
+      c("#181818", "#1f1f1f")
+    } else {
+      c("#f7f7f7", "#efefef")
+    }
+
 
     # Plot with ggplot
     ggplot() +
+      geom_rect(
+        data = month_ranges,
+        aes(
+          xmin = month_start,
+          xmax = month_end + 1,
+          ymin = -Inf,
+          ymax = Inf,
+          fill = factor(fill_group)
+        ),
+        alpha = 0.4,
+        inherit.aes = FALSE
+      ) +
       # FILLED smooth areas
       geom_ribbon(
         data = smooth_added,
@@ -1522,12 +1554,24 @@ server <- function(input, output, session) {
         values = c("added" = "#b3b3b3", "done" = "#32CD32"),
         labels = c("Tasks Added", "Tasks Done")
       ) +
-      scale_x_date(date_breaks = "2 days", date_labels = "%d %b") +
-      scale_y_continuous(breaks = seq(0, max_y + step, by = step)) +
+      scale_fill_manual(values = month_fill_colors, guide = "none") +
+      scale_x_date(date_breaks = "2 days", date_labels = "%d") +
+      scale_y_continuous(
+        breaks = seq(0, max_y + step, by = step),
+        expand = expansion(mult = c(0.15, 0.05))
+      ) +
       labs(
         x = "Date",
         y = "Number of Tasks",
         color = ""
+      ) +
+      geom_text(
+        data = month_ranges,
+        aes(x = month_mid, y = -step * 0.4, label = label),
+        color = text_color,
+        size = 4,
+        fontface = "bold",
+        inherit.aes = FALSE
       ) +
       theme_minimal(base_size = 18) +
       theme(
