@@ -59,7 +59,7 @@
 63,"get bank account","Personal",FALSE,"2026-01-05 15:32",NA
 64,"get phone contract","Personal",FALSE,"2026-01-05 15:32",NA
 65,"Do recommended E-learning courses","Work",TRUE,"2026-01-06 08:44","2026-01-06 11:16"
-66,"Figure out FGCZ email","Work",FALSE,"2026-01-06 08:44",NA
+66,"Figure out FGCZ email","Work",TRUE,"2026-01-06 08:44","2026-01-07 11:07"
 67,"Respond to IT lady","Work",TRUE,"2026-01-06 08:48","2026-01-06 10:45"
 68,"schedule meetings with lab members","Work",FALSE,"2026-01-06 08:49",NA
 69,"IT Setup of workplace","Work",FALSE,"2026-01-06 10:45",NA
@@ -67,3 +67,6 @@
 71,"NGS and single cell metadata file","Work",FALSE,"2026-01-06 17:04",NA
 72,"Paper Revisions","Work",FALSE,"2026-01-07 08:50",NA
 73,"Unify google mail accounts","Personal",FALSE,"2026-01-07 09:05",NA
+74,"Questions to Adhi","Work",FALSE,"2026-01-07 11:29",NA
+75,"Rechtsschutzversicherung","Official",FALSE,"2026-01-07 13:37",NA
+76,"Send professinal picture to Eva","Work",FALSE,"2026-01-07 15:44",NA

@@ -234,7 +234,6 @@ ui <- fluidPage(
           textOutput("tasks_done_today", container = span)
         ),
         br(),
-        h4("Task activity (two weeks)"),
         plotOutput("task_history_plot", height = "250px")
       )
     ),   # ← FIXED: this parenthesis closes column(width=3)
@@ -1027,9 +1026,8 @@ server <- function(input, output, session) {
           paste0(
             "(",
             subtask_count,
-            " ",
             if (is_shopping) "item" else "",
-              ifelse(subtask_count > 1, "s", ""),
+            if (is_shopping) ifelse(subtask_count > 1, "s", ""),
             ")"
           )
         )
@@ -1100,7 +1098,6 @@ server <- function(input, output, session) {
           ),
           tags$span(class = "task-title", df_subset$task[i]),
           subtask_badge,
-          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
@@ -1132,9 +1129,8 @@ server <- function(input, output, session) {
           paste0(
             "(",
             subtask_count,
-            " ",
-            if (is_shopping) "item" else "subtask",
-            ifelse(subtask_count > 1, "s", ""),
+            if (is_shopping) "item" else "",
+            if (is_shopping) ifelse(subtask_count > 1, "s", ""),
             ")"
           )
         )
@@ -1205,7 +1201,6 @@ server <- function(input, output, session) {
           ),
           tags$span(class = "task-title", df_subset$task[i]),
           subtask_badge,
-          tags$span(style = "font-size:0.8em; opacity:0.7;", paste("Completed:", format(df_subset$completed_at[i], "%H:%M"))),
           actionButton(
             paste0("expand_", id),
             if (id %in% expanded_ids) "▼" else "▶",
@@ -1569,7 +1564,7 @@ server <- function(input, output, session) {
         data = month_ranges,
         aes(x = month_mid, y = -step * 0.4, label = label),
         color = text_color,
-        size = 4,
+        size = 6,
         fontface = "bold",
         inherit.aes = FALSE
       ) +

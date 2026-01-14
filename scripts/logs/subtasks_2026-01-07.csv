@@ -172,26 +172,33 @@
 182,68,"Adhi",TRUE,"2026-01-06 13:42","2026-01-06 13:42"
 183,68,"Ali",TRUE,"2026-01-06 13:42","2026-01-06 17:06"
 184,68,"Kemo",FALSE,"2026-01-06 13:42",NA
-185,68,"Ajda",FALSE,"2026-01-06 13:47",NA
+185,68,"Ajda",TRUE,"2026-01-06 13:47","2026-01-07 15:45"
 186,68,"Michael",FALSE,"2026-01-06 13:47",NA
 187,68,"Pjeter",FALSE,"2026-01-06 13:47",NA
-188,70,"Schedule for Thursday?",FALSE,"2026-01-06 13:54",NA
+188,70,"Schedule for Thursday?",TRUE,"2026-01-06 13:54","2026-01-07 12:51"
 189,70,"SIB Course about multi-omics integration; dont have so much experience in proteomics or lipodomics so this could be useful.",FALSE,"2026-01-06 13:56",NA
 190,70,"Talk about meetings with group members.",FALSE,"2026-01-06 13:56",NA
 191,70,"What are the goals for the year?",FALSE,"2026-01-06 13:56",NA
 192,71,"look at file (completeness; detail; timespan)",FALSE,"2026-01-06 17:05",NA
 193,71,"decide if this is a good way to do things or not.",FALSE,"2026-01-06 17:05",NA
-194,71,"whats in the single cell file?",FALSE,"2026-01-06 17:06",NA
+194,71,"whats in the single cell file?",TRUE,"2026-01-06 17:06","2026-01-07 11:33"
 195,71,"are the GEO accession numbers added to the published datasets?",FALSE,"2026-01-06 17:06",NA
 196,66,"Read Huberts email again",TRUE,"2026-01-06 17:07","2026-01-07 10:35"
 197,66,"Do I need to do something?",TRUE,"2026-01-06 17:07","2026-01-07 10:35"
 198,72,"Read through Reviewer points",FALSE,"2026-01-07 08:51",NA
-199,72,"Check which things are missing",FALSE,"2026-01-07 08:51",NA
-200,72,"Answer to Asifa how long the corrections will take",FALSE,"2026-01-07 08:51",NA
+200,72,"Answer to Asifa how long the corrections will take",TRUE,"2026-01-07 08:51","2026-01-07 13:28"
 201,72,"Do corrections",FALSE,"2026-01-07 08:51",NA
 202,72,"Check which files are uploaded to the website",FALSE,"2026-01-07 08:51",NA
 203,73,"New mail adress is not main google account",FALSE,"2026-01-07 09:05",NA
 204,73,"Look if there is an option to merge",FALSE,"2026-01-07 09:05",NA
 205,73,"Google Drive is also on old gmail adress",FALSE,"2026-01-07 09:05",NA
-206,66,"Write email to Hubert about coming to FGCZ for 3 days next week",FALSE,"2026-01-07 10:46",NA
-207,66,"Saying Email and user account has been activated",FALSE,"2026-01-07 10:46",NA
+206,66,"Write email to Hubert about coming to FGCZ for 3 days next week",TRUE,"2026-01-07 10:46","2026-01-07 11:07"
+207,66,"Saying Email and user account has been activated",TRUE,"2026-01-07 10:46","2026-01-07 11:07"
+208,74,"Who keeps the NGS up to date?",FALSE,"2026-01-07 11:29",NA
+209,74,"What should I continue to do/improve about it?",FALSE,"2026-01-07 11:29",NA
+210,74,"Novogene login/website/storage?",FALSE,"2026-01-07 11:30",NA
+211,74,"GEO account?",FALSE,"2026-01-07 11:32",NA
+212,70,"Will be at FGCZ Monday, Thursday; Friday",FALSE,"2026-01-07 12:52",NA
+213,72,"Go slowly through paper with figures side by side",FALSE,"2026-01-07 13:28",NA
+214,75,"Asked Offerte from CAP",TRUE,"2026-01-07 13:37","2026-01-07 13:38"
+215,75,"Comparis price range: 250-500€",FALSE,"2026-01-07 13:38",NA
