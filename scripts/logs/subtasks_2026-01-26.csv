@@ -1,0 +1,280 @@
+"sub_id","parent_id","title","done","created_at","completed_at"
+1,18,"Kabeltunnel 2m 3x",FALSE,"2025-12-03 10:08",NA
+2,18,"Duschvorhangs-Stange",FALSE,"2025-12-03 10:08",NA
+6,19,"Rotwein 2x",FALSE,"2025-12-03 10:35",NA
+7,19,"Orangensaft",FALSE,"2025-12-03 10:35",NA
+8,19,"1 Netz Orangen",FALSE,"2025-12-03 10:36",NA
+9,9,"write CV",TRUE,"2025-12-03 10:39","2025-12-04 11:32"
+10,9,"write Cover Letter",TRUE,"2025-12-03 10:39","2025-12-04 11:32"
+11,9,"ask for Cecilias recommendation link",TRUE,"2025-12-03 10:40","2025-12-04 11:32"
+12,10,"write CV",FALSE,"2025-12-03 10:40",NA
+13,10,"write Cover Letter",FALSE,"2025-12-03 10:40",NA
+14,10,"ask for Cecilias recommendation",TRUE,"2025-12-03 10:40","2025-12-11 09:47"
+15,11,"cut caption of Fig.5 below 300 words",FALSE,"2025-12-03 10:40",NA
+16,11,"add Biorender citations for all igure captions",FALSE,"2025-12-03 10:41",NA
+17,11,"cut captions wordcount again",FALSE,"2025-12-03 10:41",NA
+18,11,"change Qiu et al and Amadei et al to Science style citations",FALSE,"2025-12-03 10:41",NA
+19,20,"Write email about Voucher",TRUE,"2025-12-03 10:42","2025-12-03 10:45"
+20,20,"Receive Voucher and order GA from 1st of January 2026",FALSE,"2025-12-03 10:42",NA
+21,6,"Cut the Kabeltunnel to the right height",FALSE,"2025-12-03 10:43",NA
+22,6,"Glue them to the wall",FALSE,"2025-12-03 10:43",NA
+23,6,"Run glass fibre cable through them",FALSE,"2025-12-03 10:43",NA
+24,3,"Send email to Finanzdata so they take care of this.",TRUE,"2025-12-03 10:44","2025-12-05 11:07"
+25,7,"touch base; have moved to Basel",FALSE,"2025-12-03 10:44",NA
+26,7,"Can I do anything to support the onboarding process?",FALSE,"2025-12-03 10:44",NA
+30,18,"Länge ca 1.65m",FALSE,"2025-12-03 15:52",NA
+31,18,"breite der jetzigen Stange 5 cm",FALSE,"2025-12-03 15:52",NA
+32,18,"Verlängerungskabel",FALSE,"2025-12-03 15:53",NA
+33,9,"complete application through Cecilias referral link",TRUE,"2025-12-04 11:32","2025-12-05 16:17"
+34,19,"1kg Tortellini (vegetarisch)",FALSE,"2025-12-04 12:47",NA
+35,19,"200 ml Sahne",FALSE,"2025-12-04 12:47",NA
+36,19,"200g Speckwürfel",FALSE,"2025-12-04 12:47",NA
+37,19,"150 g geriebener Käse",FALSE,"2025-12-04 12:47",NA
+38,19,"Milch",FALSE,"2025-12-04 12:47",NA
+39,19,"Schlagsahne",FALSE,"2025-12-04 12:47",NA
+40,19,"6 Eier",FALSE,"2025-12-04 12:48",NA
+41,19,"200g Marzipan Rohmasse",FALSE,"2025-12-04 12:48",NA
+43,19,"100g gehackte Haselnüsse",FALSE,"2025-12-04 12:48",NA
+44,19,"Passierte Tomaten",FALSE,"2025-12-04 12:49",NA
+45,19,"100g gemahlene geröstete Haselnüsse",FALSE,"2025-12-04 12:49",NA
+46,19,"Schokoladen Glasur",FALSE,"2025-12-04 12:50",NA
+47,19,"250g gemahlene Mandeln",FALSE,"2025-12-04 12:50",NA
+48,19,"Kakao",FALSE,"2025-12-04 12:53",NA
+49,2,"take measurements",TRUE,"2025-12-04 13:18","2025-12-05 11:05"
+50,2,"order enough for two separators (cutting boards and Deckel)",TRUE,"2025-12-04 13:19","2025-12-11 09:52"
+51,23,"Laundry",TRUE,"2025-12-04 13:19","2025-12-05 10:54"
+52,23,"Hang up Laundry",TRUE,"2025-12-04 13:19","2025-12-05 11:49"
+53,27,"Take old bike with you on the train",TRUE,"2025-12-04 13:20","2025-12-09 12:21"
+54,27,"Remind Iga and Naama about Weihnachtsmarkt",TRUE,"2025-12-04 13:20","2025-12-09 12:21"
+56,28,"Coming back (2nd of January)",TRUE,"2025-12-04 13:21","2025-12-09 12:22"
+57,29,"Talk to Kevin about what to do",TRUE,"2025-12-04 13:21","2025-12-05 16:26"
+58,29,"Rent AirBnB the night before",TRUE,"2025-12-04 13:22","2025-12-07 10:47"
+60,29,"Book train tickets from Heidelberg to Cologne (20th)",TRUE,"2025-12-04 13:22","2025-12-05 10:54"
+61,30,"Mug has been ordered",TRUE,"2025-12-04 13:23","2025-12-07 10:47"
+62,30,"Something else?",TRUE,"2025-12-04 13:23","2025-12-12 18:12"
+63,31,"Look on the amazon wishlist she sent around",FALSE,"2025-12-04 13:23",NA
+64,32,"Inquire again when the book will be sent.",TRUE,"2025-12-04 13:24","2025-12-05 16:40"
+66,34,"Re-make combined file with blue newly added text and add figure back to it",TRUE,"2025-12-05 10:54","2025-12-05 11:42"
+67,34,"Re-read Mia's file about stipulations for combined file",TRUE,"2025-12-05 10:55","2025-12-05 11:42"
+68,35,"Mark in calendar",TRUE,"2025-12-05 10:56","2025-12-07 10:47"
+69,35,"RSVP with mobile number",TRUE,"2025-12-05 10:56","2025-12-05 13:31"
+71,36,"200g Marzipan Rohmasse",FALSE,"2025-12-05 10:59",NA
+72,36,"100g gehackte Haselnüsse",FALSE,"2025-12-05 10:59",NA
+73,37,"Can we easily talk to calendar similar as to Notes",FALSE,"2025-12-05 11:01",NA
+74,37,"Small view of Calendar in the dashboard app",FALSE,"2025-12-05 11:01",NA
+75,37,"exporting events to calendar?",FALSE,"2025-12-05 11:01",NA
+76,2,"Send email back to ask if 1m Stange is available",TRUE,"2025-12-05 11:05","2025-12-05 11:05"
+77,3,"Get confirmation of cancellation",TRUE,"2025-12-05 11:07","2026-01-21 15:35"
+78,25,"vorraussichtlich 10 Tage Bearbeitungszeit",TRUE,"2025-12-05 11:10","2025-12-11 09:43"
+79,3,"Signed cancellation antrag",TRUE,"2025-12-05 11:33","2025-12-05 11:33"
+80,34,"Ask Asifa to send the email to Mia again",TRUE,"2025-12-05 11:42","2025-12-05 11:42"
+81,23,"Take down Laundry",TRUE,"2025-12-05 13:07","2025-12-07 10:47"
+83,29,"Probably will go from Basel SBB to Heidelberg on the 19th.",FALSE,"2025-12-05 16:27",NA
+84,38,"Kündigungsschreiben ausdrucken",TRUE,"2025-12-07 10:40","2025-12-09 12:20"
+85,38,"Per Post in Freiburg versenden",TRUE,"2025-12-07 10:40","2025-12-09 12:21"
+86,38,"Unterschreiben",TRUE,"2025-12-07 10:40","2025-12-09 12:21"
+87,39,"Zug um 1:58 vom Bad Bhf nehmen",TRUE,"2025-12-07 10:43","2025-12-09 12:21"
+88,39,"Zu Obi fahren (Teleskopstange plus Haken reserviert)",TRUE,"2025-12-07 10:44","2025-12-09 12:21"
+89,39,"Brief unterschreiben, frankieren und abschicken",TRUE,"2025-12-07 10:44","2025-12-09 12:21"
+90,3,"Get money back for the payment I already made",TRUE,"2025-12-07 10:47","2025-12-09 12:21"
+91,38,"Brief wurde zugestellt",TRUE,"2025-12-09 12:21","2025-12-09 12:21"
+92,38,"Wait for their response",FALSE,"2025-12-09 12:21",NA
+93,33,"Fotodecke",TRUE,"2025-12-09 12:22","2025-12-11 09:40"
+94,28,"Going to cologne (20th)",TRUE,"2025-12-09 12:22","2025-12-09 12:22"
+95,30,"Ipad cover",TRUE,"2025-12-09 12:24","2025-12-12 18:12"
+96,41,"Paprika",FALSE,"2025-12-10 11:58",NA
+97,41,"Zitronen",FALSE,"2025-12-10 12:01",NA
+98,41,"400g Hähnchen",FALSE,"2025-12-10 12:01",NA
+99,41,"kleine Fladenbrote",FALSE,"2025-12-10 12:02",NA
+100,41,"Gurke",FALSE,"2025-12-10 12:02",NA
+101,41,"Tzatziki",FALSE,"2025-12-10 12:02",NA
+102,41,"Eistee",FALSE,"2025-12-10 12:03",NA
+103,41,"Eier",FALSE,"2025-12-10 12:03",NA
+104,42,"write to MPI IT",TRUE,"2025-12-10 15:47","2026-01-04 12:09"
+105,44,"make sandbox coding box appear next to the volcano plot allowing for change of colors",FALSE,"2025-12-12 17:49",NA
+106,44,"Make barplot of gene lists",FALSE,"2025-12-12 17:50",NA
+107,44,"helper script to download right version of libraries",FALSE,"2025-12-12 17:51",NA
+108,44,"Start integrating Counts as plots",FALSE,"2025-12-12 17:52",NA
+109,44,"cut isoform information from rows in counts => integration with gene_names",FALSE,"2025-12-12 17:52",NA
+110,44,"think about conditions (input from User)",FALSE,"2025-12-12 17:53",NA
+111,2,"Wait for confirmation of order",TRUE,"2025-12-12 17:53","2025-12-16 10:36"
+112,20,"Ask how quickly the GA is issued and if it is possible to buy it for incomplete month",FALSE,"2025-12-12 17:54",NA
+113,29,"Coordinate with car where to go when.",FALSE,"2025-12-12 17:54",NA
+114,45,"FInalize things with Marie",TRUE,"2025-12-12 18:09","2025-12-16 10:36"
+115,45,"Email Marvin asking about bureocratic details since we dont want to be on the hook as Untermieter. The status of the new tenants should be as new tenants already and they will be liable for all damages.",TRUE,"2025-12-12 18:09","2025-12-16 10:36"
+116,30,"check tracking again tomorrow",FALSE,"2025-12-12 18:14",NA
+117,46,"Do two machines",TRUE,"2025-12-12 18:15","2025-12-15 15:30"
+118,46,"Hang up laundry",TRUE,"2025-12-12 18:15","2025-12-15 15:30"
+119,46,"Get laundry from drying room",TRUE,"2025-12-12 18:15","2025-12-15 15:30"
+120,48,"Quark 40%",FALSE,"2025-12-17 10:23",NA
+121,48,"Joghurt",FALSE,"2025-12-17 10:23",NA
+122,48,"Müsli",FALSE,"2025-12-17 10:23",NA
+123,48,"Joghurt mit Geschmack",FALSE,"2025-12-17 10:23",NA
+124,48,"Tortellini 500g",FALSE,"2025-12-17 10:23",NA
+125,48,"Erbsen tiefgefroren",FALSE,"2025-12-17 10:23",NA
+126,48,"Bacon Stücke",FALSE,"2025-12-17 10:23",NA
+127,48,"Paprika",FALSE,"2025-12-17 10:24",NA
+128,48,"Poulet",FALSE,"2025-12-17 10:24",NA
+129,48,"Gurke",FALSE,"2025-12-17 10:25",NA
+130,48,"Eistee",FALSE,"2025-12-17 10:25",NA
+131,48,"eingelegte Gurke",FALSE,"2025-12-17 10:25",NA
+132,48,"Sahne",FALSE,"2025-12-17 16:33",NA
+133,50,"Get together all documents",TRUE,"2026-01-02 14:40","2026-01-19 13:59"
+134,50,"Submit tax cancellation",TRUE,"2026-01-02 14:40","2026-01-19 13:59"
+135,51,"Buy induction charger",FALSE,"2026-01-02 14:41",NA
+136,51,"Buy HDMI adpter to stay at work",FALSE,"2026-01-02 14:42",NA
+137,54,"Körnerbrot",FALSE,"2026-01-02 14:44",NA
+138,54,"Käse",FALSE,"2026-01-02 14:44",NA
+139,54,"Wurst",FALSE,"2026-01-02 14:44",NA
+140,54,"Frischkäse",FALSE,"2026-01-02 14:44",NA
+141,54,"Hackfleich 400-500g",FALSE,"2026-01-02 14:44",NA
+142,54,"Reis",FALSE,"2026-01-02 14:44",NA
+143,54,"Ganze Tomaten (2 Dosen)",FALSE,"2026-01-02 14:44",NA
+144,54,"1 dunkles Bier (auch alkoholfrei)",FALSE,"2026-01-02 14:44",NA
+145,54,"6x Eier",FALSE,"2026-01-02 14:45",NA
+146,54,"Speck",FALSE,"2026-01-02 14:45",NA
+147,54,"Rahmspinat (Tiefkühl)",FALSE,"2026-01-02 14:45",NA
+148,54,"Zwiebeln",FALSE,"2026-01-02 14:45",NA
+149,54,"Paprika",FALSE,"2026-01-02 14:45",NA
+150,54,"Feldsalat",FALSE,"2026-01-02 14:45",NA
+151,54,"Gurke",FALSE,"2026-01-02 14:46",NA
+152,55,"Send email to Krähenmanns",TRUE,"2026-01-02 14:52","2026-01-04 11:30"
+153,55,"Receive signed copy of Übergabeprotokoll",TRUE,"2026-01-02 14:52","2026-01-08 13:01"
+154,56,"Buy phone induction charging station",FALSE,"2026-01-02 14:53",NA
+155,56,"Buy HDMi adapter for permanent work",FALSE,"2026-01-02 14:53",NA
+156,57,"Cancel GEZ",TRUE,"2026-01-02 15:00","2026-01-02 15:00"
+157,26,"Signed",TRUE,"2026-01-02 15:09","2026-01-02 15:10"
+158,26,"Get confirmaiton about new insurance policy",FALSE,"2026-01-02 15:10",NA
+159,58,"Add it to apple ID",TRUE,"2026-01-02 15:11","2026-01-04 11:30"
+160,58,"Make sure its safe in the wallet",TRUE,"2026-01-02 15:11","2026-01-04 11:37"
+161,58,"Check that it works.",TRUE,"2026-01-02 15:11","2026-01-04 11:30"
+162,56,"Folie für Laptop?",FALSE,"2026-01-02 15:18",NA
+163,50,"Umzug Rechnungskopie",TRUE,"2026-01-02 15:19","2026-01-19 13:59"
+164,50,"Abmeldung Freiburg",TRUE,"2026-01-02 15:19","2026-01-19 13:59"
+165,50,"Anmeldung Basel",TRUE,"2026-01-02 15:19","2026-01-19 13:59"
+166,50,"Zollerklärung",TRUE,"2026-01-02 15:19","2026-01-19 13:59"
+167,50,"Aufenthaltsbewilligung (wait for this)",TRUE,"2026-01-02 15:24","2026-01-19 13:59"
+168,50,"Mietvertrag",TRUE,"2026-01-02 15:24","2026-01-19 13:59"
+169,50,"Nachweis Wohnungsauflösung",TRUE,"2026-01-02 15:24","2026-01-19 13:59"
+170,60,"Read second paper Ori sent",TRUE,"2026-01-04 11:39","2026-01-05 11:43"
+171,60,"Read a review",TRUE,"2026-01-04 11:39","2026-01-05 11:43"
+172,61,"Get Aktenzeichen from Berlin Finanzamt",TRUE,"2026-01-05 11:46","2026-01-06 10:52"
+173,61,"Set up Elster ID",TRUE,"2026-01-05 11:46","2026-01-06 10:52"
+174,63,"wait until Ausländerausweis arrives",TRUE,"2026-01-05 15:32","2026-01-18 11:51"
+175,64,"wait until Ausländerausweis arrives",TRUE,"2026-01-05 15:32","2026-01-18 11:51"
+176,68,"Julian",TRUE,"2026-01-06 08:49","2026-01-07 10:21"
+177,67,"Laptop might take a while",FALSE,"2026-01-06 10:45",NA
+178,69,"New laptop might take between 2-6 weeks",FALSE,"2026-01-06 10:45",NA
+179,69,"Docking station should arrive faster (next week)",TRUE,"2026-01-06 10:46","2026-01-07 10:22"
+180,65,"Sexual Harassment",TRUE,"2026-01-06 10:49","2026-01-06 11:08"
+181,65,"Unconcious bias",TRUE,"2026-01-06 10:49","2026-01-06 11:16"
+182,68,"Adhi",TRUE,"2026-01-06 13:42","2026-01-06 13:42"
+183,68,"Ali",TRUE,"2026-01-06 13:42","2026-01-06 17:06"
+184,68,"Kemo",FALSE,"2026-01-06 13:42",NA
+185,68,"Ajda",TRUE,"2026-01-06 13:47","2026-01-07 15:45"
+186,68,"Michael",FALSE,"2026-01-06 13:47",NA
+187,68,"Pjeter",TRUE,"2026-01-06 13:47","2026-01-19 13:56"
+188,70,"Schedule for Thursday?",TRUE,"2026-01-06 13:54","2026-01-07 12:51"
+189,70,"SIB Course about multi-omics integration; dont have so much experience in proteomics or lipodomics so this could be useful.",FALSE,"2026-01-06 13:56",NA
+190,70,"Talk about meetings with group members.",FALSE,"2026-01-06 13:56",NA
+191,70,"What are the goals for the year?",FALSE,"2026-01-06 13:56",NA
+192,71,"look at file (completeness; detail; timespan)",TRUE,"2026-01-06 17:05","2026-01-11 13:28"
+193,71,"decide if this is a good way to do things or not.",TRUE,"2026-01-06 17:05","2026-01-11 13:28"
+194,71,"whats in the single cell file?",TRUE,"2026-01-06 17:06","2026-01-07 11:33"
+195,71,"are the GEO accession numbers added to the published datasets?",FALSE,"2026-01-06 17:06",NA
+196,66,"Read Huberts email again",TRUE,"2026-01-06 17:07","2026-01-07 10:35"
+197,66,"Do I need to do something?",TRUE,"2026-01-06 17:07","2026-01-07 10:35"
+198,72,"Read through Reviewer points",TRUE,"2026-01-07 08:51","2026-01-08 15:00"
+200,72,"Answer to Asifa how long the corrections will take",TRUE,"2026-01-07 08:51","2026-01-07 13:28"
+201,72,"Do corrections",TRUE,"2026-01-07 08:51","2026-01-08 15:06"
+202,72,"Check which files are uploaded to the website",TRUE,"2026-01-07 08:51","2026-01-08 15:06"
+203,73,"New mail adress is not main google account",FALSE,"2026-01-07 09:05",NA
+204,73,"Look if there is an option to merge",FALSE,"2026-01-07 09:05",NA
+205,73,"Google Drive is also on old gmail adress",FALSE,"2026-01-07 09:05",NA
+206,66,"Write email to Hubert about coming to FGCZ for 3 days next week",TRUE,"2026-01-07 10:46","2026-01-07 11:07"
+207,66,"Saying Email and user account has been activated",TRUE,"2026-01-07 10:46","2026-01-07 11:07"
+208,74,"Who keeps the NGS up to date?",FALSE,"2026-01-07 11:29",NA
+209,74,"What should I continue to do/improve about it?",FALSE,"2026-01-07 11:29",NA
+210,74,"Novogene login/website/storage?",FALSE,"2026-01-07 11:30",NA
+211,74,"GEO account?",FALSE,"2026-01-07 11:32",NA
+212,70,"Will be at FGCZ Monday, Thursday; Friday",FALSE,"2026-01-07 12:52",NA
+213,72,"Go slowly through paper with figures side by side",TRUE,"2026-01-07 13:28","2026-01-08 15:06"
+214,75,"Asked Offerte from CAP",TRUE,"2026-01-07 13:37","2026-01-07 13:38"
+215,75,"Comparis price range: 250-500€",FALSE,"2026-01-07 13:38",NA
+216,70,"FGCZ Proteomics course; what will be the relevant omics data we are producing? except RNA",FALSE,"2026-01-08 07:06",NA
+217,72,"above start of main figures it says ""Main Figures Text Captions""",TRUE,"2026-01-08 07:27","2026-01-12 07:51"
+218,72,"Fig.1 E: title higher and not bold. math Fig 1D",TRUE,"2026-01-08 07:30","2026-01-08 13:54"
+219,72,"add title from 1E to S1D",TRUE,"2026-01-08 07:30","2026-01-08 14:40"
+220,72,"1H separate cell pop names to make them fit better. flush right",TRUE,"2026-01-08 07:31","2026-01-08 13:56"
+221,72,"make all figure letters black",TRUE,"2026-01-08 07:38","2026-01-08 14:59"
+222,72,"label S3 D&E better",TRUE,"2026-01-08 07:46","2026-01-08 14:59"
+223,72,"Fig. 3 E picture D0-14 are missing",TRUE,"2026-01-08 07:53","2026-01-08 13:56"
+224,42,"do the export as they suggested",FALSE,"2026-01-08 10:48",NA
+225,72,"add figures to make combined content",TRUE,"2026-01-08 15:06","2026-01-16 07:08"
+226,72,"Recreate Biorender figure",TRUE,"2026-01-08 17:23","2026-01-11 13:28"
+227,72,"Make citation link for Biorender",TRUE,"2026-01-08 17:23","2026-01-11 13:28"
+228,78,"@Falko: RNA Volecity pipeline",TRUE,"2026-01-09 07:29","2026-01-09 16:52"
+229,78,"Laptop from FGCZ or ETH?",TRUE,"2026-01-09 07:29","2026-01-09 16:52"
+230,78,"Access to cluster",TRUE,"2026-01-09 07:31","2026-01-09 16:52"
+231,78,"Access to Rstudio server",TRUE,"2026-01-09 07:31","2026-01-09 16:53"
+232,78,"What is ""Sushi""?",TRUE,"2026-01-09 07:38","2026-01-09 16:53"
+233,79,"FGCZ/RMB",FALSE,"2026-01-09 07:40",NA
+234,79,"Name of the person",FALSE,"2026-01-09 07:40",NA
+235,79,"Project",FALSE,"2026-01-09 07:40",NA
+236,79,"Notes about work",FALSE,"2026-01-09 07:41",NA
+237,79,"should be easily editable in case I forget to switch",FALSE,"2026-01-09 07:41",NA
+238,79,"should have a ""record live"" mode and a mode where I can just add chunks of time",FALSE,"2026-01-09 07:42",NA
+239,79,"barplot per day showing ETH/FGCZ split and project split",FALSE,"2026-01-09 07:45",NA
+240,79,"show percentage of 42h/week workload",FALSE,"2026-01-09 07:45",NA
+241,79,"there should be a ""Paper Reading"" and ""Exploration"" option",FALSE,"2026-01-09 07:46",NA
+242,79,"think about if it makes sense to have a separate app, which is constantly active sind this one shuts down at some point. need to save start time and end time.",FALSE,"2026-01-09 07:48",NA
+243,79,"hierarchy should be project and then Names can be associated. Add or remove people from the project.",FALSE,"2026-01-09 07:56",NA
+244,79,"If more than one person is associated w the project the time for that specific person should be split by the number of people",FALSE,"2026-01-09 07:57",NA
+245,82,"~/cache/shared/",FALSE,"2026-01-09 16:48",NA
+246,81,"picture",FALSE,"2026-01-09 16:48",NA
+247,81,"bio",FALSE,"2026-01-09 16:48",NA
+248,75,"ask for other Offerte's from other companies",FALSE,"2026-01-09 16:50",NA
+249,72,"re-export the artboards because the figures all are different sizes now",TRUE,"2026-01-11 13:13","2026-01-12 09:52"
+250,72,"Write email to Asifa",TRUE,"2026-01-11 13:27","2026-01-12 09:52"
+251,72,"Email Content: Wrong file sent to reviewer. Looked through all Figure callouts. Noticed we were missing one Biorender License. New Cover Letter or RTR necessary?",TRUE,"2026-01-11 13:28","2026-01-12 09:52"
+252,72,"update current work adress to ETH and FGCZ",FALSE,"2026-01-12 07:04",NA
+253,72,"Write RTR",TRUE,"2026-01-12 07:50","2026-01-12 09:52"
+254,72,"Keeper upload",TRUE,"2026-01-12 07:50","2026-01-12 09:52"
+255,72,"Send email to Asifa",TRUE,"2026-01-12 07:50","2026-01-12 09:52"
+256,72,"Write Cover Letter to the editor",TRUE,"2026-01-12 09:53","2026-01-16 07:08"
+257,98,"might make sense because Adhi is away for a month afterwards",FALSE,"2026-01-12 18:32",NA
+258,99,"increase figure size across the Rmd",TRUE,"2026-01-14 15:11","2026-01-19 13:56"
+259,99,"plot 10-12 top genes instead of 3",TRUE,"2026-01-14 15:11","2026-01-14 15:21"
+260,99,"keep all the cells in the feature plots (maybe toggle this with separated celltypes and everything)",FALSE,"2026-01-14 15:11",NA
+261,99,"stacked violin plot for all top 10-12 DE genes",TRUE,"2026-01-14 15:12","2026-01-14 15:21"
+262,99,"Upset plot",TRUE,"2026-01-14 15:12","2026-01-19 13:56"
+267,63,"Set up Apps",TRUE,"2026-01-18 11:51","2026-01-19 07:27"
+268,63,"Make a safe document on the computer with PIN and information",FALSE,"2026-01-18 11:51",NA
+269,63,"Put card in the wallet",TRUE,"2026-01-18 11:51","2026-01-19 07:27"
+270,64,"Set up SIM",TRUE,"2026-01-18 11:52","2026-01-19 07:27"
+271,64,"figure out if I can use two SIM cards for a while",TRUE,"2026-01-18 11:52","2026-01-19 07:27"
+272,64,"Sign up with the app",FALSE,"2026-01-18 11:52",NA
+273,100,"Wait for response from Frau Weiß",FALSE,"2026-01-18 11:53",NA
+274,100,"Maybe call hotline",FALSE,"2026-01-18 11:53",NA
+275,101,"Main question Quiescene vs Activation",FALSE,"2026-01-19 13:56",NA
+276,101,"Does FR tretament lead to more quiescence?",FALSE,"2026-01-19 13:57",NA
+278,101,"Put dSMCs together => DE",TRUE,"2026-01-19 13:57","2026-01-20 08:44"
+279,101,"put PGCs together => DE",TRUE,"2026-01-19 13:58","2026-01-20 14:30"
+280,101,"More PGCs1 in HDM vs HDM_FR => statistical test",TRUE,"2026-01-19 13:58","2026-01-20 14:30"
+281,101,"Signature score for quiescence and activation",TRUE,"2026-01-19 13:59","2026-01-20 08:44"
+282,50,"Wait for confirmation",FALSE,"2026-01-19 14:00",NA
+283,102,"Calculate how much she owes you for Christmas gifts (also Max)",FALSE,"2026-01-19 15:20",NA
+284,102,"Hosen = 126,98 €",FALSE,"2026-01-19 15:21",NA
+285,103,"Putting ad hoc analysis on Bfabric",TRUE,"2026-01-20 08:58","2026-01-26 09:03"
+287,103,"Hosting a certain dataset for users who dont have bfabric/sushi access",TRUE,"2026-01-20 08:58","2026-01-26 09:03"
+288,104,"Download data",FALSE,"2026-01-20 14:26",NA
+289,104,"Make data accessible on Sushi",FALSE,"2026-01-20 14:26",NA
+290,104,"Check data analysis from Novogene",FALSE,"2026-01-20 14:26",NA
+291,103,"Downloading published external data onto Sushi",TRUE,"2026-01-20 14:30","2026-01-22 15:34"
+292,103,"Downloading Novogene external data to Sushi",TRUE,"2026-01-20 14:30","2026-01-22 15:34"
+293,101,"Stacked barplots for Celltype abundance",TRUE,"2026-01-20 14:30","2026-01-21 15:29"
+294,100,"Received Änderungsbescheid",TRUE,"2026-01-21 15:35","2026-01-21 15:35"
+295,105,"add dataset.tsv to GM samples (via import)",FALSE,"2026-01-22 15:52",NA
+296,105,"HDM sample DE",FALSE,"2026-01-22 15:53",NA
+297,105,"Cytotrace",FALSE,"2026-01-22 15:53",NA
+298,105,"dSMCs DE",FALSE,"2026-01-22 15:53",NA
