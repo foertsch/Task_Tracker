@@ -46,11 +46,12 @@ if [[ -n "$app_script" ]]; then
   if command -v Rscript >/dev/null 2>&1; then
     printf 'Starting Shiny app: %s\n' "$app_script"
     Rscript -e "shiny::runApp('$app_script', launch.browser = TRUE)"
+    printf 'Shiny app closed.\n'
   else
     printf 'Rscript not found; unable to start Shiny app.\n'
+    exit 1
   fi
 else
   printf 'Shiny app script not found; skipping app launch.\n'
+  exit 1
 fi
-
-exec "$SHELL" -l

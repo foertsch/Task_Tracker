@@ -39,27 +39,39 @@ normalize_tasks <- function(df) {
       id           = integer(),
       task         = character(),
       annotation   = character(),
+      order        = integer(),
       done         = logical(),
       created_at   = as.POSIXct(character()),
       completed_at = as.POSIXct(character())
     )
   }
-  
+
   n <- nrow(df)
 
   if (!"id" %in% names(df)) df$id <- integer(n)
   if (!"task" %in% names(df)) df$task <- character(n)
   if (!"annotation" %in% names(df)) df$annotation <- character(n)
+  if (!"order" %in% names(df)) df$order <- integer(n)
   if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
   if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
   if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
-  
+
   df$id           <- as.integer(df$id)
   df$task         <- as.character(df$task)
   df$annotation   <- as.character(df$annotation)
+  df$order        <- as.integer(df$order)
   df$done         <- as.logical(df$done)
   df$created_at   <- as.POSIXct(df$created_at)
   df$completed_at <- as.POSIXct(df$completed_at)
+
+  # Assign order numbers within each annotation group if missing
+  if (n > 0 && all(df$order == 0 | is.na(df$order))) {
+    df <- df %>%
+      group_by(annotation) %>%
+      mutate(order = row_number()) %>%
+      ungroup()
+  }
+
   df
 }
 
@@ -102,6 +114,8 @@ normalize_workouts <- function(df) {
       exercise = character(),
       repetitions = integer(),
       set_count = integer(),
+      duration_minutes = integer(),
+      calories = numeric(),
       done = logical(),
       created_at = as.POSIXct(character()),
       completed_at = as.POSIXct(character())
@@ -116,19 +130,23 @@ normalize_workouts <- function(df) {
   if (!"exercise" %in% names(df)) df$exercise <- character(n)
   if (!"repetitions" %in% names(df)) df$repetitions <- rep(NA_integer_, n)
   if (!"set_count" %in% names(df)) df$set_count <- rep(0L, n)
+  if (!"duration_minutes" %in% names(df)) df$duration_minutes <- rep(NA_integer_, n)
+  if (!"calories" %in% names(df)) df$calories <- rep(NA_real_, n)
   if (!"done" %in% names(df)) df$done <- rep(FALSE, n)
   if (!"created_at" %in% names(df)) df$created_at <- as.POSIXct(rep(NA, n))
   if (!"completed_at" %in% names(df)) df$completed_at <- as.POSIXct(rep(NA, n))
 
-  df$workout_id   <- as.integer(df$workout_id)
-  df$workout_type <- as.character(df$workout_type)
-  df$notes        <- as.character(df$notes)
-  df$exercise     <- as.character(df$exercise)
-  df$repetitions  <- as.integer(df$repetitions)
-  df$set_count    <- as.integer(df$set_count)
-  df$done         <- as.logical(df$done)
-  df$created_at   <- as.POSIXct(df$created_at)
-  df$completed_at <- as.POSIXct(df$completed_at)
+  df$workout_id        <- as.integer(df$workout_id)
+  df$workout_type      <- as.character(df$workout_type)
+  df$notes             <- as.character(df$notes)
+  df$exercise          <- as.character(df$exercise)
+  df$repetitions       <- as.integer(df$repetitions)
+  df$set_count         <- as.integer(df$set_count)
+  df$duration_minutes  <- as.integer(df$duration_minutes)
+  df$calories          <- as.numeric(df$calories)
+  df$done              <- as.logical(df$done)
+  df$created_at        <- as.POSIXct(df$created_at)
+  df$completed_at      <- as.POSIXct(df$completed_at)
 
   if (n > 0) {
     assigned_ids <- df$workout_id
@@ -179,23 +197,55 @@ normalize_workout_sets <- function(df) {
 }
 
 ui <- fluidPage(
-  tags$head(uiOutput("theme_styles"),
-            #30 min inactivity leads to closure of web browser window and terminal windows.
-            tags$script(HTML("
-            var lastActivity = Date.now();
-            document.addEventListener('click', () => lastActivity = Date.now());
-            document.addEventListener('keydown', () => lastActivity = Date.now());
-            document.addEventListener('mousemove', () => lastActivity = Date.now());
-            
-            // Check inactivity every 10 seconds
-            setInterval(function() {
-              var elapsed = Date.now() - lastActivity;
-              if (elapsed > 30 * 60 * 1000) {   // 30 minutes
-                Shiny.setInputValue('browser_inactive', Math.random());
+  tags$head(
+    uiOutput("theme_styles"),
+    # SortableJS library
+    tags$script(src = "https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"),
+    #30 min inactivity leads to closure of web browser window and terminal windows.
+    tags$script(HTML("
+      var lastActivity = Date.now();
+      document.addEventListener('click', () => lastActivity = Date.now());
+      document.addEventListener('keydown', () => lastActivity = Date.now());
+      document.addEventListener('mousemove', () => lastActivity = Date.now());
+
+      // Check inactivity every 10 seconds
+      setInterval(function() {
+        var elapsed = Date.now() - lastActivity;
+        if (elapsed > 30 * 60 * 1000) {   // 30 minutes
+          Shiny.setInputValue('browser_inactive', Math.random());
+        }
+      }, 10000);
+
+      // Initialize Sortable on all sortable lists after Shiny renders
+      $(document).on('shiny:value', function(event) {
+        if (event.name === 'undone_tasks') {
+          setTimeout(function() {
+            document.querySelectorAll('.sortable-list').forEach(function(el) {
+              if (!el.sortableInstance) {
+                el.sortableInstance = new Sortable(el, {
+                  handle: '.drag-handle',
+                  animation: 150,
+                  ghostClass: 'sortable-ghost',
+                  onEnd: function(evt) {
+                    var annotation = el.getAttribute('data-annotation');
+                    var items = [];
+                    el.querySelectorAll('.task-card-wrapper').forEach(function(card) {
+                      items.push(parseInt(card.getAttribute('data-id')));
+                    });
+                    Shiny.setInputValue('task_reorder', {
+                      annotation: annotation,
+                      ids: items,
+                      timestamp: Date.now()
+                    }, {priority: 'event'});
+                  }
+                });
               }
-            }, 10000);
-            "))
-            ),
+            });
+          }, 100);
+        }
+      });
+    "))
+  ),
   titlePanel("Task Tracker"),
   
   fluidRow(
@@ -286,6 +336,16 @@ ui <- fluidPage(
             step = 1
           )
         ),
+        conditionalPanel(
+          condition = "input.workout_type == 'Basketball' || input.workout_type == 'Gym workout'",
+          numericInput(
+            "workout_duration",
+            "Duration (minutes)",
+            value = 30,
+            min = 1,
+            step = 5
+          )
+        ),
         textAreaInput(
           "workout_notes",
           "Details (optional)",
@@ -293,6 +353,20 @@ ui <- fluidPage(
           height = "80px"
         ),
         actionButton("add_workout", "Add Workout")
+      ),
+
+      br(),
+
+      wellPanel(
+        h3("Workout History"),
+        radioButtons(
+          "workout_time_range",
+          NULL,
+          choices = c("2 weeks" = "2weeks", "3 months" = "3months", "6 months" = "6months", "All time" = "all"),
+          selected = "2weeks",
+          inline = TRUE
+        ),
+        plotOutput("workout_history_plot", height = "250px")
       )
     ),
 
@@ -315,7 +389,39 @@ ui <- fluidPage(
 
 
 server <- function(input, output, session) {
-  
+
+  #──────────────────────────────────────────
+  # Auto-shutdown when browser window closes
+  #──────────────────────────────────────────
+  session$onSessionEnded(function() {
+    message("Browser session ended - shutting down app.")
+    stopApp()
+  })
+
+  #──────────────────────────────────────────
+  # Calorie calculation
+  #──────────────────────────────────────────
+  calculate_calories <- function(workout_type, exercise = NULL, reps = NULL, sets = NULL, duration = NULL) {
+    if (identical(workout_type, "Home workout") && !is.null(exercise) && !is.na(reps) && !is.na(sets)) {
+      # Calories per rep based on exercise
+      calories_per_rep <- switch(exercise,
+        "Pushups" = 0.30,
+        "Situps" = 0.25,
+        "Calf raises" = 0.11,
+        "Biceps curl" = 0.13,
+        "Squats" = 0.20,  # Added reasonable estimate
+        0.15  # Default fallback
+      )
+      return(round(reps * sets * calories_per_rep, 1))
+    } else if (identical(workout_type, "Basketball") && !is.null(duration) && !is.na(duration)) {
+      return(round(duration * 11.4, 1))
+    } else if (identical(workout_type, "Gym workout") && !is.null(duration) && !is.na(duration)) {
+      # Using similar rate as basketball for now
+      return(round(duration * 10.0, 1))
+    }
+    return(NA_real_)
+  }
+
   #──────────────────────────────────────────
   # Annotation color palette
   #──────────────────────────────────────────
@@ -344,17 +450,30 @@ server <- function(input, output, session) {
 
   annotation_order <- c("Personal", "Work", "Official", "Shopping list", "Misc")
 
-  build_annotation_columns <- function(df, card_builder, empty_message) {
+  build_annotation_columns <- function(df, card_builder, empty_message, sortable = FALSE) {
     if (nrow(df) == 0) return(empty_message)
 
     columns <- lapply(annotation_order, function(ann) {
-      subset <- df %>% filter(annotation == ann)
+      subset <- df %>%
+        filter(annotation == ann) %>%
+        arrange(order)  # Sort by order field
+
       cards <- if (nrow(subset) == 0) list() else lapply(seq_len(nrow(subset)), function(i) card_builder(subset, i))
+
+      card_container <- if (sortable) {
+        tags$div(
+          class = "sortable-list",
+          `data-annotation` = ann,
+          if (length(cards) == 0) tags$span(class = "annotation-empty", "No tasks") else do.call(tagList, cards)
+        )
+      } else {
+        if (length(cards) == 0) tags$span(class = "annotation-empty", "No tasks") else do.call(tagList, cards)
+      }
 
       tags$div(
         class = "annotation-column",
         tags$h4(class = "annotation-title", ann),
-        if (length(cards) == 0) tags$span(class = "annotation-empty", "No tasks") else do.call(tagList, cards)
+        card_container
       )
     })
 
@@ -395,15 +514,41 @@ server <- function(input, output, session) {
       "  box-shadow: ", card_shadow, ";",
       "}",
       ".task-card-wrapper {",
-      "  display: block;",
-      "  margin: 0 0 10px 0;",
+      "  display: inline-block;",
+      "  margin: 0 10px 10px 0;",
       "  padding: 8px 12px;",
       "  border-radius: 8px;",
-      "  width: 100%;",
+      "  width: auto;",
+      "  max-width: 100%;",
       "  box-sizing: border-box;",
       "  white-space: normal;",
       "  color: ", card_text, ";",
       "  box-shadow: ", card_shadow, ";",
+      "  vertical-align: top;",
+      "}",
+      ".task-card-wrapper.workout-card {",
+      "  min-width: 200px;",
+      "  max-width: 350px;",
+      "}",
+      ".drag-handle {",
+      "  cursor: grab;",
+      "  font-size: 18px;",
+      "  color: #888888;",
+      "  user-select: none;",
+      "}",
+      ".drag-handle:active {",
+      "  cursor: grabbing;",
+      "}",
+      ".sortable-ghost {",
+      "  opacity: 0.4;",
+      "}",
+      ".sortable-list {",
+      "  min-height: 50px;",
+      "}",
+      ".sortable-list .task-card-wrapper {",
+      "  display: block;",
+      "  width: 100%;",
+      "  margin: 0 0 10px 0;",
       "}",
       ".task-card-row {",
       "  display: flex;",
@@ -441,6 +586,8 @@ server <- function(input, output, session) {
       "  border-radius: 12px;",
       "  background: ", window_bg, ";",
       "  box-shadow: ", card_shadow, ";",
+      "  display: block;",
+      "  text-align: left;",
       "}",
       ".annotation-column {",
       "  flex: 1;",
@@ -592,17 +739,18 @@ server <- function(input, output, session) {
   })
   
   expanded <- reactiveVal(integer())
-  
-  
+  expanded_workouts <- reactiveVal(integer())
+
+
   #──────────────────────────────────────────
   # Add new task
   #──────────────────────────────────────────
   observeEvent(input$add_task, {
     task_text <- trimws(input$task)
     req(task_text)
-    
+
     df <- tasks()
-    
+
     # prevent double-add within 2 seconds
     if (nrow(df) > 0) {
       if (task_text == df$task[nrow(df)] &&
@@ -611,18 +759,28 @@ server <- function(input, output, session) {
         return(NULL)
       }
     }
-    
+
     new_id <- if (nrow(df) == 0) 1L else max(df$id) + 1L
-    
+
+    # Calculate order for new task within its annotation group
+    ann <- input$annotation
+    max_order <- df %>%
+      filter(annotation == ann) %>%
+      pull(order) %>%
+      max(na.rm = TRUE)
+
+    new_order <- if (is.finite(max_order)) max_order + 1L else 1L
+
     new_row <- tibble(
       id           = new_id,
       task         = task_text,
-      annotation   = input$annotation,
+      annotation   = ann,
+      order        = new_order,
       done         = FALSE,
       created_at   = Sys.time(),
       completed_at = as.POSIXct(NA)
     )
-    
+
     tasks(bind_rows(df, new_row))
     updateTextInput(session, "task", value = "")
   })
@@ -667,14 +825,37 @@ server <- function(input, output, session) {
     df <- tasks()
     st <- normalize_subtasks(subtasks())
     id <- as.integer(input$delete_task)
-    
+
     if (nrow(df) == 0 || is.na(id)) return()
-    
+
     if (id %in% df$id) {
       tasks(df %>% filter(id != !!id))
       subtasks(st %>% filter(parent_id != !!id))
       expanded(setdiff(expanded(), id))
     }
+  }, ignoreInit = TRUE)
+
+  # Handle task reordering
+  observeEvent(input$task_reorder, {
+    reorder_data <- input$task_reorder
+    if (is.null(reorder_data)) return()
+
+    annotation <- reorder_data$annotation
+    new_order_ids <- reorder_data$ids
+
+    df <- tasks()
+
+    # Update order for tasks in this annotation
+    df <- df %>%
+      mutate(
+        order = ifelse(
+          annotation == !!annotation & id %in% new_order_ids,
+          match(id, new_order_ids),
+          order
+        )
+      )
+
+    tasks(df)
   }, ignoreInit = TRUE)
   
   
@@ -742,11 +923,49 @@ server <- function(input, output, session) {
     }
   }, ignoreInit = TRUE, ignoreNULL = TRUE)
 
+  observeEvent(input$toggle_expand_workout, {
+    wid <- as.integer(input$toggle_expand_workout)
+    expanded_wids <- expanded_workouts()
+
+    if (wid %in% expanded_wids) {
+      expanded_workouts(setdiff(expanded_wids, wid))
+    } else {
+      expanded_workouts(c(expanded_wids, wid))
+    }
+  }, ignoreInit = TRUE)
+
   observeEvent(input$delete_workout_set, {
     ws <- normalize_workout_sets(workout_sets())
+    wk <- normalize_workouts(workouts())
     sid <- as.integer(input$delete_workout_set)
+
     if (sid %in% ws$set_id) {
+      deleted_set <- ws %>% filter(set_id == sid)
       workout_sets(ws %>% filter(set_id != !!sid))
+
+      # Update parent workout's set_count
+      if (nrow(deleted_set) > 0) {
+        wid <- deleted_set$workout_id[1]
+        idx <- which(wk$workout_id == wid)
+        if (length(idx) == 1 && wk$set_count[idx] > 0) {
+          wk$set_count[idx] <- wk$set_count[idx] - 1L
+          workouts(wk)
+        }
+      }
+    }
+  }, ignoreInit = TRUE)
+
+  observeEvent(input$delete_workout, {
+    wk <- normalize_workouts(workouts())
+    ws <- normalize_workout_sets(workout_sets())
+    wid <- as.integer(input$delete_workout)
+
+    if (nrow(wk) == 0 || is.na(wid)) return()
+
+    if (wid %in% wk$workout_id) {
+      workouts(wk %>% filter(workout_id != !!wid))
+      workout_sets(ws %>% filter(workout_id != !!wid))
+      expanded_workouts(setdiff(expanded_workouts(), wid))
     }
   }, ignoreInit = TRUE)
 
@@ -755,15 +974,48 @@ server <- function(input, output, session) {
     workout_type <- input$workout_type
     notes <- trimws(input$workout_notes)
 
+    # Type-specific fields
     exercise <- if (identical(workout_type, "Home workout")) input$home_exercise else ""
     reps <- if (identical(workout_type, "Home workout")) as.integer(input$home_reps) else NA_integer_
     set_count <- if (identical(workout_type, "Home workout")) as.integer(input$home_sets) else 0L
+    duration <- if (identical(workout_type, "Basketball") || identical(workout_type, "Gym workout")) {
+      as.integer(input$workout_duration)
+    } else {
+      NA_integer_
+    }
 
+    # Validation
     if (identical(workout_type, "Home workout")) {
       req(exercise, !is.na(reps), reps > 0, !is.na(set_count), set_count > 0)
+    } else if (identical(workout_type, "Basketball") || identical(workout_type, "Gym workout")) {
+      req(!is.na(duration), duration > 0)
+    }
+
+    # Prevent double-add within 2 seconds
+    if (nrow(df) > 0) {
+      last_workout <- df[nrow(df), ]
+      same_type <- identical(last_workout$workout_type, workout_type)
+      same_exercise <- identical(last_workout$exercise, exercise)
+      same_reps <- identical(last_workout$repetitions, reps)
+      same_sets <- identical(last_workout$set_count, set_count)
+      same_duration <- identical(last_workout$duration_minutes, duration)
+      time_diff <- difftime(Sys.time(), last_workout$created_at, units = "secs")
+
+      if (same_type && same_exercise && same_reps && same_sets && same_duration && time_diff < 2) {
+        return(NULL)
+      }
     }
 
     new_id <- if (nrow(df) == 0) 1L else max(df$workout_id) + 1L
+
+    # Calculate calories
+    calories <- calculate_calories(
+      workout_type = workout_type,
+      exercise = exercise,
+      reps = reps,
+      sets = set_count,
+      duration = duration
+    )
 
     new_row <- tibble(
       workout_id = new_id,
@@ -772,6 +1024,8 @@ server <- function(input, output, session) {
       exercise = exercise,
       repetitions = reps,
       set_count = set_count,
+      duration_minutes = duration,
+      calories = calories,
       done = FALSE,
       created_at = Sys.time(),
       completed_at = as.POSIXct(NA)
@@ -974,9 +1228,14 @@ server <- function(input, output, session) {
 
       div(
         class = "task-card-wrapper",
+        `data-id` = id,
         style = paste0("background-color:", annotation_color(df_subset$annotation[i], dark_mode), ";"),
         tags$div(
           class = "task-card-row",
+          tags$span(
+            class = "drag-handle",
+            "☰"
+          ),
           tags$span(
             style = "cursor:pointer; color:#cc0000; font-size:16px;",
             onclick = sprintf("Shiny.setInputValue('delete_task', %d, {priority:'event'});", id),
@@ -1001,7 +1260,7 @@ server <- function(input, output, session) {
         },
         sub_panel
       )
-    }, "No undone tasks — well done!")
+    }, "No undone tasks — well done!", sortable = TRUE)
   })
   
   
@@ -1218,43 +1477,73 @@ server <- function(input, output, session) {
   output$today_workouts <- renderUI({
     df <- workouts_today() %>% filter(!done)
     ws <- workout_sets()
+    expanded_wids <- expanded_workouts()
+
     if (nrow(df) == 0) {
       return(tags$div("No workouts added yet."))
     }
 
     rows <- lapply(seq_len(nrow(df)), function(i) {
-      workout_id <- df$workout_id[i]
+      wid <- df$workout_id[i]
       workout_done <- isTRUE(df$done[i])
-      sets_for_workout <- ws %>% filter(workout_id == workout_id)
+      sets_for_workout <- ws %>% filter(workout_id == wid)
       has_sets <- nrow(sets_for_workout) > 0
+      is_expanded <- wid %in% expanded_wids
       title_style <- paste0(
         "font-weight:bold;",
         if (workout_done) " text-decoration:line-through; opacity:0.7;" else ""
       )
       tags$div(
-        class = "task-card-wrapper",
-        style = "background-color:#ff9800; color:#1a1a1a;",
+        class = "task-card-wrapper workout-card",
+        style = "background-color:#2d5aa8; color:#ffffff;",
         tags$div(
           style = "display:flex; flex-direction:column; gap:6px;",
           div(
             style = "display:flex; align-items:center; gap:8px;",
             tags$span(
+              style = "cursor:pointer; color:#ff4444; font-size:16px;",
+              onclick = sprintf("Shiny.setInputValue('delete_workout', %d, {priority:'event'});", wid),
+              "❌"
+            ),
+            tags$span(
               class = "task-toggle",
-              onclick = sprintf("Shiny.setInputValue('toggle_workout', %d, {priority:'event'});", workout_id),
+              onclick = sprintf("Shiny.setInputValue('toggle_workout', %d, {priority:'event'});", wid),
               if (workout_done) "☑️" else "⬜"
             ),
-            tags$span(style = title_style, df$workout_type[i])
+            tags$span(style = title_style, df$workout_type[i]),
+            if (has_sets) {
+              actionButton(
+                paste0("expand_workout_", wid),
+                if (is_expanded) "▼" else "▶",
+                style = "padding:1px 5px;",
+                onclick = sprintf("Shiny.setInputValue('toggle_expand_workout', %d, {priority:'event'});", wid)
+              )
+            }
           ),
           if (identical(df$workout_type[i], "Home workout")) {
             tags$span(
               paste0(df$exercise[i], " - ", df$repetitions[i], " reps"),
               style = "font-size:0.95em;"
             )
+          } else if (identical(df$workout_type[i], "Basketball") || identical(df$workout_type[i], "Gym workout")) {
+            if (!is.na(df$duration_minutes[i])) {
+              tags$span(
+                paste0(df$duration_minutes[i], " min"),
+                style = "font-size:0.95em;"
+              )
+            }
+          } else NULL,
+          if (!is.na(df$calories[i])) {
+            tags$span(
+              paste0("🔥 ", df$calories[i], " kcal"),
+              style = "font-size:0.9em; color:#ffd966; font-weight:600;"
+            )
           } else NULL,
           if (has_sets) {
-            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(df$set_count[i], " set", ifelse(df$set_count[i] == 1, "", "s")))
+            actual_set_count <- nrow(sets_for_workout)
+            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(actual_set_count, " set", ifelse(actual_set_count == 1, "", "s")))
           } else NULL,
-          if (has_sets) {
+          if (has_sets && is_expanded) {
             div(
               style = "margin-left:6px; display:flex; flex-direction:column; gap:4px;",
               lapply(seq_len(nrow(sets_for_workout)), function(j) {
@@ -1262,7 +1551,7 @@ server <- function(input, output, session) {
                 div(
                   style = "display:flex; align-items:center; gap:8px;",
                   tags$span(
-                    style = "cursor:pointer; color:#cc0000;", 
+                    style = "cursor:pointer; color:#ff4444;",
                     onclick = sprintf("Shiny.setInputValue('delete_workout_set', %d, {priority:'event'});", sid),
                     "❌"
                   ),
@@ -1292,18 +1581,20 @@ server <- function(input, output, session) {
   output$completed_workouts <- renderUI({
     df <- workouts_completed_today()
     ws <- workout_sets()
+    expanded_wids <- expanded_workouts()
 
     if (nrow(df) == 0) {
       return(tags$div("No workouts completed yet."))
     }
 
     rows <- lapply(seq_len(nrow(df)), function(i) {
-      workout_id <- df$workout_id[i]
-      sets_for_workout <- ws %>% filter(workout_id == workout_id)
+      wid <- df$workout_id[i]
+      sets_for_workout <- ws %>% filter(workout_id == wid)
       has_sets <- nrow(sets_for_workout) > 0
+      is_expanded <- wid %in% expanded_wids
       tags$div(
-        class = "task-card-wrapper",
-        style = "background-color:#f6c27a; color:#1a1a1a; opacity:0.85;",
+        class = "task-card-wrapper workout-card",
+        style = "background-color:#5a8fcc; color:#ffffff; opacity:0.85;",
         tags$div(
           style = "display:flex; flex-direction:column; gap:6px;",
           div(
@@ -1316,18 +1607,40 @@ server <- function(input, output, session) {
             tags$span(
               style = "font-size:0.85em; opacity:0.8;",
               paste("Completed:", format(df$completed_at[i], "%H:%M"))
-            )
+            ),
+            if (has_sets) {
+              actionButton(
+                paste0("expand_workout_", wid),
+                if (is_expanded) "▼" else "▶",
+                style = "padding:1px 5px;",
+                onclick = sprintf("Shiny.setInputValue('toggle_expand_workout', %d, {priority:'event'});", wid)
+              )
+            }
           ),
           if (identical(df$workout_type[i], "Home workout")) {
             tags$span(
               paste0(df$exercise[i], " - ", df$repetitions[i], " reps"),
               style = "font-size:0.95em;"
             )
+          } else if (identical(df$workout_type[i], "Basketball") || identical(df$workout_type[i], "Gym workout")) {
+            if (!is.na(df$duration_minutes[i])) {
+              tags$span(
+                paste0(df$duration_minutes[i], " min"),
+                style = "font-size:0.95em;"
+              )
+            }
+          } else NULL,
+          if (!is.na(df$calories[i])) {
+            tags$span(
+              paste0("🔥 ", df$calories[i], " kcal"),
+              style = "font-size:0.9em; color:#ffd966; font-weight:600;"
+            )
           } else NULL,
           if (has_sets) {
-            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(df$set_count[i], " set", ifelse(df$set_count[i] == 1, "", "s")))
+            actual_set_count <- nrow(sets_for_workout)
+            tags$span(style = "font-size:0.9em; font-weight:bold;", paste0(actual_set_count, " set", ifelse(actual_set_count == 1, "", "s")))
           } else NULL,
-          if (has_sets) {
+          if (has_sets && is_expanded) {
             div(
               style = "margin-left:6px; display:flex; flex-direction:column; gap:4px;",
               lapply(seq_len(nrow(sets_for_workout)), function(j) {
@@ -1374,7 +1687,7 @@ server <- function(input, output, session) {
 
     files <- list.files(log_dir, pattern = "^tasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
     if (length(files) == 0) return(NULL)
-    
+
     logs <- lapply(files, function(f) {
       df <- read.csv(f, stringsAsFactors = FALSE)
       df$created_at   <- as.POSIXct(df$created_at)
@@ -1385,6 +1698,29 @@ server <- function(input, output, session) {
     bind_rows(logs) %>%
       arrange(id, created_at) %>%
       group_by(id) %>%
+      slice_head(n = 1) %>%
+      ungroup()
+  })
+
+  all_workout_logs <- reactive({
+    workouts()   # <-- ensures this reactive depends on workouts()
+
+    files <- list.files(log_dir, pattern = "^workouts_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+    if (length(files) == 0) return(NULL)
+
+    logs <- lapply(files, function(f) {
+      df <- tryCatch(read.csv(f, stringsAsFactors = FALSE), error = function(e) NULL)
+      if (is.null(df)) return(NULL)
+      df <- normalize_workouts(df)
+      df
+    })
+
+    logs <- logs[!sapply(logs, is.null)]
+    if (length(logs) == 0) return(NULL)
+
+    bind_rows(logs) %>%
+      arrange(workout_id, created_at) %>%
+      group_by(workout_id) %>%
       slice_head(n = 1) %>%
       ungroup()
   })
@@ -1582,12 +1918,206 @@ server <- function(input, output, session) {
         legend.background = element_rect(fill = panel_bg, color = NA)
       )
     
-    
-    
+
+
   })
-  
-  
-  
+
+  #──────────────────────────────────────────
+  # Plot: workout calories with dynamic time range
+  #──────────────────────────────────────────
+  output$workout_history_plot <- renderPlot({
+    df <- all_workout_logs()
+    if (is.null(df) || nrow(df) == 0) return(NULL)
+
+    dark_mode <- isTRUE(input$dark_mode)
+    time_range <- input$workout_time_range
+
+    today <- Sys.Date()
+
+    # Get earliest data point
+    min_date <- min(as.Date(df$created_at), na.rm = TRUE)
+    if (is.na(min_date) || is.infinite(min_date)) {
+      min_date <- today - 13  # Default to 2 weeks if no data
+    }
+
+    # Calculate date range based on selection with fallback to earliest data
+    date_range <- switch(time_range,
+      "2weeks" = {
+        start_date <- max(min_date, today - 13)
+        seq(start_date, today, by = "day")
+      },
+      "3months" = {
+        start_date <- max(min_date, today - 89)
+        seq(start_date, today, by = "day")
+      },
+      "6months" = {
+        start_date <- max(min_date, today - 179)
+        seq(start_date, today, by = "day")
+      },
+      "all" = seq(min_date, today, by = "day")
+    )
+
+    # Calculate daily calorie totals
+    daily_calories <- df %>%
+      filter(!is.na(calories)) %>%
+      mutate(date = as.Date(created_at)) %>%
+      filter(date %in% date_range) %>%
+      group_by(date) %>%
+      summarise(daily_kcal = sum(calories, na.rm = TRUE), .groups = "drop") %>%
+      right_join(data.frame(date = date_range), by = "date") %>%
+      mutate(daily_kcal = ifelse(is.na(daily_kcal), 0, daily_kcal)) %>%
+      arrange(date) %>%
+      mutate(cumulative_kcal = cumsum(daily_kcal))
+
+    # Get individual workout events
+    workout_events <- df %>%
+      filter(!is.na(calories)) %>%
+      mutate(date = as.Date(created_at),
+             time = as.POSIXct(created_at)) %>%
+      filter(date %in% date_range)
+
+    # Colors
+    plot_bg     <- if (dark_mode) "#121212" else "#ffffff"
+    panel_bg    <- if (dark_mode) "#121212" else "#f7f7f7"
+    grid_major  <- if (dark_mode) "#2a2a2a" else "#dcdcdc"
+    grid_minor  <- if (dark_mode) "#242424" else "#ededed"
+    text_color  <- if (dark_mode) "#e4e4e4" else "#1f1f1f"
+
+    # Workout type colors
+    workout_colors <- c(
+      "Home workout" = "#ff6b9d",
+      "Basketball" = "#4ecdc4",
+      "Gym workout" = "#ffe66d"
+    )
+
+    # Month ranges for background coloring (like task history plot)
+    month_ranges <- tibble(date = date_range) %>%
+      mutate(month = format(date, "%Y-%m")) %>%
+      group_by(month) %>%
+      summarise(
+        month_start = min(date),
+        month_end = max(date),
+        month_mid = month_start + floor((month_end - month_start) / 2),
+        .groups = "drop"
+      ) %>%
+      mutate(
+        label = format(month_start, "%b"),
+        fill_group = row_number()
+      )
+
+    month_fill_colors <- if (dark_mode) {
+      c("#181818", "#1f1f1f")
+    } else {
+      c("#f7f7f7", "#efefef")
+    }
+
+    # Create plot
+    p <- ggplot()
+
+    # Add month background rectangles
+    p <- p + geom_rect(
+      data = month_ranges,
+      aes(
+        xmin = month_start,
+        xmax = month_end + 1,
+        ymin = -Inf,
+        ymax = Inf,
+        fill = factor(fill_group)
+      ),
+      alpha = 0.4,
+      inherit.aes = FALSE
+    ) +
+    scale_fill_manual(values = month_fill_colors, guide = "none")
+
+    # Add cumulative area (grey filled)
+    if (nrow(daily_calories) > 0) {
+      p <- p + geom_area(
+        data = daily_calories,
+        aes(x = date, y = cumulative_kcal),
+        fill = "#808080",
+        alpha = 0.4
+      ) +
+      geom_line(
+        data = daily_calories,
+        aes(x = date, y = cumulative_kcal),
+        color = "#808080",
+        size = 1.5
+      )
+    }
+
+    # Add vertical bars for workout events
+    if (nrow(workout_events) > 0) {
+      max_height <- max(daily_calories$cumulative_kcal, na.rm = TRUE)
+      if (is.na(max_height) || max_height == 0) max_height <- 100
+
+      p <- p + geom_segment(
+        data = workout_events,
+        aes(x = date, xend = date, y = 0, yend = max_height * 0.95,
+            color = workout_type),
+        size = 2,
+        alpha = 0.7
+      ) +
+      scale_color_manual(values = workout_colors, name = "Workout Type")
+    }
+
+    # Date breaks based on time range
+    if (time_range == "2weeks") {
+      # For 2 weeks, show every 2 days
+      p <- p + scale_x_date(date_breaks = "2 days", date_labels = "%d")
+    } else {
+      # For 3 months, 6 months, and all time: show 1st and 15th of each month
+      start_date <- min(date_range)
+      end_date <- max(date_range)
+
+      # Generate sequence of 1st and 15th dates
+      start_month <- as.Date(format(start_date, "%Y-%m-01"))
+      end_month <- as.Date(format(end_date, "%Y-%m-01"))
+
+      month_seq <- seq(start_month, end_month, by = "month")
+      breaks_1st <- month_seq
+      breaks_15th <- as.Date(paste0(format(month_seq, "%Y-%m"), "-15"))
+
+      # Combine and filter to only include dates within range
+      all_breaks <- sort(c(breaks_1st, breaks_15th))
+      all_breaks <- all_breaks[all_breaks >= start_date & all_breaks <= end_date]
+
+      p <- p + scale_x_date(breaks = all_breaks, date_labels = "%d")
+    }
+
+    # Formatting - match task history plot styling
+    p <- p +
+      labs(
+        x = "Date",
+        y = "Cumulative Calories (kcal)",
+        color = ""
+      ) +
+      geom_text(
+        data = month_ranges,
+        aes(x = month_mid, y = -max(daily_calories$cumulative_kcal, na.rm = TRUE) * 0.05, label = label),
+        color = text_color,
+        size = 6,
+        fontface = "bold",
+        inherit.aes = FALSE
+      ) +
+      theme_minimal(base_size = 18) +
+      theme(
+        legend.position = "top",
+        plot.title = element_text(face = "bold", color = text_color),
+        plot.background = element_rect(fill = plot_bg, color = NA),
+        panel.background = element_rect(fill = panel_bg, color = NA),
+        panel.grid.major = element_line(color = grid_major),
+        panel.grid.minor = element_line(color = grid_minor),
+        axis.text = element_text(color = text_color),
+        axis.title = element_text(color = text_color),
+        legend.text = element_text(color = text_color),
+        legend.background = element_rect(fill = panel_bg, color = NA)
+      )
+
+    p
+  })
+
+
+
   #──────────────────────────────────────────
   # Write out today's CSV
   #──────────────────────────────────────────
