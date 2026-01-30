@@ -2,6 +2,7 @@ library(shiny)
 library(tibble)
 library(dplyr)
 library(ggplot2)
+library(jsonlite)
 
 script_dir <- normalizePath(getwd())
 #log_dir <- file.path(app_dir, "logs")
@@ -384,6 +385,36 @@ ui <- fluidPage(
 
       h3("Completed Workouts"),
       div(class = "task-columns-window", uiOutput("completed_workouts"))
+    )
+  ),
+
+  # BRING! SHOPPING LIST SECTION
+  fluidRow(
+    column(
+      width = 3,
+      wellPanel(
+        h3("Bring! Shopping List"),
+        div(
+          style = "display: flex; gap: 8px; margin-bottom: 12px;",
+          actionButton("bring_refresh", "Refresh", icon = icon("sync")),
+          actionButton("bring_push", "Push to Bring!", icon = icon("upload"))
+        ),
+        textOutput("bring_status"),
+        hr(),
+        textInput("bring_new_item", NULL, placeholder = "Add item to list..."),
+        actionButton("bring_add_item", "Add Item"),
+        br(), br(),
+        textOutput("bring_list_name")
+      )
+    ),
+
+    column(
+      width = 9,
+      h3("To Buy"),
+      div(class = "task-columns-window", uiOutput("bring_items")),
+
+      h3("Recently Purchased"),
+      div(class = "task-columns-window", uiOutput("bring_completed"))
     )
   )
 )
@@ -2312,8 +2343,221 @@ server <- function(input, output, session) {
       }
     )
   })
-  
-  
+
+
+  #──────────────────────────────────────────
+  # BRING! SHOPPING LIST INTEGRATION
+  #──────────────────────────────────────────
+
+  # Reactive values for Bring! state
+  bring_state <- reactiveValues(
+    items = list(),           # Items to buy
+    completed = list(),       # Recently purchased
+    list_name = "",
+    last_sync = NULL,
+    local_additions = list(), # Items added locally, not yet pushed
+    status = "Not synced"
+  )
+
+  # Helper to run bring_sync.py
+  run_bring_sync <- function(action, items_file = NULL) {
+    bring_script <- file.path(script_dir, "bring_sync.py")
+    if (is.null(items_file)) {
+      cmd <- sprintf("python3 %s %s", shQuote(bring_script), action)
+    } else {
+      cmd <- sprintf("python3 %s %s %s", shQuote(bring_script), action, shQuote(items_file))
+    }
+    result <- system(cmd, intern = TRUE)
+    tryCatch(
+      jsonlite::fromJSON(paste(result, collapse = ""), simplifyVector = FALSE),
+      error = function(e) list(error = paste(result, collapse = "\n"))
+    )
+  }
+
+  # Refresh/Pull from Bring!
+  observeEvent(input$bring_refresh, {
+    bring_state$status <- "Syncing..."
+
+    result <- run_bring_sync("pull")
+
+    if (!is.null(result$error)) {
+      if (result$type == "not_configured") {
+        showNotification("Bring! not configured. Run: python3 scripts/setup_bring.py", type = "error", duration = 10)
+      } else {
+        showNotification(paste("Bring! error:", result$error), type = "error")
+      }
+      bring_state$status <- "Sync failed"
+      return()
+    }
+
+    bring_state$items <- result$items
+    bring_state$completed <- result$completed
+    bring_state$list_name <- result$list_name
+    bring_state$last_sync <- Sys.time()
+    bring_state$local_additions <- list()
+    bring_state$status <- paste("Synced at", format(Sys.time(), "%H:%M"))
+
+    showNotification(
+      paste("Loaded", length(result$items), "items from Bring!"),
+      type = "message"
+    )
+  })
+
+  # Add item locally
+  observeEvent(input$bring_add_item, {
+    item_name <- trimws(input$bring_new_item)
+    if (item_name == "") return()
+
+    # Add to local items
+    new_item <- list(name = item_name, spec = "", status = "to_buy", local = TRUE)
+    bring_state$items <- c(bring_state$items, list(new_item))
+    bring_state$local_additions <- c(bring_state$local_additions, item_name)
+
+    updateTextInput(session, "bring_new_item", value = "")
+    bring_state$status <- paste(length(bring_state$local_additions), "item(s) pending push")
+  })
+
+  # Push to Bring!
+  observeEvent(input$bring_push, {
+    if (length(bring_state$local_additions) == 0) {
+      showNotification("No new items to push", type = "message")
+      return()
+    }
+
+    bring_state$status <- "Pushing..."
+
+    # Write items to temp file
+    temp_file <- file.path(script_dir, "bring_push_temp.txt")
+    writeLines(unlist(bring_state$local_additions), temp_file)
+
+    result <- run_bring_sync("push", temp_file)
+    unlink(temp_file)
+
+    if (!is.null(result$error)) {
+      showNotification(paste("Push failed:", result$error), type = "error")
+      bring_state$status <- "Push failed"
+      return()
+    }
+
+    bring_state$local_additions <- list()
+    bring_state$status <- paste("Pushed", result$count, "items at", format(Sys.time(), "%H:%M"))
+
+    showNotification(paste("Pushed", result$count, "items to Bring!"), type = "message")
+  })
+
+  # Complete item in Bring!
+  observeEvent(input$bring_complete_item, {
+    item_name <- input$bring_complete_item
+
+    temp_file <- file.path(script_dir, "bring_complete_temp.txt")
+    writeLines(item_name, temp_file)
+
+    result <- run_bring_sync("complete", temp_file)
+    unlink(temp_file)
+
+    if (is.null(result$error)) {
+      # Move item from items to completed locally
+      bring_state$items <- Filter(function(x) x$name != item_name, bring_state$items)
+      completed_item <- list(name = item_name, spec = "", status = "completed")
+      bring_state$completed <- c(bring_state$completed, list(completed_item))
+    }
+  })
+
+  # Remove item from Bring!
+  observeEvent(input$bring_remove_item, {
+    item_name <- input$bring_remove_item
+
+    temp_file <- file.path(script_dir, "bring_remove_temp.txt")
+    writeLines(item_name, temp_file)
+
+    result <- run_bring_sync("remove", temp_file)
+    unlink(temp_file)
+
+    if (is.null(result$error)) {
+      bring_state$items <- Filter(function(x) x$name != item_name, bring_state$items)
+      bring_state$completed <- Filter(function(x) x$name != item_name, bring_state$completed)
+    }
+  })
+
+  # Render Bring! status
+  output$bring_status <- renderText({
+    bring_state$status
+  })
+
+  output$bring_list_name <- renderText({
+    if (bring_state$list_name != "") {
+      paste("List:", bring_state$list_name)
+    } else {
+      "Click Refresh to sync"
+    }
+  })
+
+  # Render Bring! items (to buy)
+  output$bring_items <- renderUI({
+    items <- bring_state$items
+    dark_mode <- isTRUE(input$dark_mode)
+    card_bg <- if (dark_mode) "#2a2a2a" else "#ffffff"
+
+    if (length(items) == 0) {
+      return(tags$p(style = "opacity: 0.6; font-style: italic;", "No items. Click Refresh to sync."))
+    }
+
+    tagList(
+      lapply(items, function(item) {
+        is_local <- isTRUE(item$local)
+        tags$div(
+          class = "task-card-wrapper",
+          style = paste0(
+            "background: ", card_bg, "; padding: 8px 12px; margin: 4px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px;",
+            if (is_local) " border: 2px dashed #4CAF50;" else ""
+          ),
+          tags$span(
+            class = "task-toggle",
+            style = "cursor: pointer;",
+            onclick = sprintf("Shiny.setInputValue('bring_complete_item', '%s', {priority: 'event'});", item$name),
+            HTML("&#x2B1C;")  # Empty checkbox
+          ),
+          tags$span(item$name),
+          if (item$spec != "") tags$span(style = "opacity: 0.6; font-size: 0.9em;", paste0("(", item$spec, ")")),
+          if (is_local) tags$span(style = "color: #4CAF50; font-size: 0.8em;", "NEW"),
+          tags$span(
+            style = "cursor: pointer; margin-left: auto;",
+            onclick = sprintf("Shiny.setInputValue('bring_remove_item', '%s', {priority: 'event'});", item$name),
+            HTML("&#x274C;")  # X
+          )
+        )
+      })
+    )
+  })
+
+  # Render Bring! completed items
+  output$bring_completed <- renderUI({
+    items <- bring_state$completed
+    dark_mode <- isTRUE(input$dark_mode)
+    card_bg <- if (dark_mode) "#1e3a1e" else "#e8f5e9"
+
+    if (length(items) == 0) {
+      return(tags$p(style = "opacity: 0.6; font-style: italic;", "No recently purchased items."))
+    }
+
+    tagList(
+      lapply(items, function(item) {
+        tags$div(
+          class = "task-card-wrapper",
+          style = paste0("background: ", card_bg, "; padding: 8px 12px; margin: 4px; border-radius: 6px; display: inline-flex; align-items: center; gap: 8px;"),
+          tags$span(HTML("&#x2705;")),  # Checkmark
+          tags$span(style = "text-decoration: line-through; opacity: 0.7;", item$name),
+          tags$span(
+            style = "cursor: pointer; margin-left: auto;",
+            onclick = sprintf("Shiny.setInputValue('bring_remove_item', '%s', {priority: 'event'});", item$name),
+            HTML("&#x274C;")
+          )
+        )
+      })
+    )
+  })
+
+
   observeEvent(input$browser_inactive, {
     message("Auto-shutdown triggered due to inactivity.")
     

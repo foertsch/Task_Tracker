@@ -2,7 +2,7 @@
 # Run this script to install required packages:
 #   Rscript scripts/install_packages.R
 
-required_packages <- c("shiny", "tibble", "dplyr", "ggplot2")
+required_packages <- c("shiny", "tibble", "dplyr", "ggplot2", "jsonlite")
 
 cat("Task Tracker - Installing required R packages\n")
 cat("==============================================\n\n")
