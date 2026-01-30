@@ -277,14 +277,21 @@ ui <- fluidPage(
 
       # SIDEBAR 2 — Recent Activity
       wellPanel(
-        h3("Recent Activity"),
+        h3("Task Activity"),
+        radioButtons(
+          "task_time_range",
+          NULL,
+          choices = c("2 weeks" = "2weeks", "2 months" = "2months", "6 months" = "6months"),
+          selected = "2weeks",
+          inline = TRUE
+        ),
+        plotOutput("task_history_plot", height = "350px"),
+        br(),
         div(
           style = "display:flex; gap:12px; flex-wrap:wrap; align-items:center;",
           textOutput("tasks_added_today", container = span),
           textOutput("tasks_done_today", container = span)
-        ),
-        br(),
-        plotOutput("task_history_plot", height = "250px")
+        )
       )
     ),   # ← FIXED: this parenthesis closes column(width=3)
 
@@ -626,6 +633,30 @@ server <- function(input, output, session) {
       ".btn-default:hover, .btn:hover {",
       "  background: ", btn_hover, ";",
       "  color: ", hover_text, ";",
+      "}",
+
+      # Scrollbar styling - WebKit (Safari, Chrome)
+      "::-webkit-scrollbar {",
+      "  width: 10px;",
+      "  height: 10px;",
+      "}",
+      "::-webkit-scrollbar-track {",
+      "  background: ", if (dark) "#1a1a1a" else "#f0f0f0", ";",
+      "  border-radius: 5px;",
+      "}",
+      "::-webkit-scrollbar-thumb {",
+      "  background: ", if (dark) "#4a4a4a" else "#c0c0c0", ";",
+      "  border-radius: 5px;",
+      "  border: 2px solid ", if (dark) "#1a1a1a" else "#f0f0f0", ";",
+      "}",
+      "::-webkit-scrollbar-thumb:hover {",
+      "  background: ", if (dark) "#666666" else "#a0a0a0", ";",
+      "}",
+
+      # Scrollbar styling - Firefox
+      "* {",
+      "  scrollbar-width: thin;",
+      "  scrollbar-color: ", if (dark) "#4a4a4a #1a1a1a" else "#c0c0c0 #f0f0f0", ";",
       "}"
     )
   }
@@ -1149,7 +1180,20 @@ server <- function(input, output, session) {
     subtasks() %>% filter(done, !is.na(completed_at)) %>%
       filter(as.Date(completed_at) == Sys.Date())
   })
-  
+
+  subtasks_created_today <- reactive({
+    # Get all tasks to check which are shopping lists
+    all_tasks <- tasks()
+    shopping_list_ids <- all_tasks %>%
+      filter(annotation == "Shopping list") %>%
+      pull(id)
+
+    # Filter subtasks created today, excluding those under shopping lists
+    subtasks() %>%
+      filter(as.Date(created_at) == Sys.Date()) %>%
+      filter(!parent_id %in% shopping_list_ids)
+  })
+
   
   #──────────────────────────────────────────
   # Render: UNDONE TASKS
@@ -1670,7 +1714,8 @@ server <- function(input, output, session) {
   # Today's counters
   #──────────────────────────────────────────
   output$tasks_added_today <- renderText({
-    paste("Tasks added today:", nrow(tasks_created_today()))
+    total_added <- nrow(tasks_created_today()) + nrow(subtasks_created_today())
+    paste("Tasks added today (incl. subtasks):", total_added)
   })
   
   output$tasks_done_today <- renderText({
@@ -1702,6 +1747,29 @@ server <- function(input, output, session) {
       ungroup()
   })
 
+  all_subtask_logs <- reactive({
+    subtasks()   # <-- ensures this reactive depends on subtasks()
+
+    files <- list.files(log_dir, pattern = "^subtasks_\\d{4}-\\d{2}-\\d{2}\\.csv$", full.names = TRUE)
+    if (length(files) == 0) return(NULL)
+
+    logs <- lapply(files, function(f) {
+      df <- tryCatch(read.csv(f, stringsAsFactors = FALSE), error = function(e) NULL)
+      if (is.null(df)) return(NULL)
+      df <- normalize_subtasks(df)
+      df
+    })
+
+    logs <- logs[!sapply(logs, is.null)]
+    if (length(logs) == 0) return(NULL)
+
+    bind_rows(logs) %>%
+      arrange(sub_id, created_at) %>%
+      group_by(sub_id) %>%
+      slice_head(n = 1) %>%
+      ungroup()
+  })
+
   all_workout_logs <- reactive({
     workouts()   # <-- ensures this reactive depends on workouts()
 
@@ -1728,41 +1796,72 @@ server <- function(input, output, session) {
   
   
   #──────────────────────────────────────────
-  # Plot: last 14 days added + last 7 days done
+  # Plot: task activity with dynamic time range
   #──────────────────────────────────────────
   output$task_history_plot <- renderPlot({
     df <- all_logs()
     if (is.null(df)) return(NULL)
-    
+
     dark_mode <- isTRUE(input$dark_mode)
-    
+    time_range <- input$task_time_range
+
     today <- Sys.Date()
-    last14 <- seq(today - 13, today, by = "day")
-    
-    # Tasks added last 14 days
-    added <- df %>%
+
+    # Determine date range based on selection
+    days_back <- switch(time_range,
+      "2weeks" = 13,
+      "2months" = 60,
+      "6months" = 180,
+      13  # default
+    )
+    date_range <- seq(today - days_back, today, by = "day")
+
+    # Tasks added in range
+    added_tasks <- df %>%
       mutate(date = as.Date(created_at)) %>%
-      filter(date %in% last14) %>%
-      count(date) %>%
-      right_join(data.frame(date = last14), by = "date") %>%
+      filter(date %in% date_range) %>%
+      count(date)
+
+    # Get shopping list task IDs to exclude their subtasks
+    shopping_list_ids <- df %>%
+      filter(annotation == "Shopping list") %>%
+      pull(id)
+
+    # Subtasks added in range (excluding shopping list items)
+    subtask_logs <- all_subtask_logs()
+    added_subtasks <- if (!is.null(subtask_logs)) {
+      subtask_logs %>%
+        filter(!parent_id %in% shopping_list_ids) %>%
+        mutate(date = as.Date(created_at)) %>%
+        filter(date %in% date_range) %>%
+        count(date)
+    } else {
+      tibble(date = as.Date(character()), n = integer())
+    }
+
+    # Combine tasks and non-shopping subtasks
+    added <- bind_rows(added_tasks, added_subtasks) %>%
+      group_by(date) %>%
+      summarise(n = sum(n), .groups = "drop") %>%
+      right_join(data.frame(date = date_range), by = "date") %>%
       mutate(n = ifelse(is.na(n), 0, n),
              type = "added")
-    
-    # Tasks done last 7 days
+
+    # Tasks completed in range
     done_tasks <- df %>%
       mutate(date = as.Date(completed_at)) %>%
-      filter(!is.na(date), date %in% last14) %>%
+      filter(!is.na(date), date %in% date_range) %>%
       count(date)
-    
+
     done_subtasks <- subtasks() %>%
       mutate(date = as.Date(completed_at)) %>%
-      filter(!is.na(date), date %in% last14) %>%
+      filter(!is.na(date), date %in% date_range) %>%
       count(date)
-    
+
     done <- bind_rows(done_tasks, done_subtasks) %>%
       group_by(date) %>%
       summarise(n = sum(n), .groups = "drop") %>%
-      right_join(data.frame(date = last14), by = "date") %>%
+      right_join(data.frame(date = date_range), by = "date") %>%
       mutate(n = ifelse(is.na(n), 0, n),
              type = "done")
     
@@ -1814,7 +1913,7 @@ server <- function(input, output, session) {
     smooth_added <- smooth_curve(history %>% filter(type == "added"))
     smooth_done  <- smooth_curve(history %>% filter(type == "done"))
 
-    month_ranges <- tibble(date = last14) %>%
+    month_ranges <- tibble(date = date_range) %>%
       mutate(month = format(date, "%Y-%m")) %>%
       group_by(month) %>%
       summarise(
@@ -1835,8 +1934,8 @@ server <- function(input, output, session) {
     }
 
 
-    # Plot with ggplot
-    ggplot() +
+    # Build base plot
+    p <- ggplot() +
       geom_rect(
         data = month_ranges,
         aes(
@@ -1860,7 +1959,7 @@ server <- function(input, output, session) {
         aes(x = date, ymin = 0, ymax = n),
         fill = "#32CD32", alpha = 0.20
       ) +
-      
+
       # SMOOTHED curves
       geom_line(
         data = smooth_added,
@@ -1872,25 +1971,48 @@ server <- function(input, output, session) {
         aes(x = date, y = n, color = "done"),
         size = 1
       ) +
-      
+
       # ORIGINAL DATA POINTS
       geom_point(
         data = history,
         aes(x = date, y = n, color = type),
         size = 2
       ) +
-      
+
       # COLOR + LABELS + SCALES
       scale_color_manual(
         values = c("added" = "#b3b3b3", "done" = "#32CD32"),
-        labels = c("Tasks Added", "Tasks Done")
+        labels = c("Tasks Added (incl. subtasks)", "Tasks Completed (incl. subtasks)")
       ) +
       scale_fill_manual(values = month_fill_colors, guide = "none") +
-      scale_x_date(date_breaks = "2 days", date_labels = "%d") +
       scale_y_continuous(
         breaks = seq(0, max_y + step, by = step),
         expand = expansion(mult = c(0.15, 0.05))
-      ) +
+      )
+
+    # Date breaks based on time range
+    if (time_range == "2weeks") {
+      p <- p + scale_x_date(date_breaks = "2 days", date_labels = "%d")
+    } else {
+      # For 2 months and 6 months: show 1st and 15th of each month
+      start_date <- min(date_range)
+      end_date <- max(date_range)
+
+      start_month <- as.Date(format(start_date, "%Y-%m-01"))
+      end_month <- as.Date(format(end_date, "%Y-%m-01"))
+
+      month_seq <- seq(start_month, end_month, by = "month")
+      breaks_1st <- month_seq
+      breaks_15th <- as.Date(paste0(format(month_seq, "%Y-%m"), "-15"))
+
+      all_breaks <- sort(c(breaks_1st, breaks_15th))
+      all_breaks <- all_breaks[all_breaks >= start_date & all_breaks <= end_date]
+
+      p <- p + scale_x_date(breaks = all_breaks, date_labels = "%d")
+    }
+
+    # Add labels and theme
+    p <- p +
       labs(
         x = "Date",
         y = "Number of Tasks",
@@ -1907,6 +2029,7 @@ server <- function(input, output, session) {
       theme_minimal(base_size = 18) +
       theme(
         legend.position = "top",
+        legend.direction = "vertical",
         plot.title = element_text(face = "bold", color = text_color),
         plot.background = element_rect(fill = plot_bg, color = NA),
         panel.background = element_rect(fill = panel_bg, color = NA),
@@ -1917,6 +2040,8 @@ server <- function(input, output, session) {
         legend.text = element_text(color = text_color),
         legend.background = element_rect(fill = panel_bg, color = NA)
       )
+
+    p
     
 
 

@@ -1,0 +1,103 @@
+"id","task","annotation","done","created_at","completed_at","order"
+2,"Order drawer separator from Kitchen company","Personal",TRUE,"2025-12-02 17:04","2025-12-16 10:36",1
+3,"Cancel Privathaftpflicht","Personal",TRUE,"2025-12-02 17:05","2026-01-21 15:35",2
+4,"Workout","Personal",TRUE,"2025-12-02 17:05","2025-12-02 20:56",3
+6,"Finalize WIFI setup","Personal",TRUE,"2025-12-02 17:05","2025-12-04 12:45",4
+7,"Send Email to Ori","Work",TRUE,"2025-12-02 17:06","2025-12-04 11:27",1
+8,"Send email to Hubert","Work",TRUE,"2025-12-02 17:06","2025-12-15 15:20",2
+9,"Roche Postdoc Application","Work",TRUE,"2025-12-02 17:06","2025-12-05 16:17",3
+10,"IHB Postdoc Application","Work",TRUE,"2025-12-02 17:06","2026-01-02 14:39",4
+11,"Manuscript editing","Work",TRUE,"2025-12-02 17:06","2025-12-03 15:49",5
+13,"Maler in die Wohnung lassen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:41",5
+14,"Elektromüll wegbringen in Freiburg","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:41",6
+15,"zu Obi gehen und einkaufen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:42",7
+16,"Fahrrad zurück nach Basel bringen","Personal",TRUE,"2025-12-02 20:41","2025-12-02 20:42",8
+17,"Lampe anbringen","Personal",TRUE,"2025-12-02 20:56","2025-12-03 11:20",9
+18,"Obi","Shopping list",TRUE,"2025-12-03 09:25","2025-12-04 12:45",1
+19,"Aldi","Shopping list",TRUE,"2025-12-03 10:34","2025-12-05 10:59",2
+20,"Order GA","Personal",TRUE,"2025-12-03 10:42","2026-01-06 08:43",10
+22,"Regal im Keller bauen","Personal",TRUE,"2025-12-03 11:56","2025-12-03 14:47",11
+23,"Do Laundry tomorrows","Personal",TRUE,"2025-12-04 12:54","2025-12-07 10:47",12
+25,"Confirm TK cancellation","Official",TRUE,"2025-12-04 13:18","2025-12-11 09:43",1
+26,"Sign Allianz Zahnzusatzversicherung","Official",FALSE,"2025-12-04 13:18",NA,2
+27,"Clean Freiburg apartment on Saturday","Personal",TRUE,"2025-12-04 13:20","2025-12-09 12:21",13
+28,"Order train tickets for Christmas","Personal",TRUE,"2025-12-04 13:21","2025-12-09 12:22",14
+29,"Victors Wedding","Personal",TRUE,"2025-12-04 13:21","2026-01-02 14:39",15
+30,"Marie's Christmas Gift","Personal",TRUE,"2025-12-04 13:23","2026-01-02 14:39",16
+31,"Rebekkas Christmas gift","Personal",TRUE,"2025-12-04 13:23","2026-01-02 14:39",17
+32,"Papa's Christmas gift","Personal",TRUE,"2025-12-04 13:24","2026-01-02 14:39",18
+33,"Mama's Christmas Gift","Personal",TRUE,"2025-12-04 13:24","2026-01-02 14:39",19
+34,"Paper Revision","Work",TRUE,"2025-12-05 10:54","2026-01-02 14:41",6
+35,"Max and Ale's wedding","Personal",TRUE,"2025-12-05 10:56","2026-01-21 15:35",20
+36,"Migro's","Shopping list",TRUE,"2025-12-05 10:58","2025-12-05 16:29",3
+37,"Think about calendar integration to the task tracker app","Personal",FALSE,"2025-12-05 11:00",NA,21
+38,"Cancel Envivas Auslandskrankenversicherung","Official",TRUE,"2025-12-07 10:28","2026-01-02 14:39",3
+39,"Wohnungsübergabe","Official",TRUE,"2025-12-07 10:43","2025-12-09 12:21",4
+40,"Fix shower curtain","Personal",TRUE,"2025-12-09 12:22","2025-12-09 12:22",22
+41,"Aldi","Shopping list",TRUE,"2025-12-10 11:58","2025-12-11 09:41",4
+42,"Find out how to have personal archive of all my mails","Work",FALSE,"2025-12-10 15:47",NA,4
+43,"Cancel Dauerauftrag for Freiburg Miete","Personal",TRUE,"2025-12-11 12:04","2025-12-12 18:08",23
+44,"RNA_Seq viz app ideas","Misc",FALSE,"2025-12-12 17:49",NA,1
+45,"Decide about moving in date with new tenants","Personal",TRUE,"2025-12-12 18:08","2026-01-02 14:39",24
+46,"Do Laundry tomorrow","Personal",TRUE,"2025-12-12 18:14","2025-12-15 15:30",25
+47,"Respond to letter for house whatsapp group","Misc",TRUE,"2025-12-16 10:37","2025-12-17 10:25",2
+48,"Aldi","Shopping list",TRUE,"2025-12-17 10:22","2026-01-02 14:39",5
+49,"Pack bag for Monday","Personal",TRUE,"2026-01-02 14:39","2026-01-05 11:43",26
+50,"Cancel tax at Finanzamt Freiburg","Official",FALSE,"2026-01-02 14:40",NA,5
+51,"Mediamarkt","Personal",TRUE,"2026-01-02 14:40","2026-01-04 11:30",27
+52,"Buy Ticket to work on Monday","Work",TRUE,"2026-01-02 14:42","2026-01-04 15:17",8
+53,"Buy ticket from work on Monday","Work",TRUE,"2026-01-02 14:42","2026-01-06 13:42",9
+54,"Migros","Shopping list",TRUE,"2026-01-02 14:43","2026-01-04 11:38",6
+55,"Freiburg Wohnung","Personal",TRUE,"2026-01-02 14:52","2026-01-08 13:01",28
+56,"Mediamarkt","Shopping list",TRUE,"2026-01-02 14:53","2026-01-04 11:38",7
+57,"Get GEZ money back","Personal",TRUE,"2026-01-02 14:55","2026-01-02 15:00",29
+58,"Set up Airtag","Personal",TRUE,"2026-01-02 15:11","2026-01-04 11:37",30
+59,"Send email to BAsel Bürgeramt asking when my papers arrive","Official",TRUE,"2026-01-04 11:38","2026-01-04 15:18",6
+60,"Read about muscular distrophy","Work",TRUE,"2026-01-04 11:38","2026-01-05 11:43",10
+61,"Set up Elster ID for the Berlin flat","Official",TRUE,"2026-01-05 11:45","2026-01-06 10:52",7
+62,"order GA with voucher","Personal",TRUE,"2026-01-05 15:31","2026-01-06 10:46",31
+63,"get bank account","Personal",FALSE,"2026-01-05 15:32",NA,32
+64,"get phone contract","Personal",FALSE,"2026-01-05 15:32",NA,33
+65,"Do recommended E-learning courses","Work",TRUE,"2026-01-06 08:44","2026-01-06 11:16",11
+66,"Figure out FGCZ email","Work",TRUE,"2026-01-06 08:44","2026-01-07 11:07",12
+67,"Respond to IT lady","Work",TRUE,"2026-01-06 08:48","2026-01-06 10:45",13
+68,"schedule meetings with lab members","Work",TRUE,"2026-01-06 08:49","2026-01-28 15:52",1
+69,"IT Setup of workplace","Work",TRUE,"2026-01-06 10:45","2026-01-12 09:53",15
+70,"Meeting with Ori","Work",TRUE,"2026-01-06 13:54","2026-01-19 13:56",16
+71,"NGS and single cell metadata file","Work",TRUE,"2026-01-06 17:04","2026-01-19 13:56",17
+72,"Paper Revisions","Work",FALSE,"2026-01-07 08:50",NA,1
+73,"Unify google mail accounts","Personal",FALSE,"2026-01-07 09:05",NA,34
+74,"Questions to Adhi","Work",TRUE,"2026-01-07 11:29","2026-01-20 14:31",19
+75,"Rechtsschutzversicherung","Official",FALSE,"2026-01-07 13:37",NA,8
+76,"Send professinal picture to Eva","Work",TRUE,"2026-01-07 15:44","2026-01-08 10:49",20
+77,"Write a priority list for projects","Work",TRUE,"2026-01-08 10:49","2026-01-16 07:08",21
+78,"Things to ask today","Work",TRUE,"2026-01-09 07:29","2026-01-09 16:52",22
+79,"Integrate a time tracker function to the task tracker","Misc",FALSE,"2026-01-09 07:39",NA,3
+80,"call Cartel about one more seat","Personal",TRUE,"2026-01-09 15:02","2026-01-09 16:48",35
+81,"respond to message from FGCZ lab manager","Work",TRUE,"2026-01-09 16:47","2026-01-18 11:51",23
+82,"put RStudio cache into my own cache","Work",FALSE,"2026-01-09 16:48",NA,2
+83,"ask Hubert for noise cancelling headphones next week","Work",FALSE,"2026-01-09 16:50",NA,9
+84,"Join Microsoft Teams FGCZ","Work",TRUE,"2026-01-09 16:51","2026-01-11 13:31",26
+85,"Join Microsoft teams RMB","Work",FALSE,"2026-01-09 16:51",NA,3
+86,"move Github from MPI mail to gmail","Personal",TRUE,"2026-01-09 16:55","2026-01-11 12:59",36
+87,"read about cellbender","Work",TRUE,"2026-01-09 18:06","2026-01-18 11:52",28
+88,"zweite Lampe im Flur einbauen","Misc",TRUE,"2026-01-09 20:15","2026-01-11 13:00",4
+89,"Tisch IT reorg","Misc",FALSE,"2026-01-09 20:15",NA,5
+90,"Küchenschrank umbauen","Misc",TRUE,"2026-01-09 20:15","2026-01-11 13:00",6
+91,"Roomba programmieren","Misc",TRUE,"2026-01-09 20:15","2026-01-11 13:00",7
+92,"feed FGCZ text to ChatGPT to get a good summary/Leitfaden","Work",TRUE,"2026-01-11 12:56","2026-01-12 09:53",29
+93,"Roomba Stufen abschleifen","Misc",TRUE,"2026-01-11 13:44","2026-01-26 09:04",8
+94,"Wäsche hochholen","Personal",TRUE,"2026-01-11 13:44","2026-01-11 13:55",37
+95,"Open CLER account Monday afternoon (leave Schwerzenbach around 3:30","Personal",TRUE,"2026-01-11 13:45","2026-01-18 11:51",38
+96,"Ali project: Do DE per celltype for HDM and GM","Work",TRUE,"2026-01-12 13:52","2026-01-19 13:59",30
+97,"Ali project: Do RNA Velocity for GM and HDM","Work",FALSE,"2026-01-12 13:52",NA,5
+98,"Think about attending Juliens meeting on Wednesday","Work",TRUE,"2026-01-12 18:32","2026-01-14 15:10",32
+99,"Adhi's feedback to my Rmd","Work",TRUE,"2026-01-14 15:10","2026-01-19 13:56",33
+100,"Arbeitslosengeld","Official",TRUE,"2026-01-18 11:53","2026-01-26 09:03",9
+101,"Ali meeting","Work",TRUE,"2026-01-19 13:56","2026-01-21 15:29",34
+102,"Pay back Rebekka","Personal",FALSE,"2026-01-19 15:20",NA,39
+103,"Questions for Falco","Work",TRUE,"2026-01-20 08:58","2026-01-26 09:03",35
+104,"Ajda's project","Work",FALSE,"2026-01-20 14:26",NA,6
+105,"Push things to gstore","Work",FALSE,"2026-01-22 15:52",NA,7
+106,"Pjeter project","Work",FALSE,"2026-01-28 15:59",NA,8
+107,"Julien project","Work",FALSE,"2026-01-28 16:01",NA,36

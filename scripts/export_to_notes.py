@@ -92,7 +92,7 @@ tell application "System Events"
         keystroke return
 
         key code 126 -- ↑
-        
+
         -- Delete the checklist bubble (make this line normal text)
         key code 51 -- delete
         delay 0.1
@@ -101,4 +101,23 @@ tell application "System Events"
 end tell
 '''
 
-subprocess.run(["osascript", "-e", script])
+result = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+
+# Check for accessibility permission error
+if result.returncode != 0 and "not allowed" in result.stderr.lower():
+    # Show notification with instructions
+    notification_script = '''
+    display notification "Terminal needs Accessibility permission to export to Notes.
+
+Go to: System Settings → Privacy & Security → Accessibility → Enable Terminal" with title "Permission Required" sound name "Basso"
+    '''
+    subprocess.run(["osascript", "-e", notification_script])
+
+    # Open System Settings to the Accessibility pane
+    subprocess.run(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
+
+    sys.exit(1)
+elif result.returncode != 0:
+    # Some other error occurred
+    print(f"Error: {result.stderr}", file=sys.stderr)
+    sys.exit(result.returncode)

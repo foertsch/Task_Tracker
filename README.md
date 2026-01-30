@@ -66,41 +66,64 @@ install.packages(c("shiny", "tibble", "dplyr", "ggplot2"))
 
 ## Installation
 
+### Quick Setup (Recommended)
+
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
    cd Task_Tracker
    ```
 
-2. **Install R dependencies**
+2. **Run the setup script**
+   ```bash
+   ./setup.sh
+   ```
+   This will:
+   - Check for R installation
+   - Install required R packages
+   - Set correct file permissions
+   - Register the app with macOS
+
+### Manual Setup
+
+If you prefer manual installation:
+
+1. **Install R** from https://www.r-project.org/ (or `brew install r`)
+
+2. **Install R packages**
+   ```bash
+   Rscript scripts/install_packages.R
+   ```
+   Or manually:
    ```r
    install.packages(c("shiny", "tibble", "dplyr", "ggplot2"))
    ```
 
-3. **Make startup script executable**
+3. **Set permissions**
    ```bash
    chmod +x scripts/startup.sh
+   chmod +x "Task Tracker.app/Contents/MacOS/Task Tracker"
    ```
 
 ## Running the Application
 
-### Option 1: Using the Startup Script (Recommended)
+### Option 1: macOS App (Recommended)
+- Double-click **Task Tracker.app**
+- Or drag it to your Dock for easy access
+- First launch may take a moment while R loads
+- Subsequent launches are faster (app stays running in background)
+
+### Option 2: Command Line
 ```bash
 ./scripts/startup.sh
 ```
-This will:
-- Prompt you to select the project directory via Finder dialog
-- Automatically launch the Shiny application
-- Open your default web browser to the app
 
-### Option 2: Direct Execution
+### Option 3: Direct R Execution
 ```bash
-cd scripts
-Rscript 2_12_25_base_functionality.R
+Rscript --vanilla -e "shiny::runApp('scripts/2_12_25_base_functionality.R', port = 7463, launch.browser = TRUE)"
 ```
-Then navigate to `http://127.0.0.1:XXXX` in your browser (port will be displayed in terminal).
 
-### Option 3: Static Prototype
+### Option 4: Static Prototype
 Open `index.html` in your browser for a simple drag-and-drop Kanban board (no persistence).
 
 ## Project Structure
@@ -108,12 +131,19 @@ Open `index.html` in your browser for a simple drag-and-drop Kanban board (no pe
 ```
 Task_Tracker/
 ├── README.md                              # This file
+├── setup.sh                               # One-click setup script
+├── Task Tracker.app/                      # macOS application bundle
+│   └── Contents/
+│       ├── Info.plist                    # App metadata
+│       ├── MacOS/Task Tracker            # Launcher script
+│       └── Resources/AppIcon.icns        # App icon
 ├── index.html                             # Static prototype HTML
 ├── app.js                                 # Static prototype drag-and-drop logic
 ├── styles.css                             # Static prototype styles
 ├── scripts/
 │   ├── 2_12_25_base_functionality.R      # Main Shiny application
-│   ├── startup.sh                         # Launch script
+│   ├── startup.sh                         # Launch script (auto-detects location)
+│   ├── install_packages.R                 # R package installer
 │   ├── debugging.R                        # Debug version for testing
 │   ├── test_export.R                      # Export functionality tests
 │   ├── export_to_notes.py                # macOS Notes integration
