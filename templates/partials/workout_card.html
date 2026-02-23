@@ -1,0 +1,46 @@
+{# Single workout card #}
+
+<div class="task-card-wrapper workout-card" style="background-color: var(--well-bg);">
+  <div class="task-card-row">
+    <span class="task-title {{ 'done' if workout.done else '' }}">
+      {{ workout.workout_type }}
+      {% if workout.exercise %} — {{ workout.exercise }}{% endif %}
+    </span>
+  </div>
+
+  <div class="task-card-actions">
+    <button class="task-toggle"
+            hx-post="/workouts/{{ workout.workout_id }}/toggle"
+            hx-target="#workout-section"
+            hx-swap="innerHTML">{% if workout.done %}☑{% else %}☐{% endif %}</button>
+
+    {% if workout.set_count and workout.set_count > 0 %}
+      <button class="expand-toggle"
+              hx-get="/workouts/{{ workout.workout_id }}/sets?expanded={{ 'false' if workout.expanded else 'true' }}"
+              hx-target="#workout-sets-{{ workout.workout_id }}"
+              hx-swap="innerHTML">{% if workout.expanded %}▼{% else %}▶{% endif %}</button>
+    {% endif %}
+
+    <button class="task-action delete"
+            hx-delete="/workouts/{{ workout.workout_id }}"
+            hx-target="#workout-section"
+            hx-swap="innerHTML"
+            hx-confirm="Delete this workout?">✕</button>
+  </div>
+
+  <div class="workout-detail">
+    {% if workout.workout_type == "Home workout" %}
+      {{ workout.repetitions }} reps &times; {{ workout.set_count }} sets
+    {% elif workout.duration_minutes %}
+      {{ workout.duration_minutes }} min
+    {% endif %}
+    {% if workout.calories %} &mdash; {{ workout.calories }} kcal{% endif %}
+    {% if workout.notes %}<br>{{ workout.notes }}{% endif %}
+  </div>
+
+  <div id="workout-sets-{{ workout.workout_id }}">
+    {% if workout.expanded and workout.sets %}
+      {% include "partials/workout_sets.html" with context %}
+    {% endif %}
+  </div>
+</div>

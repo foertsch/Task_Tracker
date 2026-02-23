@@ -1,0 +1,127 @@
+{# Full workout section: input form + today's workouts + completed workouts #}
+
+<div style="display: grid; grid-template-columns: 250px 1fr 1fr; gap: 24px; margin-top: 24px;">
+  <!-- Workout input -->
+  <div class="well">
+    <h3>Workout Tracker</h3>
+    <form hx-post="/workouts" hx-target="#workout-section" hx-swap="innerHTML" id="workout-form">
+      <div class="form-group">
+        <label>Workout Type</label>
+        <select name="workout_type" id="workout-type-select" onchange="updateWorkoutForm()">
+          {% for wt in workout_types %}
+            <option value="{{ wt }}">{{ wt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="home-workout-fields">
+        <div class="form-group">
+          <label>Exercise</label>
+          <select name="exercise">
+            {% for ex in home_exercises %}
+              <option value="{{ ex }}">{{ ex }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Repetitions per set</label>
+          <input type="number" name="reps" value="10" min="1">
+        </div>
+        <div class="form-group">
+          <label>Number of sets</label>
+          <input type="number" name="set_count" value="3" min="1">
+        </div>
+      </div>
+
+      <div id="duration-fields" style="display:none;">
+        <div class="form-group">
+          <label>Duration (minutes)</label>
+          <input type="number" name="duration" value="30" min="1" step="5">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Details (optional)</label>
+        <textarea name="notes" placeholder="e.g., 30 min HIIT, leg day routine" rows="3"></textarea>
+      </div>
+      <button type="submit" class="btn">Add Workout</button>
+    </form>
+  </div>
+
+  <!-- Workout history chart — expandable on hover -->
+  <div class="well chart-preview-container">
+    <h4 style="margin-bottom:8px;">Workout History</h4>
+    <div class="chart-preview">
+      <div class="chart-thumbnail">
+        <img id="workout-chart-thumbnail-img" src="/analytics/workout-history?range=2weeks" alt="Workout history" style="width:100%; border-radius:6px;">
+      </div>
+      <div class="chart-expanded">
+        <div class="chart-controls">
+          <h3>Workout History</h3>
+          <div class="time-range-btns">
+            <button class="btn active" onclick="loadWorkoutChart(this, '2weeks')">2 weeks</button>
+            <button class="btn" onclick="loadWorkoutChart(this, '3months')">3 months</button>
+            <button class="btn" onclick="loadWorkoutChart(this, '6months')">6 months</button>
+            <button class="btn" onclick="loadWorkoutChart(this, 'all')">All time</button>
+          </div>
+        </div>
+        <div id="workout-chart">
+          <img src="/analytics/workout-history?range=2weeks" alt="Workout history" style="width:100%; border-radius:8px;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's workouts -->
+  <div>
+    <h3>Today's Workouts</h3>
+    <div class="task-columns-window">
+      {% if today_workouts %}
+        {% for w in today_workouts %}
+          {% with workout=w %}
+            {% include "partials/workout_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No workouts today yet</div>
+      {% endif %}
+    </div>
+
+    <h3>Completed Workouts</h3>
+    <div class="task-columns-window">
+      {% if completed_workouts %}
+        {% for w in completed_workouts %}
+          {% with workout=w %}
+            {% include "partials/workout_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No completed workouts today</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+function updateWorkoutForm() {
+  var type = document.getElementById('workout-type-select').value;
+  var homeFields = document.getElementById('home-workout-fields');
+  var durationFields = document.getElementById('duration-fields');
+  if (type === 'Home workout') {
+    homeFields.style.display = 'block';
+    durationFields.style.display = 'none';
+  } else {
+    homeFields.style.display = 'none';
+    durationFields.style.display = 'block';
+  }
+}
+
+function loadWorkoutChart(btn, range) {
+  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const chartUrl = '/analytics/workout-history?range=' + range;
+  document.getElementById('workout-chart').innerHTML =
+    '<img src="' + chartUrl + '" alt="Workout history" style="width:100%; border-radius:8px;">';
+  document.getElementById('workout-chart-thumbnail-img').src = chartUrl;
+}
+</script>

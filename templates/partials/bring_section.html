@@ -1,0 +1,108 @@
+{# Bring! shopping list section #}
+
+<div style="display: grid; grid-template-columns: 280px 1fr; gap: 24px; margin-top: 24px;">
+  <!-- Bring! controls -->
+  <div class="well">
+    <h3>Bring! Shopping List</h3>
+    <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+      <button class="btn" hx-post="/bring/refresh" hx-target="#bring-section" hx-swap="innerHTML">
+        &#x1F504; Refresh
+      </button>
+      <button class="btn" hx-post="/bring/push" hx-target="#bring-section" hx-swap="innerHTML">
+        &#x2B06;&#xFE0F; Push to Bring!
+      </button>
+    </div>
+
+    {% if bring_available_lists %}
+      <div class="form-group">
+        <label>Active List:</label>
+        <select onchange="changeBringList(this)">
+          {% for lst in bring_available_lists %}
+            <option value="{{ lst.uuid }}" data-name="{{ lst.name }}"
+                    {{ 'selected' if lst.uuid == bring_list_uuid else '' }}>
+              {{ lst.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    {% else %}
+      <p style="font-size:0.85em; opacity:0.7;">Refresh to load lists</p>
+    {% endif %}
+
+    <p style="font-size:0.85em; opacity:0.7;">{{ bring_status }}</p>
+
+    <hr style="border-color: var(--well-border);">
+
+    <form hx-post="/bring/add" hx-target="#bring-section" hx-swap="innerHTML">
+      <input type="text" name="item" placeholder="Add item to list..." autocomplete="off">
+      <button type="submit" class="btn" style="margin-top:8px;">Add Item</button>
+    </form>
+
+    {% if bring_list_name %}
+      <p style="margin-top:8px; font-size:0.85em;">List: {{ bring_list_name }}</p>
+    {% else %}
+      <p style="margin-top:8px; font-size:0.85em; opacity:0.7;">Click Refresh to sync</p>
+    {% endif %}
+  </div>
+
+  <!-- Bring! items -->
+  <div>
+    <h3>To Buy</h3>
+    <div class="task-columns-window">
+      {% if bring_items %}
+        {% for item in bring_items %}
+          <div class="bring-item{{ ' local' if item.get('local') else '' }}"
+               style="{{ 'border: 2px dashed #4CAF50;' if item.get('local') else '' }}">
+            <button class="task-toggle"
+                    hx-post="/bring/complete/{{ item.name }}"
+                    hx-target="#bring-section"
+                    hx-swap="innerHTML">&#11036;</button>
+            <span>{{ item.name }}</span>
+            {% if item.spec %}<span style="opacity:0.6; font-size:0.9em;">({{ item.spec }})</span>{% endif %}
+            {% if item.get('local') %}<span style="color:#4CAF50; font-size:0.8em;">NEW</span>{% endif %}
+            <button class="task-action delete"
+                    hx-post="/bring/remove/{{ item.name }}"
+                    hx-target="#bring-section"
+                    hx-swap="innerHTML"
+                    style="margin-left:auto;">&#10060;</button>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No items. Click Refresh to sync.</div>
+      {% endif %}
+    </div>
+
+    <h3>Recently Purchased</h3>
+    <div class="task-columns-window">
+      {% if bring_completed %}
+        {% for item in bring_completed %}
+          <div class="bring-item completed">
+            <span>&#9989;</span>
+            <span style="text-decoration: line-through; opacity: 0.7;">{{ item.name }}</span>
+            <button class="task-action delete"
+                    hx-post="/bring/remove/{{ item.name }}"
+                    hx-target="#bring-section"
+                    hx-swap="innerHTML"
+                    style="margin-left:auto;">&#10060;</button>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No recently purchased items.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+function changeBringList(select) {
+  var option = select.options[select.selectedIndex];
+  fetch('/bring/set-list', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'list_uuid=' + encodeURIComponent(option.value) + '&list_name=' + encodeURIComponent(option.getAttribute('data-name'))
+  }).then(function(r) { return r.text(); })
+    .then(function(html) {
+      document.getElementById('bring-section').innerHTML = html;
+    });
+}
+</script>

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="app-layout">
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar">
+    <!-- Dark mode toggle -->
+    <div class="dark-mode-toggle">
+      <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode(this)" checked>
+      <label for="dark-mode-toggle">Dark mode</label>
+    </div>
+
+    <!-- Task entry -->
+    <div class="well">
+      <h3>Add Task</h3>
+      <form hx-post="/tasks" hx-target="#task-sections" hx-swap="innerHTML">
+        <div class="form-group">
+          <input type="text" name="task" placeholder="Write a task" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label>Annotation:</label>
+          <div class="btn-group" id="annotation-btns">
+            <button type="button" class="btn active" onclick="selectAnnotation(this, 'Personal')">Personal</button>
+            <button type="button" class="btn" onclick="selectAnnotation(this, 'Official')">Official</button>
+            <button type="button" class="btn" onclick="selectAnnotation(this, 'Work')">Work</button>
+            <button type="button" class="btn" onclick="selectAnnotation(this, 'Misc')">Misc</button>
+          </div>
+          <input type="hidden" name="annotation" id="annotation-input" value="Personal">
+        </div>
+        <button type="submit" class="btn">Add Task</button>
+      </form>
+    </div>
+
+    <!-- Task Activity chart — expandable on hover -->
+    <div class="well chart-preview-container">
+      <h4 style="margin-bottom:8px;">Task Activity</h4>
+      <div class="chart-preview">
+        <div class="chart-thumbnail">
+          <img id="chart-thumbnail-img" src="/analytics/task-history?range=2weeks" alt="Task history" style="width:100%; border-radius:6px;">
+        </div>
+        <div class="chart-expanded">
+          <div class="chart-controls">
+            <h3>Task Activity</h3>
+            <div class="time-range-btns">
+              <button class="btn active" onclick="loadTaskChart(this, '2weeks')">2 weeks</button>
+              <button class="btn" onclick="loadTaskChart(this, '2months')">2 months</button>
+              <button class="btn" onclick="loadTaskChart(this, '6months')">6 months</button>
+            </div>
+            <div class="stats-row" hx-get="/tasks/stats" hx-trigger="load" hx-swap="innerHTML">
+            </div>
+          </div>
+          <div id="task-chart">
+            <img src="/analytics/task-history?range=2weeks" alt="Task history" style="width:100%; border-radius:8px;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN PANEL -->
+  <div class="main-panel" id="task-sections"
+       hx-get="/tasks/sections" hx-trigger="load" hx-swap="innerHTML">
+  </div>
+</div>
+
+<!-- Workout section -->
+<div id="workout-section" hx-get="/workouts/section" hx-trigger="load" hx-swap="innerHTML">
+</div>
+
+<!-- Bring! shopping list section -->
+<div id="bring-section" hx-get="/bring/section" hx-trigger="load" hx-swap="innerHTML">
+</div>
+
+<script>
+function selectAnnotation(btn, value) {
+  document.querySelectorAll('#annotation-btns .btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('annotation-input').value = value;
+}
+
+function loadTaskChart(btn, range) {
+  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const chartUrl = '/analytics/task-history?range=' + range;
+  document.getElementById('task-chart').innerHTML =
+    '<img src="' + chartUrl + '" alt="Task history" style="width:100%; border-radius:8px;">';
+  document.getElementById('chart-thumbnail-img').src = chartUrl;
+}
+
+// Refresh the chart thumbnail after completing/adding tasks so it stays current
+document.addEventListener('htmx:afterSwap', function(evt) {
+  if (evt.detail.target && evt.detail.target.id === 'task-sections') {
+    var thumb = document.getElementById('chart-thumbnail-img');
+    if (thumb) {
+      var base = thumb.src.split('?')[0];
+      thumb.src = base + '?t=' + Date.now();
+    }
+  }
+});
+</script>
+{% endblock %}

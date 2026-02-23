@@ -1,0 +1,37 @@
+{# Single task card with subtasks #}
+
+<div class="task-card-wrapper" data-id="{{ task.id }}" data-annotation="{{ task.annotation }}">
+  <div class="task-card-row">
+    {% if show_drag %}
+      <span class="drag-handle">☰</span>
+    {% endif %}
+    <span class="task-title {{ 'done' if task.done else '' }}">{{ task.task }}</span>
+    {% if task.subtask_count is defined and task.subtask_count > 0 %}
+      <span class="subtask-count">({{ task.subtask_count }})</span>
+    {% endif %}
+  </div>
+
+  <div class="task-card-actions">
+    <button class="task-toggle"
+            hx-post="/tasks/{{ task.id }}/toggle"
+            hx-target="#task-sections"
+            hx-swap="innerHTML">{% if task.done %}☑{% else %}☐{% endif %}</button>
+
+    <button class="expand-toggle"
+            hx-get="/tasks/{{ task.id }}/subtasks?expanded={{ 'false' if task.expanded else 'true' }}"
+            hx-target="#task-sections"
+            hx-swap="innerHTML">{% if task.expanded %}▼{% else %}▶{% endif %}</button>
+
+    <button class="task-action delete"
+            hx-delete="/tasks/{{ task.id }}"
+            hx-target="#task-sections"
+            hx-swap="innerHTML"
+            hx-confirm="Delete this task?">✕</button>
+  </div>
+
+  <div id="subtask-panel-{{ task.id }}">
+    {% if task.expanded and task.subtasks is defined %}
+      {% include "partials/subtask_panel.html" %}
+    {% endif %}
+  </div>
+</div>

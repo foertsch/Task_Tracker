@@ -1,0 +1,23 @@
+{# Undone tasks grouped by annotation, with drag-and-drop #}
+
+{% if undone_tasks %}
+  <div class="annotation-columns">
+    {% for ann in annotation_order %}
+      {% set ann_tasks = undone_tasks|selectattr("annotation", "eq", ann)|list %}
+      {% if ann_tasks %}
+        <div class="annotation-column">
+          <div class="annotation-title">{{ ann }}</div>
+          <div class="sortable-list" data-annotation="{{ ann }}">
+            {% for t in ann_tasks %}
+              {% with task=t, show_drag=True %}
+                {% include "partials/task_card.html" %}
+              {% endwith %}
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">No undone tasks — well done!</div>
+{% endif %}

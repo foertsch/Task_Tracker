@@ -143,6 +143,20 @@ async def get_lists(config: dict) -> dict:
             ]
         }
 
+def set_list(list_uuid: str, list_name: str) -> dict:
+    """Set the active list in config."""
+    config = load_config()
+    if not config:
+        return {"error": "Config not found", "type": "not_configured"}
+
+    config["default_list"] = {"uuid": list_uuid, "name": list_name}
+
+    with open(CONFIG_FILE, "w") as f:
+        json.dump(config, f, indent=2)
+    os.chmod(CONFIG_FILE, 0o600)
+
+    return {"success": True, "list_uuid": list_uuid, "list_name": list_name}
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps({"error": "No action specified", "usage": "bring_sync.py <pull|push|complete|remove|lists> [items_file]"}))
@@ -193,6 +207,12 @@ def main():
 
         elif action == "lists":
             result = asyncio.run(get_lists(config))
+
+        elif action == "set_list":
+            if len(sys.argv) < 4:
+                print(json.dumps({"error": "Usage: set_list <uuid> <name>"}))
+                sys.exit(1)
+            result = set_list(sys.argv[2], sys.argv[3])
 
         else:
             result = {"error": f"Unknown action: {action}"}

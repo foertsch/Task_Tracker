@@ -1,1 +1,28 @@
-scripts/logs/.DS_Store
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Logs and data backups
+scripts/logs_backup_*/
+scripts/logs/
+
+# Bring! temp files
+scripts/bring_push_temp.txt
+scripts/bring_complete_temp.txt
+scripts/bring_remove_temp.txt
+
+# R artifacts (legacy)
+scripts/.Rapp.history
+
+# IDE
+.vscode/
+.idea/

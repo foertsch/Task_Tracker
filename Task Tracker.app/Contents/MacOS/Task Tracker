@@ -1,5 +1,5 @@
 #!/bin/bash
-# Task Tracker Launcher
+# Task Tracker Launcher (Flask + HTMX version)
 # Auto-detects its location - works from any directory
 
 LOGS_DIR="$HOME/.tasktracker_logs"
@@ -16,7 +16,6 @@ echo "========================================" > "$LOG_FILE"
 echo "Task Tracker Launcher - $(date)" >> "$LOG_FILE"
 echo "========================================" >> "$LOG_FILE"
 
-# Also create a symlink to latest log for easy access
 ln -sf "$LOG_FILE" "$LOGS_DIR/latest.log"
 
 log() {
@@ -24,38 +23,34 @@ log() {
 }
 
 log "Starting launcher..."
-log "Log file: $LOG_FILE"
 
 # Find the app bundle location (this script is inside .app/Contents/MacOS/)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
-log "Launcher script dir: $SCRIPT_DIR"
 log "App bundle dir: $APP_DIR"
-log "Current user: $(whoami)"
-log "Current shell: $SHELL"
 
-# Find Rscript dynamically
-find_rscript() {
+# Find python3 dynamically
+find_python() {
     for path in \
-        "/usr/local/bin/Rscript" \
-        "/opt/homebrew/bin/Rscript" \
-        "/usr/bin/Rscript"
+        "/usr/local/bin/python3" \
+        "/opt/homebrew/bin/python3" \
+        "/usr/bin/python3"
     do
         if [[ -x "$path" ]]; then
             echo "$path"
             return 0
         fi
     done
-    which Rscript 2>/dev/null
+    which python3 2>/dev/null
 }
 
-RSCRIPT=$(find_rscript)
-log "Rscript location: ${RSCRIPT:-NOT FOUND}"
+PYTHON=$(find_python)
+log "Python location: ${PYTHON:-NOT FOUND}"
 
-if [[ -z "$RSCRIPT" ]]; then
-    log "ERROR: Rscript not found!"
-    osascript -e "display notification \"Please install R first\" with title \"Task Tracker Error\" subtitle \"Rscript not found\""
+if [[ -z "$PYTHON" ]]; then
+    log "ERROR: Python 3 not found!"
+    osascript -e "display notification \"Please install Python 3 first\" with title \"Task Tracker Error\" subtitle \"python3 not found\""
     exit 1
 fi
 
@@ -69,75 +64,41 @@ fi
 log "App not running, will start it"
 
 # Kill any stale process on the port
-log "Killing any stale processes on port $PORT..."
 lsof -ti:$PORT 2>/dev/null | xargs kill -9 2>/dev/null
 rm -f "$PID_FILE"
 
 # Determine working directory
-log "Checking for saved config at $CONFIG_FILE..."
 saved_dir=""
 if [[ -f "$CONFIG_FILE" ]]; then
     saved_dir="$(cat "$CONFIG_FILE")"
-    log "Found saved dir: $saved_dir"
     if [[ ! -d "$saved_dir" ]]; then
-        log "Saved dir does not exist, clearing"
         saved_dir=""
     fi
 fi
 
 if [[ -z "$saved_dir" ]]; then
     saved_dir="$APP_DIR"
-    log "Using app dir as working dir: $saved_dir"
     echo "$saved_dir" > "$CONFIG_FILE"
 fi
 
-# Find the app script
-log "Looking for R script..."
-app_script="$saved_dir/scripts/2_12_25_base_functionality.R"
+log "Working directory: $saved_dir"
 
-log "Checking: $app_script"
-log "  File exists (-e): $(test -e "$app_script" && echo YES || echo NO)"
-log "  Is file (-f): $(test -f "$app_script" && echo YES || echo NO)"
-log "  Is readable (-r): $(test -r "$app_script" && echo YES || echo NO)"
-log "  ls -la output:"
-ls -la "$app_script" >> "$LOG_FILE" 2>&1
+# Find app.py
+app_script="$saved_dir/app.py"
+log "Looking for: $app_script"
 
-if [[ ! -e "$app_script" ]]; then
-    # Try alternate location
-    app_script="$saved_dir/2_12_25_base_functionality.R"
-    log "Trying alternate: $app_script"
-fi
-
-if [[ ! -e "$app_script" ]]; then
-    log "ERROR: R script not found"
-    osascript -e "display notification \"R script not found\" with title \"Task Tracker Error\""
+if [[ ! -f "$app_script" ]]; then
+    log "ERROR: app.py not found"
+    osascript -e "display notification \"app.py not found\" with title \"Task Tracker Error\""
     exit 1
 fi
 
-# Check logs directory
-logs_dir="$saved_dir/scripts/logs"
-log "Checking logs directory: $logs_dir"
-if [[ -L "$logs_dir" ]]; then
-    log "  Logs is a symlink pointing to: $(readlink "$logs_dir")"
-    log "  Symlink target accessible: $(test -d "$logs_dir" && echo YES || echo NO)"
-elif [[ -d "$logs_dir" ]]; then
-    log "  Logs is a regular directory"
-else
-    log "  WARNING: Logs directory does not exist"
-fi
+# Start the Flask app via Terminal
+log "Starting Flask app via Terminal..."
 
-# Start the Shiny app using Terminal (which has proper permissions)
-log "Starting Shiny app via Terminal..."
-log "This approach uses Terminal which has file access permissions"
-
-# Create the R command
-R_CMD="setwd('$saved_dir'); shiny::runApp('$app_script', port = $PORT, host = '127.0.0.1', launch.browser = FALSE)"
-log "R command: $R_CMD"
-
-# Use osascript to run via Terminal but keep window hidden
 osascript >> "$LOG_FILE" 2>&1 <<EOF
 tell application "Terminal"
-    set newTab to do script "cd '$saved_dir' && '$RSCRIPT' --vanilla -e \"$R_CMD\" >> '$LOG_FILE' 2>&1; exit"
+    set newTab to do script "cd '$saved_dir' && '$PYTHON' app.py >> '$LOG_FILE' 2>&1; exit"
     set visible of front window to false
 end tell
 EOF
@@ -150,14 +111,12 @@ for i in {1..60}; do
     if curl -s --connect-timeout 1 "http://127.0.0.1:$PORT" >/dev/null 2>&1; then
         log "App is responding! Opening browser..."
         open "http://127.0.0.1:$PORT"
-        log "Browser opened. Startup complete."
+        log "Startup complete."
         exit 0
     fi
     sleep 0.5
 done
 
-# Failed to start
 log "ERROR: App failed to start within 30 seconds"
-log "Check the log for R errors: $LOG_FILE"
 osascript -e "display notification \"Check ~/.tasktracker_logs/latest.log\" with title \"Task Tracker Error\""
 exit 1

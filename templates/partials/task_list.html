@@ -1,0 +1,21 @@
+{# Simple task list (for created-today section, no drag handles) #}
+
+{% if tasks %}
+  <div class="annotation-columns">
+    {% for ann in annotation_order %}
+      {% set ann_tasks = tasks|selectattr("annotation", "eq", ann)|list %}
+      {% if ann_tasks %}
+        <div class="annotation-column">
+          <div class="annotation-title">{{ ann }}</div>
+          {% for t in ann_tasks %}
+            {% with task=t, show_drag=False %}
+              {% include "partials/task_card.html" %}
+            {% endwith %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">No tasks created today yet</div>
+{% endif %}

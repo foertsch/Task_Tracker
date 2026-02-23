@@ -266,7 +266,6 @@ ui <- fluidPage(
         actionButton("ann_personal", "Personal"),
         actionButton("ann_official", "Official"),
         actionButton("ann_work", "Work"),
-        actionButton("ann_shopping", "Shopping list"),
         actionButton("ann_misc", "Misc"),
 
         div(style = "display:none;", textInput("annotation", NULL)),
@@ -302,8 +301,13 @@ ui <- fluidPage(
       h3("Current Undone Tasks"),
       div(class = "task-columns-window", uiOutput("undone_tasks")),
 
-      h3("Tasks Created Today"),
-      div(class = "task-columns-window", uiOutput("today_tasks")),
+      div(
+        style = "display:flex; align-items:center; cursor:pointer;",
+        onclick = "Shiny.setInputValue('toggle_created_today', Math.random(), {priority:'event'});",
+        h3("Tasks Created Today", style = "margin-right:10px;"),
+        uiOutput("created_today_toggle")
+      ),
+      uiOutput("today_tasks_container"),
 
       h3("Tasks Completed Today"),
       div(class = "task-columns-window", uiOutput("completed_today_tasks"))
@@ -312,7 +316,7 @@ ui <- fluidPage(
 
   fluidRow(
     column(
-      width = 3,
+      width = 2,
       wellPanel(
         h3("Workout Tracker"),
         selectInput(
@@ -361,10 +365,11 @@ ui <- fluidPage(
           height = "80px"
         ),
         actionButton("add_workout", "Add Workout")
-      ),
+      )
+    ),
 
-      br(),
-
+    column(
+      width = 5,
       wellPanel(
         h3("Workout History"),
         radioButtons(
@@ -374,12 +379,12 @@ ui <- fluidPage(
           selected = "2weeks",
           inline = TRUE
         ),
-        plotOutput("workout_history_plot", height = "250px")
+        plotOutput("workout_history_plot", height = "320px")
       )
     ),
 
     column(
-      width = 9,
+      width = 5,
       h3("Today's Workouts"),
       div(class = "task-columns-window", uiOutput("today_workouts")),
 
@@ -399,6 +404,7 @@ ui <- fluidPage(
           actionButton("bring_refresh", "Refresh", icon = icon("sync")),
           actionButton("bring_push", "Push to Bring!", icon = icon("upload"))
         ),
+        uiOutput("bring_list_selector"),
         textOutput("bring_status"),
         hr(),
         textInput("bring_new_item", NULL, placeholder = "Add item to list..."),
@@ -452,7 +458,7 @@ server <- function(input, output, session) {
       )
       return(round(reps * sets * calories_per_rep, 1))
     } else if (identical(workout_type, "Basketball") && !is.null(duration) && !is.na(duration)) {
-      return(round(duration * 11.4, 1))
+      return(round(duration * 10.0, 1))
     } else if (identical(workout_type, "Gym workout") && !is.null(duration) && !is.na(duration)) {
       # Using similar rate as basketball for now
       return(round(duration * 10.0, 1))
@@ -469,7 +475,6 @@ server <- function(input, output, session) {
         Personal = "#1f3d5a",
         Official = "#5a3b1e",
         Work     = "#1f5a3d",
-        `Shopping list` = "#5a1f4d",
         Misc     = "#2f2f2f"
       )
     } else {
@@ -477,7 +482,6 @@ server <- function(input, output, session) {
         Personal = "#d9e4f5",
         Official = "#f6e3cf",
         Work     = "#d8f1e4",
-        `Shopping list` = "#f1d8ee",
         Misc     = "#f0f0f0"
       )
     }
@@ -486,7 +490,7 @@ server <- function(input, output, session) {
     ifelse(is.na(col), fallback, col)
   }
 
-  annotation_order <- c("Personal", "Work", "Official", "Shopping list", "Misc")
+  annotation_order <- c("Personal", "Work", "Official", "Misc")
 
   build_annotation_columns <- function(df, card_builder, empty_message, sortable = FALSE) {
     if (nrow(df) == 0) return(empty_message)
@@ -565,8 +569,13 @@ server <- function(input, output, session) {
       "  vertical-align: top;",
       "}",
       ".task-card-wrapper.workout-card {",
-      "  min-width: 200px;",
-      "  max-width: 350px;",
+      "  min-width: 180px;",
+      "  max-width: 300px;",
+      "  padding: 6px 10px;",
+      "  font-size: 0.9em;",
+      "}",
+      ".task-card-wrapper.workout-card .task-toggle {",
+      "  font-size: 14px;",
       "}",
       ".drag-handle {",
       "  cursor: grab;",
@@ -710,9 +719,6 @@ server <- function(input, output, session) {
   observeEvent(input$ann_work, {
     updateTextInput(session, "annotation", value = "Work")
   })
-  observeEvent(input$ann_shopping, {
-    updateTextInput(session, "annotation", value = "Shopping list")
-  })
   observeEvent(input$ann_misc, {
     updateTextInput(session, "annotation", value = "Misc")
   })
@@ -802,6 +808,8 @@ server <- function(input, output, session) {
   
   expanded <- reactiveVal(integer())
   expanded_workouts <- reactiveVal(integer())
+  created_today_collapsed <- reactiveVal(TRUE)  # Collapsed by default
+  expanded_subtasks_full <- reactiveVal(integer())  # Tasks showing all subtasks (not limited to 5)
 
 
   #──────────────────────────────────────────
@@ -871,11 +879,27 @@ server <- function(input, output, session) {
   })
   
   
+  # Toggle "Created Today" section collapse
+  observeEvent(input$toggle_created_today, {
+    created_today_collapsed(!created_today_collapsed())
+  }, ignoreInit = TRUE, ignoreNULL = TRUE)
+
+  # Toggle showing all subtasks for a specific task (vs limited to 5)
+  observeEvent(input$toggle_subtasks_full, {
+    id <- as.integer(input$toggle_subtasks_full)
+    current <- expanded_subtasks_full()
+    if (id %in% current) {
+      expanded_subtasks_full(setdiff(current, id))
+    } else {
+      expanded_subtasks_full(c(current, id))
+    }
+  }, ignoreInit = TRUE, ignoreNULL = TRUE)
+
   #observe subtask expansion
   observeEvent(input$toggle_expand, {
     id <- as.integer(input$toggle_expand)
     expanded_ids <- expanded()
-    
+
     if (id %in% expanded_ids) {
       expanded(setdiff(expanded_ids, id))
     } else {
@@ -1123,63 +1147,6 @@ server <- function(input, output, session) {
   }, ignoreInit = TRUE)
   
   
-  #──────────────────────────────────────────
-  # Export shopping list items to Notes
-  #──────────────────────────────────────────
-  observeEvent(input$export_shopping, {
-    payload <- input$export_shopping
-    if (is.null(payload$parent)) return()
-    
-    target_id <- as.integer(payload$parent)
-    df <- normalize_tasks(tasks())
-    st <- normalize_subtasks(subtasks())
-    
-    shopping_task <- df %>% filter(id == target_id, annotation == "Shopping list")
-    if (nrow(shopping_task) == 0) {
-      showNotification("Shopping list not found.", type = "error")
-      return()
-    }
-    
-    shopping_items <- st %>%
-      filter(parent_id == target_id) %>%
-      mutate(title = trimws(title)) %>%
-      filter(title != "") %>%
-      arrange(created_at, sub_id)
-    
-    if (nrow(shopping_items) == 0) {
-      showNotification("No shopping list items to export.", type = "message")
-      return()
-    }
-    
-    list_name    <- shopping_task$task[1]
-    export_lines <- c(list_name, shopping_items$title)
-    export_path  <- file.path(script_dir, "shopping.txt")
-    export_py    <- file.path(script_dir, "export_to_notes.py")
-    
-    tryCatch(
-      writeLines(export_lines, export_path),
-      error = function(e) {
-        showNotification("Failed to write shopping list file.", type = "error")
-        stop(e)
-      }
-    )
-    
-    cmd <- sprintf("python3 %s %s", shQuote(export_py), shQuote(export_path))
-    status <- tryCatch(
-      system(cmd),
-      warning = function(w) w,
-      error   = function(e) e
-    )
-    
-    if (is.numeric(status) && status == 0) {
-      showNotification(sprintf("Shopping list '%s' exported to Notes.", list_name), type = "message")
-    } else {
-      showNotification("Export command failed; see R console for details.", type = "error")
-      message("Export command output: ", status)
-    }
-  })
-  
-  
   
   #──────────────────────────────────────────
   # Reactives: today / undone / today done
@@ -1234,18 +1201,28 @@ server <- function(input, output, session) {
     st <- subtasks()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
+    show_all_subtasks_ids <- expanded_subtasks_full()
     build_annotation_columns(df, function(df_subset, i) {
       id <- df_subset$id[i]
-      st_for_task <- st %>% filter(parent_id == id)
+      # Filter subtasks: only show those from the last 7 days
+      st_for_task_all <- st %>% filter(parent_id == id, !done | as.Date(created_at) >= Sys.Date() - 7) %>% arrange(desc(done))
       is_shopping <- identical(df_subset$annotation[i], "Shopping list")
       item_label <- if (is_shopping) "item" else "subtask"
+      total_subtask_count <- nrow(st_for_task_all)
+      show_all <- id %in% show_all_subtasks_ids
+      # Limit to 5 unless showing all
+      st_for_task <- if (!show_all && total_subtask_count > 5) {
+        st_for_task_all %>% slice(1:5)
+      } else {
+        st_for_task_all
+      }
       subtask_count <- nrow(st_for_task)
-      subtask_badge <- if (subtask_count > 0) {
+      subtask_badge <- if (total_subtask_count > 0) {
         tags$span(
           style = "font-size:0.9em; opacity:0.75;",
           paste0(
             "(",
-            subtask_count,
+            total_subtask_count,
             ")"
           )
         )
@@ -1273,6 +1250,15 @@ server <- function(input, output, session) {
               tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
+          # Show toggle button if more than 5 subtasks
+          if (total_subtask_count > 5) {
+            actionButton(
+              paste0("toggle_subtasks_", id),
+              if (show_all) paste0("Show Last 5 of ", total_subtask_count) else paste0("Show All ", total_subtask_count),
+              style = "padding:3px 8px; font-size:0.85em; margin-top:5px;",
+              onclick = sprintf("Shiny.setInputValue('toggle_subtasks_full', %d, {priority:'event'});", id)
+            )
+          },
           textInput(
             paste0("new_sub_", id),
             NULL,
@@ -1344,24 +1330,64 @@ server <- function(input, output, session) {
   #──────────────────────────────────────────
   # Render: TODAY CREATED
   #──────────────────────────────────────────
+  output$created_today_toggle <- renderUI({
+    collapsed <- created_today_collapsed()
+    task_count <- nrow(tasks_created_today())
+    tags$span(
+      style = "font-size:1.2em;",
+      if (collapsed) paste0("▶ (", task_count, ")") else "▼"
+    )
+  })
+
+  output$today_tasks_container <- renderUI({
+    collapsed <- created_today_collapsed()
+    if (collapsed) {
+      NULL
+    } else {
+      total_count <- nrow(tasks_created_today())
+      tagList(
+        div(class = "task-columns-window", uiOutput("today_tasks")),
+        if (total_count > 3) {
+          tags$p(
+            style = "text-align:center; opacity:0.7; font-style:italic; margin-top:5px;",
+            sprintf("Showing 3 of %d tasks", total_count)
+          )
+        }
+      )
+    }
+  })
+
   output$today_tasks <- renderUI({
     df <- tasks_created_today()
+    # Limit to 3 tasks max
+    if (nrow(df) > 3) {
+      df <- df %>% slice(1:3)
+    }
     st <- subtasks()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
+    show_all_subtasks_ids <- expanded_subtasks_full()
     build_annotation_columns(df, function(df_subset, i) {
       id <- df_subset$id[i]
-      st_for_task <- st %>% filter(parent_id == id)
+      # Filter subtasks: only show those from the last 7 days
+      st_for_task_all <- st %>% filter(parent_id == id, !done | as.Date(created_at) >= Sys.Date() - 7) %>% arrange(desc(done))
       is_shopping <- identical(df_subset$annotation[i], "Shopping list")
-      subtask_count <- nrow(st_for_task)
-      subtask_badge <- if (subtask_count > 0) {
+      total_subtask_count <- nrow(st_for_task_all)
+      show_all <- id %in% show_all_subtasks_ids
+      # Limit to 5 unless showing all
+      st_for_task <- if (!show_all && total_subtask_count > 5) {
+        st_for_task_all %>% slice(1:5)
+      } else {
+        st_for_task_all
+      }
+      subtask_badge <- if (total_subtask_count > 0) {
         tags$span(
           style = "font-size:0.9em; opacity:0.75;",
           paste0(
             "(",
-            subtask_count,
+            total_subtask_count,
             if (is_shopping) "item" else "",
-            if (is_shopping) ifelse(subtask_count > 1, "s", ""),
+            if (is_shopping) ifelse(total_subtask_count > 1, "s", ""),
             ")"
           )
         )
@@ -1388,6 +1414,15 @@ server <- function(input, output, session) {
               tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
+          # Show toggle button if more than 5 subtasks
+          if (total_subtask_count > 5) {
+            actionButton(
+              paste0("toggle_subtasks_", id),
+              if (show_all) paste0("Show Last 5 of ", total_subtask_count) else paste0("Show All ", total_subtask_count),
+              style = "padding:3px 8px; font-size:0.85em; margin-top:5px;",
+              onclick = sprintf("Shiny.setInputValue('toggle_subtasks_full', %d, {priority:'event'});", id)
+            )
+          },
           textInput(
             paste0("new_sub_", id),
             NULL,
@@ -1449,22 +1484,30 @@ server <- function(input, output, session) {
   output$completed_today_tasks <- renderUI({
     df <- tasks_completed_today()
     st <- subtasks()
-    completed_subs <- subtasks_completed_today()
     dark_mode <- isTRUE(input$dark_mode)
     expanded_ids <- expanded()
+    show_all_subtasks_ids <- expanded_subtasks_full()
     build_annotation_columns(df, function(df_subset, i) {
       id <- df_subset$id[i]
-      st_for_task <- st %>% filter(parent_id == id)
+      # Filter subtasks: only show those from the last 7 days
+      st_for_task_all <- st %>% filter(parent_id == id, !done | as.Date(created_at) >= Sys.Date() - 7) %>% arrange(desc(done))
       is_shopping <- identical(df_subset$annotation[i], "Shopping list")
-      subtask_count <- nrow(st_for_task)
-      subtask_badge <- if (subtask_count > 0) {
+      total_subtask_count <- nrow(st_for_task_all)
+      show_all <- id %in% show_all_subtasks_ids
+      # Limit to 5 unless showing all
+      st_for_task <- if (!show_all && total_subtask_count > 5) {
+        st_for_task_all %>% slice(1:5)
+      } else {
+        st_for_task_all
+      }
+      subtask_badge <- if (total_subtask_count > 0) {
         tags$span(
           style = "font-size:0.9em; opacity:0.75;",
           paste0(
             "(",
-            subtask_count,
+            total_subtask_count,
             if (is_shopping) "item" else "",
-            if (is_shopping) ifelse(subtask_count > 1, "s", ""),
+            if (is_shopping) ifelse(total_subtask_count > 1, "s", ""),
             ")"
           )
         )
@@ -1491,6 +1534,15 @@ server <- function(input, output, session) {
               tags$span(class = "subtask-title", st_for_task$title[j])
             )
           }),
+          # Show toggle button if more than 5 subtasks
+          if (total_subtask_count > 5) {
+            actionButton(
+              paste0("toggle_subtasks_", id),
+              if (show_all) paste0("Show Last 5 of ", total_subtask_count) else paste0("Show All ", total_subtask_count),
+              style = "padding:3px 8px; font-size:0.85em; margin-top:5px;",
+              onclick = sprintf("Shiny.setInputValue('toggle_subtasks_full', %d, {priority:'event'});", id)
+            )
+          },
           textInput(
             paste0("new_sub_", id),
             NULL,
@@ -1547,8 +1599,9 @@ server <- function(input, output, session) {
         },
         sub_panel
       )
-    }, "No parent tasks completed today yet (completed subtasks are counted in stats and will appear under their parent when it is finished).")
+    }, "No tasks completed today yet.")
   })
+
   output$today_workouts <- renderUI({
     df <- workouts_today() %>% filter(!done)
     ws <- workout_sets()
@@ -1572,9 +1625,9 @@ server <- function(input, output, session) {
         class = "task-card-wrapper workout-card",
         style = "background-color:#2d5aa8; color:#ffffff;",
         tags$div(
-          style = "display:flex; flex-direction:column; gap:6px;",
+          style = "display:flex; flex-direction:column; gap:3px;",
           div(
-            style = "display:flex; align-items:center; gap:8px;",
+            style = "display:flex; align-items:center; gap:5px;",
             tags$span(
               style = "cursor:pointer; color:#ff4444; font-size:16px;",
               onclick = sprintf("Shiny.setInputValue('delete_workout', %d, {priority:'event'});", wid),
@@ -1671,9 +1724,9 @@ server <- function(input, output, session) {
         class = "task-card-wrapper workout-card",
         style = "background-color:#5a8fcc; color:#ffffff; opacity:0.85;",
         tags$div(
-          style = "display:flex; flex-direction:column; gap:6px;",
+          style = "display:flex; flex-direction:column; gap:3px;",
           div(
-            style = "display:flex; align-items:center; gap:8px;",
+            style = "display:flex; align-items:center; gap:5px;",
             tags$span("☑️"),
             tags$span(
               style = "font-weight:bold; text-decoration:line-through;",
@@ -2125,12 +2178,22 @@ server <- function(input, output, session) {
       arrange(date) %>%
       mutate(cumulative_kcal = cumsum(daily_kcal))
 
-    # Get individual workout events
-    workout_events <- df %>%
+    # Get unique workout types per date for stacked bars (one bar per date, split by type)
+    workout_bars <- df %>%
       filter(!is.na(calories)) %>%
-      mutate(date = as.Date(created_at),
-             time = as.POSIXct(created_at)) %>%
-      filter(date %in% date_range)
+      mutate(date = as.Date(created_at)) %>%
+      filter(date %in% date_range) %>%
+      distinct(date, workout_type) %>%
+      left_join(daily_calories %>% select(date, cumulative_kcal), by = "date") %>%
+      group_by(date) %>%
+      mutate(
+        n_types = n(),
+        type_idx = row_number(),
+        # Split bar evenly between workout types
+        y_start = cumulative_kcal * (type_idx - 1) / n_types,
+        y_end = cumulative_kcal * type_idx / n_types
+      ) %>%
+      ungroup()
 
     # Colors
     plot_bg     <- if (dark_mode) "#121212" else "#ffffff"
@@ -2201,14 +2264,11 @@ server <- function(input, output, session) {
       )
     }
 
-    # Add vertical bars for workout events
-    if (nrow(workout_events) > 0) {
-      max_height <- max(daily_calories$cumulative_kcal, na.rm = TRUE)
-      if (is.na(max_height) || max_height == 0) max_height <- 100
-
+    # Add vertical bars for workout events (stacked by workout type)
+    if (nrow(workout_bars) > 0) {
       p <- p + geom_segment(
-        data = workout_events,
-        aes(x = date, xend = date, y = 0, yend = max_height * 0.95,
+        data = workout_bars,
+        aes(x = date, xend = date, y = y_start, yend = y_end,
             color = workout_type),
         size = 2,
         alpha = 0.7
@@ -2266,6 +2326,7 @@ server <- function(input, output, session) {
         axis.text = element_text(color = text_color),
         axis.title = element_text(color = text_color),
         legend.text = element_text(color = text_color),
+        legend.title = element_text(color = text_color),
         legend.background = element_rect(fill = panel_bg, color = NA)
       )
 
@@ -2354,15 +2415,19 @@ server <- function(input, output, session) {
     items = list(),           # Items to buy
     completed = list(),       # Recently purchased
     list_name = "",
+    list_uuid = "",
+    available_lists = list(), # All available lists from Bring!
     last_sync = NULL,
     local_additions = list(), # Items added locally, not yet pushed
     status = "Not synced"
   )
 
   # Helper to run bring_sync.py
-  run_bring_sync <- function(action, items_file = NULL) {
+  run_bring_sync <- function(action, items_file = NULL, extra_args = NULL) {
     bring_script <- file.path(script_dir, "bring_sync.py")
-    if (is.null(items_file)) {
+    if (!is.null(extra_args)) {
+      cmd <- sprintf("python3 %s %s %s", shQuote(bring_script), action, extra_args)
+    } else if (is.null(items_file)) {
       cmd <- sprintf("python3 %s %s", shQuote(bring_script), action)
     } else {
       cmd <- sprintf("python3 %s %s %s", shQuote(bring_script), action, shQuote(items_file))
@@ -2393,9 +2458,16 @@ server <- function(input, output, session) {
     bring_state$items <- result$items
     bring_state$completed <- result$completed
     bring_state$list_name <- result$list_name
+    bring_state$list_uuid <- result$list_uuid
     bring_state$last_sync <- Sys.time()
     bring_state$local_additions <- list()
     bring_state$status <- paste("Synced at", format(Sys.time(), "%H:%M"))
+
+    # Also fetch available lists
+    lists_result <- run_bring_sync("lists")
+    if (!is.null(lists_result$lists)) {
+      bring_state$available_lists <- lists_result$lists
+    }
 
     showNotification(
       paste("Loaded", length(result$items), "items from Bring!"),
@@ -2478,6 +2550,54 @@ server <- function(input, output, session) {
       bring_state$completed <- Filter(function(x) x$name != item_name, bring_state$completed)
     }
   })
+
+  # Render Bring! list selector
+  output$bring_list_selector <- renderUI({
+    lists <- bring_state$available_lists
+    current_uuid <- bring_state$list_uuid
+    if (length(lists) == 0) {
+      tags$p(style = "font-size:0.85em; opacity:0.7;", "Refresh to load lists")
+    } else {
+      choices <- setNames(
+        sapply(lists, function(l) l$uuid),
+        sapply(lists, function(l) l$name)
+      )
+      selectInput(
+        "bring_list_select",
+        "Active List:",
+        choices = choices,
+        selected = current_uuid
+      )
+    }
+  })
+
+  # Handle list selection change
+  observeEvent(input$bring_list_select, {
+    new_uuid <- input$bring_list_select
+    lists <- bring_state$available_lists
+    selected_list <- lists[sapply(lists, function(l) l$uuid == new_uuid)]
+
+    if (length(selected_list) > 0) {
+      list_name <- selected_list[[1]]$name
+      # Update config via Python script
+      result <- run_bring_sync("set_list", extra_args = sprintf("%s %s", shQuote(new_uuid), shQuote(list_name)))
+
+      if (!is.null(result$success) && result$success) {
+        bring_state$list_name <- list_name
+        bring_state$list_uuid <- new_uuid
+        showNotification(paste("Switched to list:", list_name), type = "message")
+        # Auto-refresh to load items from new list
+        bring_state$status <- "Switching list..."
+        pull_result <- run_bring_sync("pull")
+        if (!is.null(pull_result$items)) {
+          bring_state$items <- pull_result$items
+          bring_state$completed <- pull_result$completed
+          bring_state$local_additions <- list()
+          bring_state$status <- paste("Synced at", format(Sys.time(), "%H:%M"))
+        }
+      }
+    }
+  }, ignoreInit = TRUE)
 
   # Render Bring! status
   output$bring_status <- renderText({

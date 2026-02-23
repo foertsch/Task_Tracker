@@ -1,0 +1,21 @@
+{# Workout sets panel #}
+
+<div class="subtask-panel">
+  {% set sets_list = workout.sets if workout is defined and workout.sets is defined else sets %}
+  {% set wid = workout.workout_id if workout is defined else workout_id %}
+  {% for s in sets_list %}
+    <div class="subtask-row">
+      <button class="task-action delete"
+              hx-delete="/workout-sets/{{ s.set_id }}"
+              hx-target="#workout-section"
+              hx-swap="innerHTML">✕</button>
+
+      <button class="task-toggle"
+              hx-post="/workout-sets/{{ s.set_id }}/toggle"
+              hx-target="#workout-section"
+              hx-swap="innerHTML">{% if s.done %}☑{% else %}☐{% endif %}</button>
+
+      <span class="subtask-title {{ 'done' if s.done else '' }}">{{ s.label }}</span>
+    </div>
+  {% endfor %}
+</div>

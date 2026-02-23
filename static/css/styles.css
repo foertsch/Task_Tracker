@@ -1,0 +1,529 @@
+/* ── Theme variables ─────────────────────────── */
+
+:root {
+  --bg: #f4f4f4;
+  --text-color: #1f1f1f;
+  --heading-color: #1a1a1a;
+  --well-bg: #ffffff;
+  --well-border: #dcdcdc;
+  --window-bg: #ffffff;
+  --window-border: #c8c8c8;
+  --card-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  --card-text: #1a1a1a;
+  --form-bg: #ffffff;
+  --form-border: #cccccc;
+  --btn-bg: #f0f0f0;
+  --btn-border: #d0d0d0;
+  --btn-hover: #e0e0e0;
+  --hover-text: #000000;
+  --scrollbar-track: #f0f0f0;
+  --scrollbar-thumb: #c0c0c0;
+  --scrollbar-thumb-hover: #a0a0a0;
+
+  /* Annotation colors */
+  --ann-personal: #d9e4f5;
+  --ann-official: #f6e3cf;
+  --ann-work: #d8f1e4;
+  --ann-misc: #f0f0f0;
+  --ann-shopping: #f5f5f5;
+}
+
+[data-theme="dark"] {
+  --bg: #121212;
+  --text-color: #e4e4e4;
+  --heading-color: #f0f0f0;
+  --well-bg: #1c1c1c;
+  --well-border: #2b2b2b;
+  --window-bg: #161616;
+  --window-border: #3a3a3a;
+  --card-shadow: 0 2px 10px rgba(0,0,0,0.35);
+  --card-text: #f7f7f7;
+  --form-bg: #1f1f1f;
+  --form-border: #333333;
+  --btn-bg: #2a2a2a;
+  --btn-border: #3a3a3a;
+  --btn-hover: #3a3a3a;
+  --hover-text: #ffffff;
+  --scrollbar-track: #1a1a1a;
+  --scrollbar-thumb: #4a4a4a;
+  --scrollbar-thumb-hover: #666666;
+
+  --ann-personal: #1f3d5a;
+  --ann-official: #5a3b1e;
+  --ann-work: #1f5a3d;
+  --ann-misc: #2f2f2f;
+  --ann-shopping: #2f2f2f;
+}
+
+/* ── Base ────────────────────────────────────── */
+
+body {
+  background: var(--bg);
+  color: var(--text-color);
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+  margin: 0;
+  padding: 20px;
+}
+
+h1, h2, h3, h4 {
+  color: var(--heading-color);
+  margin-top: 0;
+}
+
+/* ── Layout ──────────────────────────────────── */
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.main-panel {
+  min-width: 0;
+}
+
+/* ── Well / Panel ────────────────────────────── */
+
+.well {
+  background: var(--well-bg);
+  border: 1px solid var(--well-border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+/* ── Task columns window ─────────────────────── */
+
+.task-columns-window {
+  max-height: 650px;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--window-border);
+  border-radius: 12px;
+  background: var(--window-bg);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 16px;
+}
+
+.annotation-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.annotation-column {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.annotation-title {
+  margin: 0 0 4px 0;
+  font-size: 1.1em;
+  font-weight: bold;
+  color: var(--heading-color);
+}
+
+.annotation-empty {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* ── Task card ───────────────────────────────── */
+
+.task-card-wrapper {
+  display: block;
+  margin: 0 0 10px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--card-text);
+  box-shadow: var(--card-shadow);
+}
+
+.task-card-wrapper[data-annotation="Personal"] { background-color: var(--ann-personal); }
+.task-card-wrapper[data-annotation="Official"] { background-color: var(--ann-official); }
+.task-card-wrapper[data-annotation="Work"] { background-color: var(--ann-work); }
+.task-card-wrapper[data-annotation="Misc"] { background-color: var(--ann-misc); }
+.task-card-wrapper[data-annotation="Shopping list"] { background-color: var(--ann-shopping); }
+
+.task-card-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.task-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.subtask-count {
+  font-size: 0.85em;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+.task-title {
+  font-weight: bold;
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.task-title.done {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.task-toggle {
+  font-size: 22px;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 2px;
+  line-height: 1;
+  flex-shrink: 0;
+  color: var(--text-color);
+}
+
+.task-action {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 2px;
+  font-size: 18px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.task-action.delete {
+  color: #cc0000;
+  opacity: 0.7;
+}
+
+.task-action.delete:hover {
+  opacity: 1;
+}
+
+/* ── Drag handle ─────────────────────────────── */
+
+.drag-handle {
+  cursor: grab;
+  font-size: 20px;
+  color: #888888;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.sortable-ghost {
+  opacity: 0.4;
+}
+
+.sortable-list {
+  min-height: 50px;
+}
+
+/* ── Subtasks ────────────────────────────────── */
+
+.subtask-panel {
+  margin-left: 20px;
+  margin-top: 5px;
+}
+
+.subtask-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.subtask-title {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.subtask-title.done {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.subtask-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  align-items: center;
+}
+
+.subtask-form input {
+  flex: 1;
+}
+
+/* ── Expand/collapse toggle ──────────────────── */
+
+.expand-toggle {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 2px 6px;
+  font-size: 18px;
+  color: var(--text-color);
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.expand-toggle:hover {
+  opacity: 1;
+}
+
+.section-toggle {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 10px;
+}
+
+.section-toggle h3 {
+  margin: 0;
+}
+
+/* ── Forms ───────────────────────────────────── */
+
+input[type="text"],
+input[type="number"],
+textarea,
+select {
+  background: var(--form-bg);
+  color: var(--text-color);
+  border: 1px solid var(--form-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.btn {
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  color: var(--text-color);
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.btn:hover {
+  background: var(--btn-hover);
+  color: var(--hover-text);
+}
+
+.btn.active {
+  background: #4a90d9;
+  color: #fff;
+  border-color: #3a7bc8;
+}
+
+.btn-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+
+/* ── Dark mode toggle ────────────────────────── */
+
+.dark-mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dark-mode-toggle input[type="checkbox"] {
+  width: auto;
+}
+
+/* ── Workout cards ───────────────────────────── */
+
+.task-card-wrapper.workout-card {
+  min-width: 180px;
+  max-width: 300px;
+  padding: 6px 10px;
+  font-size: 0.9em;
+  display: inline-block;
+  vertical-align: top;
+  margin: 0 10px 10px 0;
+}
+
+.task-card-wrapper.workout-card .task-toggle {
+  font-size: 18px;
+}
+
+.workout-detail {
+  font-size: 0.85em;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+
+/* ── Chart preview (sidebar, expandable on hover) ─── */
+
+.chart-preview-container {
+  position: relative;
+}
+
+.chart-preview {
+  position: relative;
+}
+
+.chart-thumbnail {
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.2s ease;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.chart-thumbnail:hover {
+  opacity: 1;
+}
+
+.chart-expanded {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90vw;
+  max-width: 1200px;
+  background: var(--well-bg);
+  border: 2px solid var(--well-border);
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.chart-preview:hover .chart-expanded {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.chart-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.chart-controls h3 {
+  margin: 0;
+}
+
+/* ── Stats ───────────────────────────────────── */
+
+.stats-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.time-range-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.time-range-btns .btn.active {
+  background: #4a90d9;
+  color: #fff;
+}
+
+/* ── Empty state ─────────────────────────────── */
+
+.empty-state {
+  text-align: center;
+  padding: 20px;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* ── Scrollbar styling ───────────────────────── */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 5px;
+  border: 2px solid var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* ── Bring! section ──────────────────────────── */
+
+.bring-item {
+  display: inline-block;
+  margin: 0 8px 8px 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--well-bg);
+  box-shadow: var(--card-shadow);
+  cursor: pointer;
+}
+
+.bring-item.completed {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
