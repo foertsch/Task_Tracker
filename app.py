@@ -14,9 +14,6 @@ def create_app() -> Flask:
     app = Flask(__name__)
     app.config["LOG_DIR"] = LOG_DIR
 
-    # Ensure log directory exists
-    os.makedirs(LOG_DIR, exist_ok=True)
-
     # Register blueprints
     from routes.tasks import tasks_bp
     app.register_blueprint(tasks_bp)
