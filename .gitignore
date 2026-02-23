@@ -13,7 +13,7 @@ build/
 
 # Logs and data backups
 scripts/logs_backup_*/
-scripts/logs/
+scripts/logs
 
 # Bring! temp files
 scripts/bring_push_temp.txt
