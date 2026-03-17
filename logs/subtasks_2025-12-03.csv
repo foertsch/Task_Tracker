@@ -1,31 +1,6 @@
 "sub_id","parent_id","title","done","created_at","completed_at"
-1,18,"Kabeltunnel 2m 3x",FALSE,"2025-12-03 10:08",NA
-2,18,"Duschvorhangs-Stange",FALSE,"2025-12-03 10:08",NA
-5,19,"Gemahlene Mandeln",FALSE,"2025-12-03 10:35",NA
-6,19,"Rotwein 2x",FALSE,"2025-12-03 10:35",NA
-7,19,"Orangensaft",FALSE,"2025-12-03 10:35",NA
-8,19,"1 Netz Orangen",FALSE,"2025-12-03 10:36",NA
-9,9,"write CV",FALSE,"2025-12-03 10:39",NA
-10,9,"write Cover Letter",FALSE,"2025-12-03 10:39",NA
-11,9,"ask for Cecilias recommendation link",FALSE,"2025-12-03 10:40",NA
-12,10,"write CV",FALSE,"2025-12-03 10:40",NA
-13,10,"write Cover Letter",FALSE,"2025-12-03 10:40",NA
-14,10,"ask for Cecilias recommendation",FALSE,"2025-12-03 10:40",NA
-15,11,"cut caption of Fig.5 below 300 words",FALSE,"2025-12-03 10:40",NA
-16,11,"add Biorender citations for all igure captions",FALSE,"2025-12-03 10:41",NA
-17,11,"cut captions wordcount again",FALSE,"2025-12-03 10:41",NA
-18,11,"change Qiu et al and Amadei et al to Science style citations",FALSE,"2025-12-03 10:41",NA
-19,20,"Write email about Voucher",TRUE,"2025-12-03 10:42","2025-12-03 10:45"
-20,20,"Receive Voucher and order GA from 1st of January 2026",FALSE,"2025-12-03 10:42",NA
-21,6,"Cut the Kabeltunnel to the right height",FALSE,"2025-12-03 10:43",NA
-22,6,"Glue them to the wall",FALSE,"2025-12-03 10:43",NA
-23,6,"Run glass fibre cable through them",FALSE,"2025-12-03 10:43",NA
-24,3,"Send email to Finanzdata so they take care of this.",FALSE,"2025-12-03 10:44",NA
-25,7,"touch base; have moved to Basel",FALSE,"2025-12-03 10:44",NA
-26,7,"Can I do anything to support the onboarding process?",FALSE,"2025-12-03 10:44",NA
-27,21,"Set1 (20 pushups; 20 situps; 20 calf raises)",FALSE,"2025-12-03 10:45",NA
-28,21,"Set2 (20 pushups; 20 situps; 20 calf raises)",FALSE,"2025-12-03 10:45",NA
-29,21,"Set3 (20 pushups; 20 situps; 20 calf raises)",FALSE,"2025-12-03 10:45",NA
-30,18,"Länge ca 1.65m",FALSE,"2025-12-03 15:52",NA
-31,18,"breite der jetzigen Stange 5 cm",FALSE,"2025-12-03 15:52",NA
-32,18,"Verlängerungskabel",FALSE,"2025-12-03 15:53",NA
+1,1,"Sketch hero section copy",TRUE,"2025-12-02 09:05","2025-12-02 09:35"
+2,1,"Choose accent color",FALSE,"2025-12-02 09:06",NA
+3,3,"Check pantry basics",FALSE,"2025-12-02 09:22",NA
+4,4,"Summarize wins",FALSE,"2025-12-02 09:32",NA
+5,6,"Decide badge icon",FALSE,"2025-12-03 10:05",NA
