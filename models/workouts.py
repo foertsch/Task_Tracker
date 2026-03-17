@@ -9,6 +9,7 @@ import pandas as pd
 from models.csv_store import (
     WORKOUT_COLUMNS,
     WORKOUT_SET_COLUMNS,
+    current_timestamp,
     load_latest,
     normalize,
     save_daily,
@@ -128,7 +129,7 @@ class WorkoutStore:
             "duration_minutes": duration,
             "calories": calories,
             "done": False,
-            "created_at": datetime.now(),
+            "created_at": current_timestamp(),
             "completed_at": pd.NaT,
         }])
 
@@ -144,7 +145,7 @@ class WorkoutStore:
                     "workout_id": new_id,
                     "label": f"Set {i + 1} - {reps} reps",
                     "done": False,
-                    "created_at": datetime.now(),
+                    "created_at": current_timestamp(),
                     "completed_at": pd.NaT,
                 }
                 for i in range(set_count)
@@ -164,7 +165,7 @@ class WorkoutStore:
         i = idx[0]
         new_done = not bool(df.at[i, "done"])
         df.at[i, "done"] = new_done
-        df.at[i, "completed_at"] = datetime.now() if new_done else pd.NaT
+        df.at[i, "completed_at"] = current_timestamp() if new_done else pd.NaT
         self.save()
         return new_done
 
@@ -191,7 +192,7 @@ class WorkoutStore:
         i = idx[0]
         new_done = not bool(ws.at[i, "done"])
         ws.at[i, "done"] = new_done
-        ws.at[i, "completed_at"] = datetime.now() if new_done else pd.NaT
+        ws.at[i, "completed_at"] = current_timestamp() if new_done else pd.NaT
         self.save()
         return new_done
 

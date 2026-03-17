@@ -9,6 +9,7 @@ import pandas as pd
 from models.csv_store import (
     SUBTASK_COLUMNS,
     TASK_COLUMNS,
+    current_timestamp,
     load_latest,
     normalize,
     save_daily,
@@ -92,7 +93,7 @@ class TaskStore:
             "annotation": annotation,
             "order": new_order,
             "done": False,
-            "created_at": datetime.now(),
+            "created_at": current_timestamp(),
             "completed_at": pd.NaT,
         }])
 
@@ -110,7 +111,7 @@ class TaskStore:
         i = idx[0]
         new_done = not bool(df.at[i, "done"])
         df.at[i, "done"] = new_done
-        df.at[i, "completed_at"] = datetime.now() if new_done else pd.NaT
+        df.at[i, "completed_at"] = current_timestamp() if new_done else pd.NaT
         self.save()
         return new_done
 
@@ -176,7 +177,7 @@ class TaskStore:
             "done": False,
             "shortlisted": False,
             "shortlist_added_at": pd.NaT,
-            "created_at": datetime.now(),
+            "created_at": current_timestamp(),
             "completed_at": pd.NaT,
         }])
 
@@ -194,7 +195,7 @@ class TaskStore:
         i = idx[0]
         new_done = not bool(st.at[i, "done"])
         st.at[i, "done"] = new_done
-        st.at[i, "completed_at"] = datetime.now() if new_done else pd.NaT
+        st.at[i, "completed_at"] = current_timestamp() if new_done else pd.NaT
         self.save()
         return new_done
 
@@ -225,7 +226,7 @@ class TaskStore:
             return False
 
         st.at[i, "shortlisted"] = True
-        st.at[i, "shortlist_added_at"] = datetime.now()
+        st.at[i, "shortlist_added_at"] = current_timestamp()
         self.save()
         return True
 

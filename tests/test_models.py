@@ -83,6 +83,21 @@ class TestNormalize:
         result = normalize(df, TASK_COLUMNS)
         assert result.at[0, "created_at"].hour == 10
         assert pd.isna(result.at[0, "completed_at"])
+        assert str(result["created_at"].dtype) == "datetime64[ns]"
+
+    def test_datetime_precision_is_normalized_to_ns(self):
+        df = pd.DataFrame({
+            "id": [1],
+            "task": ["Test"],
+            "annotation": ["Work"],
+            "order": [1],
+            "done": [False],
+            "created_at": pd.Series(["2025-12-05 10:00"], dtype="datetime64[s]"),
+            "completed_at": pd.Series([None], dtype="datetime64[s]"),
+        })
+        result = normalize(df, TASK_COLUMNS)
+        assert str(result["created_at"].dtype) == "datetime64[ns]"
+        assert str(result["completed_at"].dtype) == "datetime64[ns]"
 
     def test_subtask_schema(self):
         df = normalize(None, SUBTASK_COLUMNS)

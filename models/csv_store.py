@@ -71,6 +71,11 @@ def _empty_df(schema: dict) -> pd.DataFrame:
     return df
 
 
+def current_timestamp() -> pd.Timestamp:
+    """Return a consistent wall-clock timestamp for model writes."""
+    return pd.Timestamp.now().floor("s")
+
+
 def normalize(df: pd.DataFrame | None, schema: dict) -> pd.DataFrame:
     """Ensure a DataFrame matches the expected schema, adding missing columns with defaults."""
     if df is None or df.empty:
@@ -100,6 +105,7 @@ def normalize(df: pd.DataFrame | None, schema: dict) -> pd.DataFrame:
                 df[col] = df[col].astype("boolean")
             elif "datetime" in dtype:
                 df[col] = pd.to_datetime(df[col], errors="coerce", format="mixed")
+                df[col] = df[col].astype(dtype)
             else:
                 df[col] = df[col].astype(dtype)
 
