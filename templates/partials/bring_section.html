@@ -54,14 +54,16 @@
           <div class="bring-item{{ ' local' if item.get('local') else '' }}"
                style="{{ 'border: 2px dashed #4CAF50;' if item.get('local') else '' }}">
             <button class="task-toggle"
-                    hx-post="/bring/complete/{{ item.name }}"
+                    hx-post="/bring/complete"
+                    hx-vals='{{ {"item_name": item.name}|tojson }}'
                     hx-target="#bring-section"
                     hx-swap="innerHTML">&#11036;</button>
             <span>{{ item.name }}</span>
             {% if item.spec %}<span style="opacity:0.6; font-size:0.9em;">({{ item.spec }})</span>{% endif %}
             {% if item.get('local') %}<span style="color:#4CAF50; font-size:0.8em;">NEW</span>{% endif %}
             <button class="task-action delete"
-                    hx-post="/bring/remove/{{ item.name }}"
+                    hx-post="/bring/remove"
+                    hx-vals='{{ {"item_name": item.name}|tojson }}'
                     hx-target="#bring-section"
                     hx-swap="innerHTML"
                     style="margin-left:auto;">&#10060;</button>
@@ -80,7 +82,8 @@
             <span>&#9989;</span>
             <span style="text-decoration: line-through; opacity: 0.7;">{{ item.name }}</span>
             <button class="task-action delete"
-                    hx-post="/bring/remove/{{ item.name }}"
+                    hx-post="/bring/remove"
+                    hx-vals='{{ {"item_name": item.name}|tojson }}'
                     hx-target="#bring-section"
                     hx-swap="innerHTML"
                     style="margin-left:auto;">&#10060;</button>

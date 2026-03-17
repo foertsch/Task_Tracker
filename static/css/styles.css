@@ -266,6 +266,18 @@ h1, h2, h3, h4 {
   opacity: 0.6;
 }
 
+.shortlist-add {
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-color);
+  opacity: 0.8;
+}
+
+.shortlist-add:hover {
+  opacity: 1;
+}
+
 .subtask-form {
   display: flex;
   gap: 8px;
@@ -303,6 +315,49 @@ h1, h2, h3, h4 {
 
 .section-toggle h3 {
   margin: 0;
+}
+
+/* ── Shortlist ─────────────────────────────── */
+
+.shortlist-well {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shortlist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.shortlist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--window-border);
+  border-radius: 10px;
+  background: var(--window-bg);
+}
+
+.shortlist-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.shortlist-title {
+  font-weight: 600;
+  color: var(--card-text);
+  word-break: break-word;
+}
+
+.shortlist-meta {
+  font-size: 0.85em;
+  opacity: 0.7;
+  word-break: break-word;
 }
 
 /* ── Forms ───────────────────────────────────── */

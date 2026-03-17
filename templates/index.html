@@ -13,7 +13,10 @@
     <!-- Task entry -->
     <div class="well">
       <h3>Add Task</h3>
-      <form hx-post="/tasks" hx-target="#task-sections" hx-swap="innerHTML">
+      <form hx-post="/tasks"
+            hx-target="#task-sections"
+            hx-swap="innerHTML"
+            hx-on::after-request="if(event.detail.successful){ this.reset(); resetAnnotationSelection(); }">
         <div class="form-group">
           <input type="text" name="task" placeholder="Write a task" autocomplete="off">
         </div>
@@ -56,6 +59,9 @@
       </div>
     </div>
 
+    <div id="shortlist-section" hx-get="/shortlist/section" hx-trigger="load" hx-swap="innerHTML">
+    </div>
+
   </div>
 
   <!-- MAIN PANEL -->
@@ -77,6 +83,15 @@ function selectAnnotation(btn, value) {
   document.querySelectorAll('#annotation-btns .btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('annotation-input').value = value;
+}
+
+function resetAnnotationSelection() {
+  var buttons = document.querySelectorAll('#annotation-btns .btn');
+  buttons.forEach(b => b.classList.remove('active'));
+  if (buttons.length > 0) {
+    buttons[0].classList.add('active');
+  }
+  document.getElementById('annotation-input').value = 'Personal';
 }
 
 function loadTaskChart(btn, range) {

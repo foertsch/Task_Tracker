@@ -6,27 +6,10 @@ set -uo pipefail
 # Find the script's directory (repo root is one level up)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+. "$SCRIPT_DIR/env.sh"
 
 config_file="$HOME/.tasktracker_config"
 selected_dir=""
-
-# Find python3 dynamically
-find_python() {
-    for path in \
-        "/usr/local/bin/python3" \
-        "/opt/homebrew/bin/python3" \
-        "/usr/bin/python3" \
-        "$(which python3 2>/dev/null)"
-    do
-        if [[ -x "$path" ]]; then
-            echo "$path"
-            return 0
-        fi
-    done
-    return 1
-}
-
-PYTHON=$(find_python)
 
 # Check if we have a saved directory that still exists
 if [[ -f "$config_file" ]]; then
@@ -85,7 +68,8 @@ if lsof -ti:$PORT >/dev/null 2>&1; then
 fi
 
 if [[ -f "app.py" ]]; then
-    if [[ -n "$PYTHON" ]]; then
+    if [[ -n "$(find_system_python)" ]]; then
+        PYTHON="$(ensure_runtime_env "$selected_dir")"
         printf 'Starting Task Tracker (Flask)...\n'
         printf 'App will be available at: http://127.0.0.1:%s\n' "$PORT"
 
@@ -104,7 +88,7 @@ if [[ -f "app.py" ]]; then
             printf '\n=== ERROR ===\n'
             printf 'Task Tracker failed to start or encountered an error.\n'
             printf 'Common causes:\n'
-            printf '  - Missing Python packages (run: pip3 install -r requirements.txt)\n'
+            printf '  - A package install failed during startup bootstrap\n'
             printf '  - Error in app.py\n'
             printf 'Press Enter to close...\n'
             read -r

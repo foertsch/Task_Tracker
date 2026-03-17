@@ -15,13 +15,17 @@ from config import SCRIPT_DIR
 bring_bp = Blueprint("bring", __name__)
 
 
-def _run_bring_sync(action: str, items_file: str | None = None, extra_args: str | None = None) -> dict:
+def _run_bring_sync(
+    action: str,
+    items_file: str | None = None,
+    extra_args: list[str] | None = None,
+) -> dict:
     """Run bring_sync.py with the given action and return parsed JSON result."""
     script = os.path.join(SCRIPT_DIR, "bring_sync.py")
     cmd = ["python3", script, action]
 
     if extra_args:
-        cmd.extend(extra_args.split())
+        cmd.extend(extra_args)
     elif items_file:
         cmd.append(items_file)
 
@@ -139,8 +143,12 @@ def bring_push():
     return _render_bring_section(state)
 
 
-@bring_bp.route("/bring/complete/<item_name>", methods=["POST"])
-def bring_complete_item(item_name):
+@bring_bp.route("/bring/complete", methods=["POST"])
+def bring_complete_item():
+    item_name = request.form.get("item_name", "").strip()
+    if not item_name:
+        return _render_bring_section()
+
     with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, dir=SCRIPT_DIR) as f:
         f.write(item_name)
         temp_path = f.name
@@ -158,8 +166,12 @@ def bring_complete_item(item_name):
     return _render_bring_section(state)
 
 
-@bring_bp.route("/bring/remove/<item_name>", methods=["POST"])
-def bring_remove_item(item_name):
+@bring_bp.route("/bring/remove", methods=["POST"])
+def bring_remove_item():
+    item_name = request.form.get("item_name", "").strip()
+    if not item_name:
+        return _render_bring_section()
+
     with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False, dir=SCRIPT_DIR) as f:
         f.write(item_name)
         temp_path = f.name
@@ -182,7 +194,7 @@ def bring_set_list():
     new_uuid = request.form.get("list_uuid", "")
     new_name = request.form.get("list_name", "")
 
-    result = _run_bring_sync("set_list", extra_args=f"{new_uuid} {new_name}")
+    result = _run_bring_sync("set_list", extra_args=[new_uuid, new_name])
 
     state = _get_state()
     if result.get("success"):

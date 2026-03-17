@@ -45,11 +45,72 @@ function initSortable() {
 
 /* ── HTMX hooks ──────────────────────────────── */
 
-document.addEventListener('htmx:afterSwap', function() {
+var preservedTaskWindowScroll = null;
+
+function isTaskSectionsTarget(target) {
+  if (!target) return false;
+  if (typeof target === 'string') {
+    return target === '#task-sections';
+  }
+  return target.id === 'task-sections';
+}
+
+function preserveTaskWindowScrollFromElement(el) {
+  if (!el) return;
+  var taskWindow = el.closest('.task-columns-window');
+  if (!taskWindow) return;
+
+  var windows = Array.from(document.querySelectorAll('#task-sections .task-columns-window'));
+  var index = windows.indexOf(taskWindow);
+  if (index === -1) return;
+
+  preservedTaskWindowScroll = {
+    index: index,
+    scrollTop: taskWindow.scrollTop
+  };
+}
+
+function restorePreservedTaskWindowScroll() {
+  if (preservedTaskWindowScroll === null) return false;
+
+  var windows = document.querySelectorAll('#task-sections .task-columns-window');
+  var taskWindow = windows[preservedTaskWindowScroll.index];
+  if (!taskWindow) return false;
+
+  taskWindow.scrollTop = preservedTaskWindowScroll.scrollTop;
+  return true;
+}
+
+function maybePreserveTaskWindowScroll(el) {
+  if (!el) return;
+  preserveTaskWindowScrollFromElement(el);
+}
+
+document.addEventListener('click', function(evt) {
+  maybePreserveTaskWindowScroll(evt.target.closest('[hx-target="#task-sections"]'));
+});
+
+document.addEventListener('submit', function(evt) {
+  if (evt.target && evt.target.matches('[hx-target="#task-sections"]')) {
+    maybePreserveTaskWindowScroll(evt.target);
+  }
+});
+
+document.addEventListener('htmx:afterSwap', function(evt) {
+  var target = evt && evt.detail ? evt.detail.target : null;
+  if (preservedTaskWindowScroll !== null && isTaskSectionsTarget(target)) {
+    restorePreservedTaskWindowScroll();
+  }
+
   initSortable();
 });
 
 document.addEventListener('htmx:afterSettle', function() {
+  if (preservedTaskWindowScroll !== null) {
+    restorePreservedTaskWindowScroll();
+    preservedTaskWindowScroll = null;
+  }
+
   initSortable();
 });
 

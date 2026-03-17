@@ -8,11 +8,13 @@ import pytest
 
 from models.csv_store import (
     SUBTASK_COLUMNS,
+    SCHEMA_VERSIONS,
     TASK_COLUMNS,
     WORKOUT_COLUMNS,
     WORKOUT_SET_COLUMNS,
     daily_path,
     load_latest,
+    load_schema_versions,
     normalize,
     save_daily,
 )
@@ -133,6 +135,17 @@ class TestLoadSave:
         df = load_latest(sample_tasks_csv, "tasks", TASK_COLUMNS)
         assert len(df) == 3
         assert bool(df.at[1, "done"]) is True
+
+    def test_save_records_schema_version(self, tmp_log_dir):
+        df = normalize(None, TASK_COLUMNS)
+        save_daily(df, tmp_log_dir, "tasks")
+        versions = load_schema_versions(tmp_log_dir)
+        assert versions["tasks"] == SCHEMA_VERSIONS["tasks"]
+
+    def test_load_records_schema_version(self, sample_subtasks_csv):
+        load_latest(sample_subtasks_csv, "subtasks", SUBTASK_COLUMNS)
+        versions = load_schema_versions(sample_subtasks_csv)
+        assert versions["subtasks"] == SCHEMA_VERSIONS["subtasks"]
 
 
 # ──────────────────────────────────────────
@@ -273,6 +286,51 @@ class TestSubtasks:
 
         subs = store.get_subtasks_for(id1)
         assert len(subs) == 2
+
+    def test_shortlist_subtask(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Parent", "Personal")
+        task_id = int(store.tasks.at[0, "id"])
+        store.add_subtask(task_id, "Sub")
+        sub_id = int(store.subtasks.at[0, "sub_id"])
+
+        assert store.shortlist_subtask(sub_id) is True
+        assert bool(store.subtasks.at[0, "shortlisted"]) is True
+        assert pd.notna(store.subtasks.at[0, "shortlist_added_at"])
+
+    def test_unshortlist_subtask(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Parent", "Personal")
+        task_id = int(store.tasks.at[0, "id"])
+        store.add_subtask(task_id, "Sub")
+        sub_id = int(store.subtasks.at[0, "sub_id"])
+
+        store.shortlist_subtask(sub_id)
+        assert store.unshortlist_subtask(sub_id) is True
+        assert bool(store.subtasks.at[0, "shortlisted"]) is False
+        assert pd.isna(store.subtasks.at[0, "shortlist_added_at"])
+
+    def test_get_shortlisted_subtasks_excludes_done_items(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Parent", "Personal")
+        task_id = int(store.tasks.at[0, "id"])
+        store.add_subtask(task_id, "Sub")
+        sub_id = int(store.subtasks.at[0, "sub_id"])
+
+        store.shortlist_subtask(sub_id)
+        store.toggle_subtask(sub_id)
+        shortlisted = store.get_shortlisted_subtasks()
+        assert shortlisted.empty
+
+    def test_cannot_shortlist_shopping_subtask(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Groceries", "Shopping list")
+        task_id = int(store.tasks.at[0, "id"])
+        store.add_subtask(task_id, "Milk")
+        sub_id = int(store.subtasks.at[0, "sub_id"])
+
+        assert store.shortlist_subtask(sub_id) is False
+        assert store.get_shortlisted_subtasks().empty
 
 
 # ──────────────────────────────────────────

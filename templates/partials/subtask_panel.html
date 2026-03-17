@@ -5,25 +5,38 @@
     <div class="subtask-row">
       <button class="task-action delete"
               hx-delete="/subtasks/{{ sub.sub_id }}"
-              hx-target="#task-sections"
-              hx-swap="innerHTML">✕</button>
+              hx-target="#{{ task.card_id }}"
+              hx-swap="outerHTML show:none"
+              hx-vals='{{ {"card_id": task.card_id}|tojson }}'>✕</button>
 
       {% if task.annotation != "Shopping list" %}
         <button class="task-toggle"
                 hx-post="/subtasks/{{ sub.sub_id }}/toggle"
-                hx-target="#task-sections"
-                hx-swap="innerHTML">{% if sub.done %}☑{% else %}☐{% endif %}</button>
+                hx-target="#{{ task.card_id }}"
+                hx-swap="outerHTML show:none"
+                hx-vals='{{ {"card_id": task.card_id}|tojson }}'>{% if sub.done %}☑{% else %}☐{% endif %}</button>
       {% endif %}
 
       <span class="subtask-title {{ 'done' if sub.done else '' }}">{{ sub.title }}</span>
+
+      {% if task.annotation != "Shopping list" %}
+        {% if not sub.shortlisted %}
+          <button class="task-action shortlist-add"
+                  hx-post="/subtasks/{{ sub.sub_id }}/shortlist"
+                  hx-target="#{{ task.card_id }}"
+                  hx-swap="outerHTML show:none"
+                  hx-vals='{{ {"card_id": task.card_id}|tojson }}'
+                  title="Add to shortlist">+</button>
+        {% endif %}
+      {% endif %}
     </div>
   {% endfor %}
 
   {% if task.total_subtask_count is defined and task.total_subtask_count > 5 %}
     <button class="btn" style="padding:3px 8px; font-size:0.85em; margin-top:5px;"
-            hx-get="/tasks/{{ task.id }}/subtasks?expanded=true&show_all={{ 'false' if task.show_all_subtasks else 'true' }}"
-            hx-target="#task-sections"
-            hx-swap="innerHTML show:no-change">
+            hx-get="/tasks/{{ task.id }}/subtasks?expanded=true&show_all={{ 'false' if task.show_all_subtasks else 'true' }}&card_id={{ task.card_id }}"
+            hx-target="#{{ task.card_id }}"
+            hx-swap="outerHTML show:none">
       {% if task.show_all_subtasks %}
         Show Last 5 of {{ task.total_subtask_count }}
       {% else %}
@@ -34,8 +47,9 @@
 
   <form class="subtask-form"
         hx-post="/tasks/{{ task.id }}/subtasks"
-        hx-target="#task-sections"
-        hx-swap="innerHTML">
+        hx-target="#{{ task.card_id }}"
+        hx-swap="outerHTML show:none">
+    <input type="hidden" name="card_id" value="{{ task.card_id }}">
     <input type="text" name="title"
            placeholder="{{ 'New item' if task.annotation == 'Shopping list' else 'New subtask' }}"
            autocomplete="off">

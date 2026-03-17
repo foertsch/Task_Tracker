@@ -6,29 +6,19 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+. "$SCRIPT_DIR/scripts/env.sh"
 
 echo "Task Tracker Setup"
 echo "=================="
 echo ""
 
-# Find python3
-find_python() {
-    for path in \
-        "/usr/local/bin/python3" \
-        "/opt/homebrew/bin/python3" \
-        "/usr/bin/python3" \
-        "$(which python3 2>/dev/null)"
-    do
-        if [[ -x "$path" ]]; then
-            echo "$path"
-            return 0
-        fi
-    done
-    return 1
-}
+INSTALL_DEV=0
+if [[ "${1:-}" == "--dev" ]]; then
+    INSTALL_DEV=1
+fi
 
 echo "1. Checking for Python 3..."
-PYTHON=$(find_python)
+PYTHON=$(find_system_python)
 if [[ -n "$PYTHON" ]]; then
     PY_VERSION=$("$PYTHON" --version 2>&1)
     echo "   Found: $PYTHON ($PY_VERSION)"
@@ -42,8 +32,9 @@ else
 fi
 
 echo ""
-echo "2. Installing Python dependencies..."
-"$PYTHON" -m pip install -r requirements.txt
+echo "2. Creating repo-local virtual environment and installing dependencies..."
+VENV_PYTHON=$(ensure_repo_venv "$SCRIPT_DIR" "$INSTALL_DEV")
+echo "   Using: $VENV_PYTHON"
 echo "   Done"
 
 echo ""
@@ -66,5 +57,10 @@ echo "Setup complete!"
 echo ""
 echo "To run Task Tracker:"
 echo "  - Double-click 'Task Tracker.app'"
-echo "  - Or run: python3 app.py"
+echo "  - Or run: ./.venv/bin/python app.py"
+if [[ $INSTALL_DEV -eq 1 ]]; then
+    echo "  - Browser smoke tests are ready"
+else
+    echo "  - For browser smoke tests later, run: ./setup.sh --dev"
+fi
 echo "========================================"

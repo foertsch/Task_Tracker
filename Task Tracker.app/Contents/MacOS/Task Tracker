@@ -27,25 +27,11 @@ log "Starting launcher..."
 # Find the app bundle location (this script is inside .app/Contents/MacOS/)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+. "$APP_DIR/scripts/env.sh"
 
 log "App bundle dir: $APP_DIR"
 
-# Find python3 dynamically
-find_python() {
-    for path in \
-        "/usr/local/bin/python3" \
-        "/opt/homebrew/bin/python3" \
-        "/usr/bin/python3"
-    do
-        if [[ -x "$path" ]]; then
-            echo "$path"
-            return 0
-        fi
-    done
-    which python3 2>/dev/null
-}
-
-PYTHON=$(find_python)
+PYTHON=$(find_system_python || true)
 log "Python location: ${PYTHON:-NOT FOUND}"
 
 if [[ -z "$PYTHON" ]]; then
@@ -92,6 +78,10 @@ if [[ ! -f "$app_script" ]]; then
     osascript -e "display notification \"app.py not found\" with title \"Task Tracker Error\""
     exit 1
 fi
+
+log "Ensuring repo virtual environment and runtime dependencies..."
+PYTHON="$(ensure_runtime_env "$saved_dir")"
+log "Using runtime Python: $PYTHON"
 
 # Start the Flask app via Terminal
 log "Starting Flask app via Terminal..."

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import json
 from datetime import date, datetime
 from typing import Dict, Optional
 
@@ -26,6 +27,8 @@ SUBTASK_COLUMNS = {
     "parent_id": "Int64",
     "title": "string",
     "done": "boolean",
+    "shortlisted": "boolean",
+    "shortlist_added_at": "datetime64[ns]",
     "created_at": "datetime64[ns]",
     "completed_at": "datetime64[ns]",
 }
@@ -54,6 +57,12 @@ WORKOUT_SET_COLUMNS = {
 }
 
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M"
+SCHEMA_VERSIONS = {
+    "tasks": 1,
+    "subtasks": 2,
+    "workouts": 1,
+    "workout_sets": 1,
+}
 
 
 def _empty_df(schema: dict) -> pd.DataFrame:
@@ -124,6 +133,39 @@ def ensure_log_dir(log_dir: str) -> None:
     os.makedirs(log_dir, exist_ok=True)
 
 
+def schema_versions_path(log_dir: str) -> str:
+    """Get path for schema version metadata."""
+    return os.path.join(log_dir, "_schema_versions.json")
+
+
+def load_schema_versions(log_dir: str) -> dict:
+    """Load per-prefix schema version metadata."""
+    path = schema_versions_path(log_dir)
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_schema_versions(log_dir: str, versions: dict) -> None:
+    """Persist per-prefix schema version metadata."""
+    ensure_log_dir(log_dir)
+    path = schema_versions_path(log_dir)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(versions, handle, indent=2, sort_keys=True)
+
+
+def mark_schema_version(log_dir: str, prefix: str) -> None:
+    """Record the current schema version for a dataset prefix."""
+    versions = load_schema_versions(log_dir)
+    versions[prefix] = SCHEMA_VERSIONS.get(prefix, 1)
+    save_schema_versions(log_dir, versions)
+
+
 # --- Load / Save ---
 
 
@@ -134,7 +176,9 @@ def load_latest(log_dir: str, prefix: str, schema: dict) -> pd.DataFrame:
     if os.path.exists(today_file):
         try:
             df = pd.read_csv(today_file)
-            return normalize(df, schema)
+            out = normalize(df, schema)
+            mark_schema_version(log_dir, prefix)
+            return out
         except Exception:
             return _empty_df(schema)
 
@@ -152,7 +196,9 @@ def load_latest(log_dir: str, prefix: str, schema: dict) -> pd.DataFrame:
     latest = max(files, key=os.path.getmtime)
     try:
         df = pd.read_csv(latest)
-        return normalize(df, schema)
+        out = normalize(df, schema)
+        mark_schema_version(log_dir, prefix)
+        return out
     except Exception:
         return _empty_df(schema)
 
@@ -169,3 +215,4 @@ def save_daily(df: pd.DataFrame, log_dir: str, prefix: str) -> None:
             out[col] = out[col].where(out[col].notna(), other=None)
 
     out.to_csv(path, index=False)
+    mark_schema_version(log_dir, prefix)

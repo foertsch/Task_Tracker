@@ -2,6 +2,5 @@ flask>=3.0
 pandas>=2.0
 matplotlib>=3.8
 scipy>=1.9
-pytest>=8.0
 bring-api
 aiohttp

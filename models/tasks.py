@@ -174,6 +174,8 @@ class TaskStore:
             "parent_id": parent_id,
             "title": title,
             "done": False,
+            "shortlisted": False,
+            "shortlist_added_at": pd.NaT,
             "created_at": datetime.now(),
             "completed_at": pd.NaT,
         }])
@@ -208,3 +210,56 @@ class TaskStore:
     def get_subtasks_for(self, parent_id: int) -> pd.DataFrame:
         """Get all subtasks for a given task."""
         return self.subtasks[self.subtasks["parent_id"] == parent_id]
+
+    def shortlist_subtask(self, sub_id: int) -> bool:
+        """Add a subtask to the shortlist if it belongs to a non-shopping task."""
+        st = self.subtasks
+        idx = st.index[st["sub_id"] == sub_id]
+        if len(idx) != 1:
+            return False
+
+        i = idx[0]
+        parent_id = int(st.at[i, "parent_id"])
+        task_row = self.tasks[self.tasks["id"] == parent_id]
+        if task_row.empty or task_row.iloc[0]["annotation"] == "Shopping list":
+            return False
+
+        st.at[i, "shortlisted"] = True
+        st.at[i, "shortlist_added_at"] = datetime.now()
+        self.save()
+        return True
+
+    def unshortlist_subtask(self, sub_id: int) -> bool:
+        """Remove a subtask from the shortlist without deleting it."""
+        st = self.subtasks
+        idx = st.index[st["sub_id"] == sub_id]
+        if len(idx) != 1:
+            return False
+
+        i = idx[0]
+        st.at[i, "shortlisted"] = False
+        st.at[i, "shortlist_added_at"] = pd.NaT
+        self.save()
+        return True
+
+    def get_shortlisted_subtasks(self) -> pd.DataFrame:
+        """Get unfinished shortlisted subtasks with parent task context."""
+        st = self.subtasks.copy()
+        if st.empty:
+            return st
+
+        shortlisted = st[st["shortlisted"] & ~st["done"]].copy()
+        if shortlisted.empty:
+            return shortlisted
+
+        task_context = self.tasks[["id", "task", "annotation"]].rename(
+            columns={"id": "parent_id", "task": "parent_task", "annotation": "parent_annotation"}
+        )
+        shortlisted = shortlisted.merge(task_context, on="parent_id", how="left")
+        shortlisted = shortlisted[shortlisted["parent_annotation"] != "Shopping list"]
+        shortlisted = shortlisted.sort_values(
+            ["shortlist_added_at", "created_at"],
+            ascending=[True, True],
+            na_position="last",
+        )
+        return shortlisted.reset_index(drop=True)

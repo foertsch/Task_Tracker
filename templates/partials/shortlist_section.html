@@ -1,0 +1,28 @@
+<div id="shortlist-section"{% if oob %} hx-swap-oob="innerHTML"{% endif %}>
+  <div class="well shortlist-well">
+    <h3>Shortlisted</h3>
+    {% if shortlisted %}
+      <div class="shortlist-list">
+        {% for item in shortlisted %}
+          <div class="shortlist-item">
+            <button class="task-toggle"
+                    hx-post="/subtasks/{{ item.sub_id }}/toggle"
+                    hx-target="#shortlist-section"
+                    hx-swap="innerHTML show:none">☐</button>
+            <div class="shortlist-copy">
+              <div class="shortlist-title">{{ item.title }}</div>
+              <div class="shortlist-meta">{{ item.parent_task }} · {{ item.added_label }}</div>
+            </div>
+            <button class="task-action delete"
+                    hx-delete="/subtasks/{{ item.sub_id }}/shortlist"
+                    hx-target="#shortlist-section"
+                    hx-swap="innerHTML show:none"
+                    title="Remove from shortlist">✕</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">No shortlisted subtasks.</div>
+    {% endif %}
+  </div>
+</div>

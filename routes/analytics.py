@@ -241,7 +241,7 @@ def workout_history():
 
     dates = date_range.to_pydatetime()
 
-    # Plot bars: each workout gets a bar extending to ymax
+    # Plot bars: each workout gets a bar with its actual calorie height.
     for i, day in enumerate(date_range):
         day_normalized = day.normalize()
         workouts = daily_workouts.get(day_normalized, [])
@@ -261,8 +261,14 @@ def workout_history():
             position = dates[i] + pd.Timedelta(days=offset)
 
             color = workout_colors.get(workout_type, "#cccccc")
-            # Each bar extends to ymax regardless of actual calories
-            ax.bar(position, ymax, width=bar_width, color=color, alpha=0.7, edgecolor="none")
+            ax.bar(
+                position,
+                calories,
+                width=bar_width,
+                color=color,
+                alpha=0.7,
+                edgecolor="none",
+            )
 
     # Create legend with workout types
     from matplotlib.patches import Patch

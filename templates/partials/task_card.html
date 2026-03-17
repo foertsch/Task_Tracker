@@ -1,6 +1,10 @@
 {# Single task card with subtasks #}
 
-<div class="task-card-wrapper" data-id="{{ task.id }}" data-annotation="{{ task.annotation }}">
+<div id="{{ task.card_id }}"
+     class="task-card-wrapper"
+     data-id="{{ task.id }}"
+     data-annotation="{{ task.annotation }}"
+     {% if task.oob %}hx-swap-oob="outerHTML"{% endif %}>
   <div class="task-card-row">
     {% if show_drag %}
       <span class="drag-handle">☰</span>
@@ -15,17 +19,17 @@
     <button class="task-toggle"
             hx-post="/tasks/{{ task.id }}/toggle"
             hx-target="#task-sections"
-            hx-swap="innerHTML">{% if task.done %}☑{% else %}☐{% endif %}</button>
+            hx-swap="innerHTML show:none">{% if task.done %}☑{% else %}☐{% endif %}</button>
 
     <button class="expand-toggle"
-            hx-get="/tasks/{{ task.id }}/subtasks?expanded={{ 'false' if task.expanded else 'true' }}"
-            hx-target="#task-sections"
-            hx-swap="innerHTML">{% if task.expanded %}▼{% else %}▶{% endif %}</button>
+            hx-get="/tasks/{{ task.id }}/subtasks?expanded={{ 'false' if task.expanded else 'true' }}&card_id={{ task.card_id }}"
+            hx-target="#{{ task.card_id }}"
+            hx-swap="outerHTML show:none">{% if task.expanded %}▼{% else %}▶{% endif %}</button>
 
     <button class="task-action delete"
             hx-delete="/tasks/{{ task.id }}"
             hx-target="#task-sections"
-            hx-swap="innerHTML"
+            hx-swap="innerHTML show:none"
             hx-confirm="Delete this task?">✕</button>
   </div>
 
