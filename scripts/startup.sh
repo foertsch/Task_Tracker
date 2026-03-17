@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Task Tracker Startup Script (Flask + HTMX version)
 # Auto-detects its location - works from any directory
+
+if [[ -z "${BASH_VERSION:-}" ]]; then
+    exec /bin/bash "$0" "$@"
+fi
+
 set -uo pipefail
 
 # Find the script's directory (repo root is one level up)
@@ -68,8 +73,7 @@ if lsof -ti:$PORT >/dev/null 2>&1; then
 fi
 
 if [[ -f "app.py" ]]; then
-    if [[ -n "$(find_system_python)" ]]; then
-        PYTHON="$(ensure_runtime_env "$selected_dir")"
+    if PYTHON="$(ensure_runtime_env "$selected_dir")"; then
         printf 'Starting Task Tracker (Flask)...\n'
         printf 'App will be available at: http://127.0.0.1:%s\n' "$PORT"
 
@@ -95,7 +99,8 @@ if [[ -f "app.py" ]]; then
             exit 1
         fi
     else
-        printf 'Python 3 not found. Please install Python from https://www.python.org/\n'
+        printf 'Could not prepare a Python runtime for Task Tracker.\n'
+        printf 'If needed, install Python 3 from https://www.python.org/ and then run ./setup.sh\n'
         printf 'Press Enter to close...\n'
         read -r
         exit 1

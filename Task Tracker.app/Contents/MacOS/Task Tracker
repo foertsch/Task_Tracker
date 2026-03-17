@@ -2,6 +2,10 @@
 # Task Tracker Launcher (Flask + HTMX version)
 # Auto-detects its location - works from any directory
 
+if [[ -z "${BASH_VERSION:-}" ]]; then
+    exec /bin/bash "$0" "$@"
+fi
+
 LOGS_DIR="$HOME/.tasktracker_logs"
 mkdir -p "$LOGS_DIR"
 
@@ -30,15 +34,6 @@ APP_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 . "$APP_DIR/scripts/env.sh"
 
 log "App bundle dir: $APP_DIR"
-
-PYTHON=$(find_system_python || true)
-log "Python location: ${PYTHON:-NOT FOUND}"
-
-if [[ -z "$PYTHON" ]]; then
-    log "ERROR: Python 3 not found!"
-    osascript -e "display notification \"Please install Python 3 first\" with title \"Task Tracker Error\" subtitle \"python3 not found\""
-    exit 1
-fi
 
 # Check if app is already running
 log "Checking if app already running on port $PORT..."
@@ -80,7 +75,11 @@ if [[ ! -f "$app_script" ]]; then
 fi
 
 log "Ensuring repo virtual environment and runtime dependencies..."
-PYTHON="$(ensure_runtime_env "$saved_dir")"
+if ! PYTHON="$(ensure_runtime_env "$saved_dir" 2>>"$LOG_FILE")"; then
+    log "ERROR: Could not prepare Python runtime"
+    osascript -e "display notification \"Could not prepare Python runtime\" with title \"Task Tracker Error\" subtitle \"Check ~/.tasktracker_logs/latest.log\""
+    exit 1
+fi
 log "Using runtime Python: $PYTHON"
 
 # Start the Flask app via Terminal

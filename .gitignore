@@ -10,6 +10,7 @@ __pycache__/
 dist/
 build/
 .pytest_cache/
+.venv/
 
 # Logs and data backups
 scripts/logs_backup_*/
