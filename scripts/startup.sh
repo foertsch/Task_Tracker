@@ -11,7 +11,14 @@ set -uo pipefail
 # Find the script's directory (repo root is one level up)
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-. "$SCRIPT_DIR/env.sh"
+
+resolve_runtime_python() {
+    /bin/bash -lc '
+        repo_dir="$1"
+        . "$repo_dir/scripts/env.sh"
+        ensure_runtime_env "$repo_dir"
+    ' bash "$1"
+}
 
 config_file="$HOME/.tasktracker_config"
 selected_dir=""
@@ -73,7 +80,7 @@ if lsof -ti:$PORT >/dev/null 2>&1; then
 fi
 
 if [[ -f "app.py" ]]; then
-    if PYTHON="$(ensure_runtime_env "$selected_dir")"; then
+    if PYTHON="$(resolve_runtime_python "$selected_dir")"; then
         printf 'Starting Task Tracker (Flask)...\n'
         printf 'App will be available at: http://127.0.0.1:%s\n' "$PORT"
 

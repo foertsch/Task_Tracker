@@ -17,6 +17,29 @@ function toggleDarkMode(checkbox) {
   localStorage.setItem('darkMode', isDark);
 }
 
+/* ── Sidebar layout sizing ──────────────────── */
+
+function syncShortlistHeight() {
+  var shortlistList = document.querySelector('.shortlist-list');
+  if (!shortlistList) return;
+
+  var baseHeight = 280;
+  var calendarSection = document.getElementById('calendar-section');
+  var chartContainer = document.querySelector('.chart-preview-container');
+
+  if (!calendarSection || !chartContainer) {
+    shortlistList.style.setProperty('--shortlist-max-height', baseHeight + 'px');
+    return;
+  }
+
+  var calendarRect = calendarSection.getBoundingClientRect();
+  var chartRect = chartContainer.getBoundingClientRect();
+  var extraSpace = Math.floor(calendarRect.bottom - chartRect.bottom);
+  var maxHeight = baseHeight + Math.max(0, extraSpace);
+
+  shortlistList.style.setProperty('--shortlist-max-height', maxHeight + 'px');
+}
+
 /* ── SortableJS initialization ───────────────── */
 
 function initSortable() {
@@ -103,6 +126,7 @@ document.addEventListener('htmx:afterSwap', function(evt) {
   }
 
   initSortable();
+  syncShortlistHeight();
 });
 
 document.addEventListener('htmx:afterSettle', function() {
@@ -112,27 +136,15 @@ document.addEventListener('htmx:afterSettle', function() {
   }
 
   initSortable();
+  syncShortlistHeight();
 });
-
-/* ── Inactivity auto-shutdown ────────────────── */
-
-var lastActivity = Date.now();
-document.addEventListener('click', function() { lastActivity = Date.now(); });
-document.addEventListener('keydown', function() { lastActivity = Date.now(); });
-document.addEventListener('mousemove', function() { lastActivity = Date.now(); });
-
-setInterval(function() {
-  var elapsed = Date.now() - lastActivity;
-  if (elapsed > 30 * 60 * 1000) {
-    fetch('/shutdown', { method: 'POST' }).then(function() {
-      window.close();
-    });
-  }
-}, 10000);
 
 /* ── Init on page load ───────────────────────── */
 
 document.addEventListener('DOMContentLoaded', function() {
   initDarkMode();
   initSortable();
+  syncShortlistHeight();
 });
+
+window.addEventListener('resize', syncShortlistHeight);

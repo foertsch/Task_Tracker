@@ -13,6 +13,14 @@
     {% if task.subtask_count is defined and task.subtask_count > 0 %}
       <span class="subtask-count">({{ task.subtask_count }})</span>
     {% endif %}
+    {% if task.due_date_label %}
+      <span class="due-date-badge{{ ' overdue' if task.is_overdue else '' }}">
+        {% if task.is_overdue %}{{ task.due_date_label }}{% else %}Due {{ task.due_date_label }}{% endif %}
+      </span>
+    {% endif %}
+    {% if task.recurrence_label %}
+      <span class="recurrence-badge">{{ task.recurrence_label }}</span>
+    {% endif %}
   </div>
 
   <div class="task-card-actions">

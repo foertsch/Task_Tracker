@@ -18,6 +18,8 @@ TASK_COLUMNS = {
     "annotation": "string",
     "order": "Int64",
     "done": "boolean",
+    "due_date": "string",
+    "recurrence": "string",
     "created_at": "datetime64[ns]",
     "completed_at": "datetime64[ns]",
 }
@@ -56,9 +58,9 @@ WORKOUT_SET_COLUMNS = {
     "completed_at": "datetime64[ns]",
 }
 
-TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M"
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 SCHEMA_VERSIONS = {
-    "tasks": 1,
+    "tasks": 2,
     "subtasks": 2,
     "workouts": 1,
     "workout_sets": 1,
@@ -108,6 +110,10 @@ def normalize(df: pd.DataFrame | None, schema: dict) -> pd.DataFrame:
                 df[col] = df[col].astype(dtype)
             else:
                 df[col] = df[col].astype(dtype)
+
+    # Default empty recurrence to "none"
+    if "recurrence" in df.columns:
+        df["recurrence"] = df["recurrence"].fillna("").replace("", "none")
 
     # Keep only schema columns, in order
     df = df[[c for c in schema if c in df.columns]]

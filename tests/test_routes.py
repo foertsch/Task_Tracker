@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import os
 import tempfile
 
@@ -35,10 +36,16 @@ class TestPageLoading:
         r = client.get("/")
         assert r.status_code == 200
         assert b"Task Tracker" in r.data
+        assert b"Time Sensitive" in r.data
+        assert b"due_date" in r.data
+        assert r.data.index(b'id="shortlist-section"') < r.data.index(b"<h3>Add Task</h3>")
+        assert b"describe the project" in r.data
 
     def test_task_sections(self, client):
         r = client.get("/tasks/sections")
         assert r.status_code == 200
+        assert b"Tasks Created Today" not in r.data
+        assert b"Tasks Completed Today" not in r.data
 
     def test_workout_section(self, client):
         r = client.get("/workouts/section")
@@ -87,6 +94,121 @@ class TestTaskRoutes:
         r = client.post("/tasks/reorder", json={"annotation": "Personal", "ids": [2, 1]})
         assert r.status_code == 204
 
+    def test_add_time_sensitive_task(self, client):
+        due_today = date.today().isoformat()
+        r = client.post(
+            "/tasks",
+            data={
+                "task": "Renew license",
+                "annotation": "Time Sensitive",
+                "due_date": due_today,
+                "recurrence": "weekly",
+            },
+        )
+        assert r.status_code == 200
+        assert b"Renew license" in r.data
+        assert b"Time Sensitive" in r.data
+        assert b"Due Today" in r.data
+        assert b"Weekly" in r.data
+
+    def test_calendar_section_loads(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare taxes",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "none",
+            },
+        )
+
+        r = client.get("/calendar/section")
+
+        assert r.status_code == 200
+        assert b"Time Sensitive" in r.data
+        assert b"Prepare taxes" in r.data
+
+    def test_calendar_section_expanded(self, client):
+        r = client.get("/calendar/section?days=28")
+
+        assert r.status_code == 200
+        assert b"Show 7 Days" in r.data
+        assert b"calendar-strip compact" in r.data
+        assert b"palette-chip" not in r.data
+
+    def test_time_sensitive_not_in_regular_sections(self, client):
+        client.post("/tasks", data={"task": "Desk task", "annotation": "Personal"})
+        client.post(
+            "/tasks",
+            data={
+                "task": "Doctor appointment",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "none",
+            },
+        )
+
+        r = client.get("/tasks/sections")
+
+        assert r.status_code == 200
+        assert b"Desk task" in r.data
+        assert r.data.count(b"Doctor appointment") == 1
+
+    def test_task_sections_render_undone_before_time_sensitive(self, client):
+        client.post("/tasks", data={"task": "Desk task", "annotation": "Personal"})
+        client.post(
+            "/tasks",
+            data={
+                "task": "Doctor appointment",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "none",
+            },
+        )
+
+        r = client.get("/tasks/sections")
+
+        assert r.status_code == 200
+        assert r.data.index(b"Current Undone Tasks") < r.data.index(b"Time Sensitive")
+
+    def test_calendar_section_uses_full_width_layout_for_seven_days(self, client):
+        r = client.get("/calendar/section?days=7")
+
+        assert r.status_code == 200
+        assert b"calendar-strip full-width" in r.data
+
+    def test_calendar_section_projects_daily_recurring_task_into_future_dates(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Daily check-in",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "daily",
+            },
+        )
+
+        target = (date.today()).toordinal() + 3
+        target_date = date.fromordinal(target).isoformat()
+        r = client.get(f"/calendar/section?days=7&date={target_date}")
+
+        assert r.status_code == 200
+        assert b"Daily check-in" in r.data
+
+    def test_add_time_sensitive_task_supports_new_recurrence_options(self, client):
+        r = client.post(
+            "/tasks",
+            data={
+                "task": "Alternate-day habit",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "every_two_days",
+            },
+        )
+
+        assert r.status_code == 200
+        assert b"Every 2 Days" in r.data
+
 
 # ── Subtask routes ───────────────────────────────
 
@@ -121,6 +243,21 @@ class TestSubtaskRoutes:
         assert r.status_code == 200
         assert b"Shortlisted" in r.data
 
+    def test_shortlist_section_auto_includes_due_soon_time_sensitive_tasks(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "recurrence": "none",
+            },
+        )
+        r = client.get("/shortlist/section")
+        assert r.status_code == 200
+        assert b"Prepare slides" in r.data
+        assert b"Due today" in r.data
+
     def test_shortlist_subtask_updates_sidebar(self, client):
         client.post("/tasks", data={"task": "Parent", "annotation": "Personal"})
         client.post("/tasks/1/subtasks", data={"title": "Important subtask"})
@@ -136,7 +273,7 @@ class TestSubtaskRoutes:
         client.post("/subtasks/1/shortlist")
         r = client.delete("/subtasks/1/shortlist")
         assert r.status_code == 200
-        assert b"No shortlisted subtasks." in r.data
+        assert b"Nothing is on the to-do shortlist. Good job!" in r.data
 
         expanded = client.get("/tasks/1/subtasks?expanded=true")
         assert b"Important subtask" in expanded.data
@@ -147,14 +284,14 @@ class TestSubtaskRoutes:
         client.post("/subtasks/1/shortlist")
         r = client.post("/subtasks/1/toggle")
         assert r.status_code == 200
-        assert b"No shortlisted subtasks." in r.data
+        assert b"Nothing is on the to-do shortlist. Good job!" in r.data
 
     def test_shopping_subtask_cannot_be_shortlisted(self, client):
         client.post("/tasks", data={"task": "Groceries", "annotation": "Shopping list"})
         client.post("/tasks/1/subtasks", data={"title": "Milk"})
         r = client.post("/subtasks/1/shortlist")
         assert r.status_code == 200
-        assert b"No shortlisted subtasks." in r.data
+        assert b"Nothing is on the to-do shortlist. Good job!" in r.data
 
 
 # ── Workout routes ───────────────────────────────

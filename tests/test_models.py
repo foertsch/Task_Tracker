@@ -1,7 +1,7 @@
 """Tests for the CSV-backed data models."""
 
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pandas as pd
 import pytest
@@ -18,7 +18,7 @@ from models.csv_store import (
     normalize,
     save_daily,
 )
-from models.tasks import TaskStore
+from models.tasks import TIME_SENSITIVE, TaskStore
 from models.workouts import WorkoutStore, calculate_calories
 
 
@@ -346,6 +346,215 @@ class TestSubtasks:
 
         assert store.shortlist_subtask(sub_id) is False
         assert store.get_shortlisted_subtasks().empty
+
+
+# ──────────────────────────────────────────
+# Time Sensitive tasks
+# ──────────────────────────────────────────
+
+
+class TestTimeSensitive:
+    def test_add_time_sensitive_task(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+
+        result = store.add_task(
+            "Renew passport",
+            TIME_SENSITIVE,
+            due_date="2026-03-24",
+            recurrence="weekly",
+        )
+
+        assert result is not None
+        assert result["annotation"] == TIME_SENSITIVE
+        assert result["due_date"] == "2026-03-24"
+        assert result["recurrence"] == "weekly"
+
+    def test_get_undone_excludes_time_sensitive(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Desk task", "Personal")
+        store.add_task("Due task", TIME_SENSITIVE, due_date="2026-03-24")
+
+        undone = store.get_undone()
+
+        assert undone["task"].tolist() == ["Desk task"]
+
+    def test_get_time_sensitive_undone_returns_sorted_tasks(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Later", TIME_SENSITIVE, due_date="2026-03-25")
+        store.add_task("Sooner", TIME_SENSITIVE, due_date="2026-03-24")
+
+        tasks = store.get_time_sensitive_undone()
+
+        assert tasks["task"].tolist() == ["Sooner", "Later"]
+
+    def test_get_tasks_for_date_returns_matching_due_date(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        target = date.today()
+        store.add_task("Today", TIME_SENSITIVE, due_date=target.isoformat())
+        store.add_task("Tomorrow", TIME_SENSITIVE, due_date=(target + timedelta(days=1)).isoformat())
+
+        tasks = store.get_tasks_for_date(target)
+
+        assert tasks["task"].tolist() == ["Today"]
+
+    def test_get_tasks_for_date_projects_daily_recurring_tasks_forward(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        target = today + timedelta(days=3)
+        store.add_task("Daily check-in", TIME_SENSITIVE, due_date=today.isoformat(), recurrence="daily")
+
+        tasks = store.get_tasks_for_date(target)
+
+        assert tasks["task"].tolist() == ["Daily check-in"]
+
+    def test_get_tasks_for_date_projects_every_two_days_forward(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        store.add_task(
+            "Alternate-day habit",
+            TIME_SENSITIVE,
+            due_date=today.isoformat(),
+            recurrence="every_two_days",
+        )
+
+        matching = store.get_tasks_for_date(today + timedelta(days=4))
+        non_matching = store.get_tasks_for_date(today + timedelta(days=3))
+
+        assert matching["task"].tolist() == ["Alternate-day habit"]
+        assert non_matching.empty
+
+    def test_get_tasks_for_date_projects_biweekly_forward(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        store.add_task("Biweekly review", TIME_SENSITIVE, due_date=today.isoformat(), recurrence="biweekly")
+
+        matching = store.get_tasks_for_date(today + timedelta(days=14))
+        non_matching = store.get_tasks_for_date(today + timedelta(days=7))
+
+        assert matching["task"].tolist() == ["Biweekly review"]
+        assert non_matching.empty
+
+    def test_get_calendar_data_counts_tasks_per_day(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        tomorrow = today + timedelta(days=1)
+        store.add_task("A", TIME_SENSITIVE, due_date=today.isoformat())
+        store.add_task("B", TIME_SENSITIVE, due_date=today.isoformat())
+        store.add_task("C", TIME_SENSITIVE, due_date=tomorrow.isoformat())
+
+        calendar = store.get_calendar_data(num_days=3)
+
+        assert len(calendar) == 3
+        assert calendar[0]["task_count"] == 2
+        assert calendar[0]["is_today"] is True
+        assert calendar[1]["task_count"] == 1
+
+    def test_get_calendar_data_counts_projected_recurring_tasks(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        store.add_task("Daily", TIME_SENSITIVE, due_date=today.isoformat(), recurrence="daily")
+        store.add_task("Every two", TIME_SENSITIVE, due_date=today.isoformat(), recurrence="every_two_days")
+
+        calendar = store.get_calendar_data(num_days=4)
+
+        assert [entry["task_count"] for entry in calendar] == [2, 1, 2, 1]
+
+    def test_get_due_soon_time_sensitive_tasks_includes_today_and_tomorrow(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        today = date.today()
+        store.add_task("Today task", TIME_SENSITIVE, due_date=today.isoformat())
+        store.add_task("Tomorrow task", TIME_SENSITIVE, due_date=(today + timedelta(days=1)).isoformat())
+        store.add_task("Later task", TIME_SENSITIVE, due_date=(today + timedelta(days=3)).isoformat())
+
+        due_soon = store.get_due_soon_time_sensitive_tasks()
+
+        assert due_soon["task"].tolist() == ["Today task", "Tomorrow task"]
+
+    def test_auto_shortlist_due_today(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        parent = store.add_task("Today task", TIME_SENSITIVE, due_date=date.today().isoformat())
+        store.add_subtask(int(parent["id"]), "Prepare docs")
+
+        reloaded = TaskStore(tmp_log_dir)
+        shortlisted = reloaded.get_shortlisted_subtasks()
+
+        assert shortlisted["title"].tolist() == ["Prepare docs"]
+
+    def test_auto_shortlist_skips_future_tasks(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        future_date = (date.today() + timedelta(days=3)).isoformat()
+        parent = store.add_task("Future task", TIME_SENSITIVE, due_date=future_date)
+        store.add_subtask(int(parent["id"]), "Not urgent yet")
+
+        reloaded = TaskStore(tmp_log_dir)
+
+        assert reloaded.get_shortlisted_subtasks().empty
+
+    def test_auto_shortlist_is_idempotent_for_existing_shortlisted_subtasks(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        parent = store.add_task("Today task", TIME_SENSITIVE, due_date=date.today().isoformat())
+        store.add_subtask(int(parent["id"]), "Prepare docs")
+        sub_id = int(store.subtasks.at[0, "sub_id"])
+        store.shortlist_subtask(sub_id)
+        first_added_at = store.subtasks.at[0, "shortlist_added_at"]
+
+        reloaded = TaskStore(tmp_log_dir)
+        shortlisted = reloaded.get_shortlisted_subtasks()
+
+        assert len(shortlisted) == 1
+        assert reloaded.subtasks.at[0, "shortlist_added_at"] == first_added_at
+
+    def test_toggle_task_spawns_next_daily_occurrence(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Daily check-in", TIME_SENSITIVE, due_date="2026-03-24", recurrence="daily")
+
+        store.toggle_task(1)
+
+        assert len(store.tasks) == 2
+        next_task = store.tasks.sort_values("id").iloc[-1]
+        assert next_task["task"] == "Daily check-in"
+        assert next_task["due_date"] == "2026-03-25"
+        assert bool(next_task["done"]) is False
+
+    def test_toggle_task_spawns_next_every_two_days_occurrence(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task(
+            "Alternate-day habit",
+            TIME_SENSITIVE,
+            due_date="2026-03-24",
+            recurrence="every_two_days",
+        )
+
+        store.toggle_task(1)
+
+        next_task = store.tasks.sort_values("id").iloc[-1]
+        assert next_task["due_date"] == "2026-03-26"
+
+    def test_toggle_task_spawns_next_biweekly_occurrence(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Biweekly review", TIME_SENSITIVE, due_date="2026-03-24", recurrence="biweekly")
+
+        store.toggle_task(1)
+
+        next_task = store.tasks.sort_values("id").iloc[-1]
+        assert next_task["due_date"] == "2026-04-07"
+
+    def test_toggle_task_with_no_recurrence_does_not_spawn_copy(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("One-off", TIME_SENSITIVE, due_date="2026-03-24", recurrence="none")
+
+        store.toggle_task(1)
+
+        assert len(store.tasks) == 1
+
+    def test_toggle_task_back_to_undone_does_not_spawn_duplicate(self, tmp_log_dir):
+        store = TaskStore(tmp_log_dir)
+        store.add_task("Weekly check-in", TIME_SENSITIVE, due_date="2026-03-24", recurrence="weekly")
+
+        store.toggle_task(1)
+        store.toggle_task(1)
+
+        assert len(store.tasks) == 2
 
 
 # ──────────────────────────────────────────

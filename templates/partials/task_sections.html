@@ -1,46 +1,10 @@
-{# All task sections: undone, created today, completed today #}
+{# Main task sections: undone tasks and time-sensitive calendar #}
 
-<h3>Current Undone Tasks</h3>
-<div class="task-columns-window">
-  {% include "partials/task_columns.html" %}
-</div>
-
-<div class="section-toggle" hx-get="/tasks/created-today?collapsed={{ 'false' if created_today_collapsed else 'true' }}"
-     hx-target="#created-today-section" hx-swap="innerHTML">
-  <h3>Tasks Created Today</h3>
-  <span style="font-size:1.2em;">
-    {% if created_today_collapsed %}▶ ({{ created_today|length }}){% else %}▼{% endif %}
-  </span>
-</div>
-<div id="created-today-section">
-  {% if not created_today_collapsed %}
-    <div class="task-columns-window">
-      {% with tasks=created_today, show_drag=False %}
-        {% include "partials/task_list.html" %}
-      {% endwith %}
-    </div>
-  {% endif %}
+<div class="well">
+  <h3>Current Undone Tasks</h3>
+  <div class="task-columns-window">
+    {% include "partials/task_columns.html" %}
+  </div>
 </div>
 
-<h3>Tasks Completed Today</h3>
-<div class="task-columns-window">
-  {% if completed_today %}
-    <div class="annotation-columns">
-      {% for ann in annotation_order %}
-        {% set ann_tasks = completed_today|selectattr("annotation", "eq", ann)|list %}
-        {% if ann_tasks %}
-          <div class="annotation-column">
-            <div class="annotation-title">{{ ann }}</div>
-            {% for t in ann_tasks %}
-              {% with task=t, show_drag=False %}
-                {% include "partials/task_card.html" %}
-              {% endwith %}
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endfor %}
-    </div>
-  {% else %}
-    <div class="empty-state">No tasks completed yet today</div>
-  {% endif %}
-</div>
+{% include "partials/calendar_section.html" %}

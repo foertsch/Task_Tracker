@@ -26,12 +26,59 @@ log() {
     echo "[$(date '+%H:%M:%S')] $1" >> "$LOG_FILE"
 }
 
+find_system_python() {
+    for path in \
+        "/usr/local/bin/python3" \
+        "/opt/homebrew/bin/python3" \
+        "/usr/bin/python3" \
+        "$(command -v python3 2>/dev/null)"
+    do
+        if [[ -n "$path" && -x "$path" ]]; then
+            echo "$path"
+            return 0
+        fi
+    done
+    return 1
+}
+
+repo_python_path() {
+    local repo_dir="$1"
+    echo "$repo_dir/.venv/bin/python"
+}
+
+ensure_runtime_python() {
+    local repo_dir="$1"
+    local venv_python
+    local sys_python=""
+
+    venv_python="$(repo_python_path "$repo_dir")"
+    if [[ -x "$venv_python" ]] && "$venv_python" - <<'PY' >/dev/null 2>&1
+import flask, pandas, matplotlib, scipy, aiohttp, bring_api  # noqa: F401
+PY
+    then
+        echo "$venv_python"
+        return 0
+    fi
+
+    sys_python="$(find_system_python || true)"
+    if [[ ! -x "$venv_python" ]]; then
+        if [[ -z "$sys_python" ]]; then
+            printf 'Could not find a usable Python 3 interpreter to create %s/.venv\n' "$repo_dir" >&2
+            return 1
+        fi
+        "$sys_python" -m venv "$repo_dir/.venv" >&2
+    fi
+
+    "$venv_python" -m pip install --upgrade pip >&2
+    "$venv_python" -m pip install -r "$repo_dir/requirements.txt" >&2
+    echo "$venv_python"
+}
+
 log "Starting launcher..."
 
 # Find the app bundle location (this script is inside .app/Contents/MacOS/)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-. "$APP_DIR/scripts/env.sh"
 
 log "App bundle dir: $APP_DIR"
 
@@ -75,7 +122,7 @@ if [[ ! -f "$app_script" ]]; then
 fi
 
 log "Ensuring repo virtual environment and runtime dependencies..."
-if ! PYTHON="$(ensure_runtime_env "$saved_dir" 2>>"$LOG_FILE")"; then
+if ! PYTHON="$(ensure_runtime_python "$saved_dir" 2>>"$LOG_FILE")"; then
     log "ERROR: Could not prepare Python runtime"
     osascript -e "display notification \"Could not prepare Python runtime\" with title \"Task Tracker Error\" subtitle \"Check ~/.tasktracker_logs/latest.log\""
     exit 1

@@ -11,7 +11,13 @@
   <script src="{{ url_for('static', filename='js/app.js', v=asset_version('js/app.js')) }}" defer></script>
 </head>
 <body>
-  <h1>Task Tracker</h1>
+  <div class="app-header">
+    <h1>Task Tracker</h1>
+    <div class="dark-mode-toggle header-toggle">
+      <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode(this)" checked>
+      <label for="dark-mode-toggle">Dark mode</label>
+    </div>
+  </div>
   {% block content %}{% endblock %}
 </body>
 </html>

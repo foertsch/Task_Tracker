@@ -26,6 +26,8 @@
   --ann-work: #d8f1e4;
   --ann-misc: #f0f0f0;
   --ann-shopping: #f5f5f5;
+  --ann-time-sensitive: #eadcf8;
+  --ann-time-sensitive-accent: #7b59a7;
 }
 
 [data-theme="dark"] {
@@ -53,6 +55,8 @@
   --ann-work: #1f5a3d;
   --ann-misc: #2f2f2f;
   --ann-shopping: #2f2f2f;
+  --ann-time-sensitive: #433550;
+  --ann-time-sensitive-accent: #d6c2f4;
 }
 
 /* ── Base ────────────────────────────────────── */
@@ -62,12 +66,24 @@ body {
   color: var(--text-color);
   font-family: 'Helvetica Neue', Arial, sans-serif;
   margin: 0;
-  padding: 20px;
+  padding: 12px;
 }
 
 h1, h2, h3, h4 {
   color: var(--heading-color);
   margin-top: 0;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.app-header h1 {
+  margin-bottom: 0;
 }
 
 /* ── Layout ──────────────────────────────────── */
@@ -76,8 +92,6 @@ h1, h2, h3, h4 {
   display: grid;
   grid-template-columns: 380px 1fr;
   gap: 24px;
-  max-width: 1400px;
-  margin: 0 auto;
 }
 
 .sidebar {
@@ -155,6 +169,7 @@ h1, h2, h3, h4 {
 .task-card-wrapper[data-annotation="Work"] { background-color: var(--ann-work); }
 .task-card-wrapper[data-annotation="Misc"] { background-color: var(--ann-misc); }
 .task-card-wrapper[data-annotation="Shopping list"] { background-color: var(--ann-shopping); }
+.task-card-wrapper[data-annotation="Time Sensitive"] { background-color: var(--ann-time-sensitive); }
 
 .task-card-row {
   display: flex;
@@ -169,6 +184,23 @@ h1, h2, h3, h4 {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid rgba(128, 128, 128, 0.15);
+}
+
+.due-date-badge,
+.recurrence-badge {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.due-date-badge.overdue {
+  background: color-mix(in srgb, var(--ann-time-sensitive-accent) 22%, white);
+  color: var(--card-text);
 }
 
 .subtask-count {
@@ -317,6 +349,141 @@ h1, h2, h3, h4 {
   margin: 0;
 }
 
+/* ── Time Sensitive calendar ───────────────── */
+
+#calendar-section {
+  margin-top: 24px;
+}
+
+.calendar-section-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.calendar-section-subtitle {
+  font-size: 0.9rem;
+  opacity: 0.75;
+}
+
+.calendar-section-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.calendar-strip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.calendar-strip.full-width {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow-x: visible;
+}
+
+.calendar-strip.compact {
+  display: flex;
+}
+
+.calendar-day {
+  position: relative;
+  min-width: 58px;
+  border: 1px solid var(--window-border);
+  background: var(--window-bg);
+  color: var(--text-color);
+  border-radius: 10px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.calendar-strip.full-width .calendar-day {
+  min-width: 0;
+  width: 100%;
+}
+
+.calendar-strip.compact .calendar-day {
+  min-width: 84px;
+  padding: 8px 6px;
+  gap: 1px;
+}
+
+.calendar-strip.compact .calendar-daynum {
+  font-size: 0.95rem;
+}
+
+.calendar-day.today {
+  border-color: #4a90d9;
+}
+
+.calendar-day.selected {
+  background: #4a90d9;
+  color: #ffffff;
+  border-color: #3a7bc8;
+}
+
+.calendar-day:hover {
+  background: var(--btn-hover);
+}
+
+.calendar-day.selected:hover {
+  background: #3a7bc8;
+}
+
+.calendar-weekday,
+.calendar-month {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.calendar-daynum {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.calendar-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--ann-time-sensitive-accent);
+  color: var(--well-bg);
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calendar-task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.calendar-task-list .task-card-wrapper {
+  width: min(100%, calc((100% - 24px) * 3 / 7));
+  box-sizing: border-box;
+  margin-bottom: 0;
+}
+
+.calendar-strip.compact + .calendar-task-list .task-card-wrapper {
+  width: 260px;
+}
+
 /* ── Shortlist ─────────────────────────────── */
 
 .shortlist-well {
@@ -329,7 +496,7 @@ h1, h2, h3, h4 {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 280px;
+  max-height: var(--shortlist-max-height, 280px);
   overflow-y: auto;
 }
 
@@ -419,17 +586,24 @@ textarea {
   font-size: 0.9em;
 }
 
+#time-sensitive-fields {
+  display: none;
+}
+
 /* ── Dark mode toggle ────────────────────────── */
 
 .dark-mode-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
 .dark-mode-toggle input[type="checkbox"] {
   width: auto;
+}
+
+.header-toggle {
+  flex-shrink: 0;
 }
 
 /* ── Workout cards ───────────────────────────── */
@@ -518,6 +692,36 @@ textarea {
   gap: 12px;
   flex-wrap: wrap;
   align-items: center;
+}
+
+@media (max-width: 960px) {
+  .app-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-section-header {
+    flex-direction: column;
+  }
+
+  .calendar-strip.full-width {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .calendar-task-list .task-card-wrapper,
+  .calendar-strip.compact + .calendar-task-list .task-card-wrapper {
+    width: 100%;
+  }
+
+  .chart-expanded {
+    width: calc(100vw - 24px);
+    padding: 16px;
+  }
 }
 
 .time-range-btns {

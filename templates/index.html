@@ -4,10 +4,7 @@
 <div class="app-layout">
   <!-- LEFT SIDEBAR -->
   <div class="sidebar">
-    <!-- Dark mode toggle -->
-    <div class="dark-mode-toggle">
-      <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode(this)" checked>
-      <label for="dark-mode-toggle">Dark mode</label>
+    <div id="shortlist-section" hx-get="/shortlist/section" hx-trigger="load" hx-swap="innerHTML">
     </div>
 
     <!-- Task entry -->
@@ -18,7 +15,7 @@
             hx-swap="innerHTML"
             hx-on::after-request="if(event.detail.successful){ this.reset(); resetAnnotationSelection(); }">
         <div class="form-group">
-          <input type="text" name="task" placeholder="Write a task" autocomplete="off">
+          <input type="text" name="task" placeholder="describe the project" autocomplete="off">
         </div>
         <div class="form-group">
           <label>Annotation:</label>
@@ -27,8 +24,26 @@
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Official')">Official</button>
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Work')">Work</button>
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Misc')">Misc</button>
+            <button type="button" class="btn" onclick="selectAnnotation(this, 'Time Sensitive')">Time Sensitive</button>
           </div>
           <input type="hidden" name="annotation" id="annotation-input" value="Personal">
+        </div>
+        <div id="time-sensitive-fields">
+          <div class="form-group">
+            <label for="due-date-input">Due Date:</label>
+            <input type="date" name="due_date" id="due-date-input">
+          </div>
+          <div class="form-group">
+            <label for="recurrence-input">Recurrence:</label>
+            <select name="recurrence" id="recurrence-input">
+              <option value="none">None</option>
+              <option value="daily">Daily</option>
+              <option value="every_two_days">Every 2 Days</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Bi-weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
         </div>
         <button type="submit" class="btn">Add Task</button>
       </form>
@@ -59,9 +74,6 @@
       </div>
     </div>
 
-    <div id="shortlist-section" hx-get="/shortlist/section" hx-trigger="load" hx-swap="innerHTML">
-    </div>
-
   </div>
 
   <!-- MAIN PANEL -->
@@ -83,6 +95,19 @@ function selectAnnotation(btn, value) {
   document.querySelectorAll('#annotation-btns .btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('annotation-input').value = value;
+  document.getElementById('time-sensitive-fields').style.display =
+    value === 'Time Sensitive' ? 'block' : 'none';
+  setDefaultTimeSensitiveDate();
+}
+
+function setDefaultTimeSensitiveDate() {
+  var dueDateInput = document.getElementById('due-date-input');
+  if (!dueDateInput) return;
+  var today = new Date();
+  var year = today.getFullYear();
+  var month = String(today.getMonth() + 1).padStart(2, '0');
+  var day = String(today.getDate()).padStart(2, '0');
+  dueDateInput.value = year + '-' + month + '-' + day;
 }
 
 function resetAnnotationSelection() {
@@ -92,6 +117,9 @@ function resetAnnotationSelection() {
     buttons[0].classList.add('active');
   }
   document.getElementById('annotation-input').value = 'Personal';
+  document.getElementById('time-sensitive-fields').style.display = 'none';
+  setDefaultTimeSensitiveDate();
+  document.getElementById('recurrence-input').value = 'none';
 }
 
 function loadTaskChart(btn, range) {
@@ -112,6 +140,10 @@ document.addEventListener('htmx:afterSwap', function(evt) {
       thumb.src = base + '?t=' + Date.now();
     }
   }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  setDefaultTimeSensitiveDate();
 });
 </script>
 {% endblock %}
