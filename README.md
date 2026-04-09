@@ -59,7 +59,15 @@ Startup script:
 
 The app runs at [http://127.0.0.1:7463](http://127.0.0.1:7463).
 
-On macOS you can also open `Task Tracker.app`.
+### macOS App Bundle
+
+On macOS you can also open `Task Tracker.app` after running setup.
+
+This app bundle is currently a convenience launcher for a configured repo checkout, not a fully self-contained packaged app. In practice that means:
+
+- run `./setup.sh` first
+- keep the repository files in place
+- use the app bundle as an alternative to `python app.py` or `./scripts/startup.sh`
 
 ### Windows
 
