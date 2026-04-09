@@ -28,8 +28,9 @@ RECURRENCE_INTERVAL_DAYS = {
 class TaskStore:
     """Manages tasks and subtasks with CSV persistence."""
 
-    def __init__(self, log_dir: str):
+    def __init__(self, log_dir: str, backup_dir: str | None = None):
         self.log_dir = log_dir
+        self.backup_dir = backup_dir
         self._tasks: pd.DataFrame | None = None
         self._subtasks: pd.DataFrame | None = None
         self._auto_shortlist_done = False
@@ -66,8 +67,8 @@ class TaskStore:
 
     def save(self):
         """Persist current state to today's CSV files."""
-        save_daily(self.tasks, self.log_dir, "tasks")
-        save_daily(self.subtasks, self.log_dir, "subtasks")
+        save_daily(self.tasks, self.log_dir, "tasks", backup_dir=self.backup_dir)
+        save_daily(self.subtasks, self.log_dir, "subtasks", backup_dir=self.backup_dir)
 
     # --- Task CRUD ---
 
@@ -76,7 +77,10 @@ class TaskStore:
         text: str,
         annotation: str,
         due_date: str = "",
+        due_time: str = "",
         recurrence: str = "none",
+        calendar_id: str = "",
+        calendar_name: str = "",
         skip_recent_duplicate_check: bool = False,
     ) -> dict | None:
         """Add a new task. Returns the new task dict, or None if duplicate."""
@@ -110,7 +114,14 @@ class TaskStore:
             "order": new_order,
             "done": False,
             "due_date": due_date,
+            "due_time": due_time,
             "recurrence": recurrence if recurrence else "none",
+            "calendar_id": calendar_id,
+            "calendar_name": calendar_name,
+            "calendar_event_id": "",
+            "calendar_sync_state": "none",
+            "calendar_last_error": "",
+            "last_synced_at": pd.NaT,
             "created_at": current_timestamp(),
             "completed_at": pd.NaT,
         }])
@@ -145,14 +156,27 @@ class TaskStore:
                     row["task"],
                     TIME_SENSITIVE,
                     due_date=next_due,
+                    due_time=row["due_time"],
                     recurrence=row["recurrence"],
+                    calendar_id=str(row.get("calendar_id", "") or ""),
+                    calendar_name=str(row.get("calendar_name", "") or ""),
                     skip_recent_duplicate_check=True,
                 )
 
         return new_done
 
+    def archive_task(self, task_id: int) -> bool:
+        """Archive a task so it is hidden from all views. Returns True if found."""
+        df = self.tasks
+        idx = df.index[df["id"] == task_id]
+        if len(idx) != 1:
+            return False
+        df.at[idx[0], "archived"] = True
+        self.save()
+        return True
+
     def delete_task(self, task_id: int) -> bool:
-        """Delete a task and its subtasks. Returns True if found."""
+        """Permanently delete a task and its subtasks. Returns True if found."""
         df = self.tasks
         if task_id not in df["id"].values:
             return False
@@ -164,6 +188,76 @@ class TaskStore:
         self.save()
         return True
 
+    def get_task(self, task_id: int) -> dict | None:
+        """Return a single task row as a plain dict."""
+        row = self.tasks[self.tasks["id"] == task_id]
+        if row.empty:
+            return None
+        return row.iloc[0].to_dict()
+
+    def update_calendar_sync(
+        self,
+        task_id: int,
+        *,
+        calendar_id: str,
+        calendar_name: str,
+        calendar_event_id: str,
+        calendar_sync_state: str,
+        calendar_last_error: str = "",
+        last_synced_at: pd.Timestamp | None = None,
+    ) -> bool:
+        """Persist calendar sync metadata for a task."""
+        df = self.tasks
+        idx = df.index[df["id"] == task_id]
+        if len(idx) != 1:
+            return False
+
+        i = idx[0]
+        df.at[i, "calendar_id"] = calendar_id
+        df.at[i, "calendar_name"] = calendar_name
+        df.at[i, "calendar_event_id"] = calendar_event_id
+        df.at[i, "calendar_sync_state"] = calendar_sync_state
+        df.at[i, "calendar_last_error"] = calendar_last_error
+        df.at[i, "last_synced_at"] = last_synced_at if last_synced_at is not None else current_timestamp()
+        self.save()
+        return True
+
+    def update_time_sensitive_schedule(
+        self,
+        task_id: int,
+        *,
+        due_date: str,
+        due_time: str,
+    ) -> bool:
+        """Update the schedule fields for a Time Sensitive task."""
+        df = self.tasks
+        idx = df.index[df["id"] == task_id]
+        if len(idx) != 1:
+            return False
+
+        i = idx[0]
+        if str(df.at[i, "annotation"]) != TIME_SENSITIVE:
+            return False
+
+        df.at[i, "due_date"] = due_date.strip()
+        df.at[i, "due_time"] = due_time.strip()
+        self.save()
+        return True
+
+    def mark_calendar_sync_error(self, task_id: int, error_message: str) -> bool:
+        """Store a calendar sync error without clearing prior successful metadata."""
+        existing = self.get_task(task_id)
+        if existing is None:
+            return False
+        return self.update_calendar_sync(
+            task_id,
+            calendar_id=str(existing.get("calendar_id", "") or ""),
+            calendar_name=str(existing.get("calendar_name", "") or ""),
+            calendar_event_id=str(existing.get("calendar_event_id", "") or ""),
+            calendar_sync_state="error",
+            calendar_last_error=error_message,
+        )
+
     def reorder_tasks(self, annotation: str, ordered_ids: list[int]):
         """Set new order for tasks within an annotation group."""
         df = self.tasks
@@ -174,23 +268,26 @@ class TaskStore:
 
     # --- Filtered views ---
 
+    def _active(self) -> pd.DataFrame:
+        """Return non-archived tasks."""
+        return self.tasks[~self.tasks["archived"]]
+
     def get_undone(self) -> pd.DataFrame:
-        """Get all undone tasks (excluding Time Sensitive), ordered by annotation group and order."""
-        df = self.tasks[
-            ~self.tasks["done"] & (self.tasks["annotation"] != TIME_SENSITIVE)
-        ].copy()
+        """Get all undone, non-archived tasks (excluding Time Sensitive), ordered by annotation group and order."""
+        df = self._active()
+        df = df[~df["done"] & (df["annotation"] != TIME_SENSITIVE)].copy()
         return df.sort_values(["annotation", "order"])
 
     def get_created_today(self) -> pd.DataFrame:
-        """Get tasks created today."""
+        """Get non-archived tasks created today."""
         today = pd.Timestamp.now().normalize()
-        df = self.tasks.copy()
+        df = self._active().copy()
         return df[df["created_at"].dt.normalize() == today]
 
     def get_completed_today(self) -> pd.DataFrame:
-        """Get tasks completed today."""
+        """Get non-archived tasks completed today."""
         today = pd.Timestamp.now().normalize()
-        df = self.tasks.copy()
+        df = self._active().copy()
         return df[
             df["done"]
             & df["completed_at"].notna()
@@ -253,10 +350,9 @@ class TaskStore:
         return due == target_date
 
     def get_time_sensitive_undone(self) -> pd.DataFrame:
-        """Get undone Time Sensitive tasks sorted by due date."""
-        df = self.tasks[
-            ~self.tasks["done"] & (self.tasks["annotation"] == TIME_SENSITIVE)
-        ].copy()
+        """Get undone, non-archived Time Sensitive tasks sorted by due date."""
+        df = self._active()
+        df = df[~df["done"] & (df["annotation"] == TIME_SENSITIVE)].copy()
         return df.sort_values("due_date", na_position="last")
 
     def get_tasks_for_date(self, target_date: date) -> pd.DataFrame:
@@ -325,6 +421,7 @@ class TaskStore:
         ts_mask = (
             (df["annotation"] == TIME_SENSITIVE)
             & ~df["done"]
+            & ~df["archived"]
             & df["due_date"].isin(due_dates)
         )
         if not ts_mask.any():
@@ -350,7 +447,7 @@ class TaskStore:
 
         st.loc[subs_mask, "shortlisted"] = True
         st.loc[subs_mask, "shortlist_added_at"] = current_timestamp()
-        save_daily(st, self.log_dir, "subtasks")
+        save_daily(st, self.log_dir, "subtasks", backup_dir=self.backup_dir)
 
     # --- Subtask CRUD ---
 
@@ -447,10 +544,10 @@ class TaskStore:
         if shortlisted.empty:
             return shortlisted
 
-        task_context = self.tasks[["id", "task", "annotation"]].rename(
+        task_context = self._active()[["id", "task", "annotation"]].rename(
             columns={"id": "parent_id", "task": "parent_task", "annotation": "parent_annotation"}
         )
-        shortlisted = shortlisted.merge(task_context, on="parent_id", how="left")
+        shortlisted = shortlisted.merge(task_context, on="parent_id", how="inner")
         shortlisted = shortlisted[shortlisted["parent_annotation"] != "Shopping list"]
         shortlisted = shortlisted.sort_values(
             ["shortlist_added_at", "created_at"],

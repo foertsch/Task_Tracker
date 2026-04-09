@@ -20,10 +20,22 @@ resolve_runtime_python() {
     ' bash "$1"
 }
 
-config_file="$HOME/.tasktracker_config"
-selected_dir=""
+STATE_DIR="$REPO_DIR/.tasktracker_state"
+mkdir -p "$STATE_DIR"
 
-# Check if we have a saved directory that still exists
+preferred_state_dir="$HOME"
+if [[ ! -d "$preferred_state_dir" ]] || [[ ! -w "$preferred_state_dir" ]]; then
+    preferred_state_dir="$STATE_DIR"
+fi
+
+config_file="$preferred_state_dir/.tasktracker_config"
+PID_FILE="$preferred_state_dir/.tasktracker.pid"
+MPLCONFIGDIR="$STATE_DIR/matplotlib"
+mkdir -p "$MPLCONFIGDIR"
+export MPLCONFIGDIR
+
+selected_dir="$REPO_DIR"
+
 if [[ -f "$config_file" ]]; then
     saved_dir="$(cat "$config_file")"
     if [[ -d "$saved_dir" ]]; then
@@ -31,46 +43,18 @@ if [[ -f "$config_file" ]]; then
         printf 'Using saved directory: %s\n' "$selected_dir"
     else
         printf 'Saved directory no longer exists: %s\n' "$saved_dir"
-        rm "$config_file"
+        rm -f "$config_file"
     fi
 fi
-
-# If no saved directory, use the repo directory where this script lives
-if [[ -z "$selected_dir" ]]; then
-    if [[ -d "$REPO_DIR" ]]; then
-        printf 'Using script location: %s\n' "$REPO_DIR"
-        selected_dir="$REPO_DIR"
-    fi
-fi
-
-# If still no directory (shouldn't happen), prompt for one
-while [[ -z "$selected_dir" ]]; do
-    if [[ "$(uname -s)" == "Darwin" ]]; then
-        if input_dir="$(osascript -e 'POSIX path of (choose folder with prompt "Select the Task Tracker directory:")' 2>/dev/null)"; then
-            input_dir="${input_dir%/}"
-        else
-            printf 'No directory selected. Please try again.\n'
-            continue
-        fi
-    else
-        read -r -p "Enter the Task Tracker directory: " input_dir
-    fi
-
-    if [[ -d "$input_dir" ]]; then
-        selected_dir="$input_dir"
-    else
-        printf 'Directory not found: %s\n' "$input_dir"
-    fi
-done
-
-# Save the selected directory for next time
-echo "$selected_dir" > "$config_file"
 
 printf 'Using directory: %s\n' "$selected_dir"
 cd "$selected_dir"
 
+if ! printf '%s\n' "$selected_dir" > "$config_file" 2>/dev/null; then
+    printf 'Warning: could not persist the preferred Task Tracker directory.\n'
+fi
+
 PORT=7463
-PID_FILE="$HOME/.tasktracker.pid"
 
 # Kill any existing process on the port
 if lsof -ti:$PORT >/dev/null 2>&1; then
@@ -84,12 +68,16 @@ if [[ -f "app.py" ]]; then
         printf 'Starting Task Tracker (Flask)...\n'
         printf 'App will be available at: http://127.0.0.1:%s\n' "$PORT"
 
-        # Open browser after a short delay
-        (sleep 2 && open "http://127.0.0.1:$PORT") &
+        # Open browser after a short delay when available, but don't fail startup if this is blocked.
+        if command -v open >/dev/null 2>&1; then
+            (sleep 2 && open "http://127.0.0.1:$PORT" >/dev/null 2>&1 || true) &
+        fi
 
         "$PYTHON" app.py &
         APP_PID=$!
-        echo "$APP_PID" > "$PID_FILE"
+        if ! printf '%s\n' "$APP_PID" > "$PID_FILE" 2>/dev/null; then
+            printf 'Warning: could not write PID file at %s\n' "$PID_FILE"
+        fi
         wait "$APP_PID"
         exit_code=$?
         rm -f "$PID_FILE"

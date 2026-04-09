@@ -8,12 +8,13 @@ from pathlib import Path
 
 from flask import Flask
 
-from config import ENABLE_AUTO_SHUTDOWN, HOST, LOG_DIR, PORT
+from config import BACKUP_DIR, DEBUG, ENABLE_AUTO_SHUTDOWN, HOST, LOG_DIR, PORT
 
 
 def create_app() -> Flask:
     app = Flask(__name__)
     app.config["LOG_DIR"] = LOG_DIR
+    app.config["BACKUP_DIR"] = BACKUP_DIR
     app.config["ENABLE_AUTO_SHUTDOWN"] = ENABLE_AUTO_SHUTDOWN
 
     static_dir = Path(app.static_folder)
@@ -28,7 +29,9 @@ def create_app() -> Flask:
     @app.context_processor
     def inject_asset_version():
         return {
-            "asset_version": lambda rel_path: asset_versions.get(rel_path, 0)
+            "asset_version": lambda rel_path: asset_versions.get(rel_path, 0),
+            "data_storage_path": app.config["LOG_DIR"],
+            "backup_storage_path": app.config.get("BACKUP_DIR"),
         }
 
     # Register blueprints
@@ -59,4 +62,4 @@ def create_app() -> Flask:
 
 if __name__ == "__main__":
     app = create_app()
-    app.run(host=HOST, port=PORT, debug=True)
+    app.run(host=HOST, port=PORT, debug=DEBUG)

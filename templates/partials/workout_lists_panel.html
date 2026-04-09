@@ -1,0 +1,29 @@
+<div id="workout-lists-panel"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div>
+    <h3>Today's Workouts</h3>
+    <div class="task-columns-window">
+      {% if today_workouts %}
+        {% for w in today_workouts %}
+          {% with workout=w %}
+            {% include "partials/workout_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No workouts today yet</div>
+      {% endif %}
+    </div>
+
+    <h3>Completed Workouts</h3>
+    <div class="task-columns-window">
+      {% if completed_workouts %}
+        {% for w in completed_workouts %}
+          {% with workout=w %}
+            {% include "partials/workout_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">No completed workouts today</div>
+      {% endif %}
+    </div>
+  </div>
+</div>

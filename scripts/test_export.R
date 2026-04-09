@@ -3,7 +3,7 @@ dir <- dirname(getSourceEditorContext()$path)
 
 
 # Path to python script
-python_script <- paste0(dir,"/export_to_notes.py")
+python_script <- paste0(dir,"/maintenance/export_to_notes.py")
 
 print(python_script)
 

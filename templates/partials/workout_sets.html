@@ -7,13 +7,13 @@
     <div class="subtask-row">
       <button class="task-action delete"
               hx-delete="/workout-sets/{{ s.set_id }}"
-              hx-target="#workout-section"
-              hx-swap="innerHTML">✕</button>
+              hx-target="#workout-lists-panel"
+              hx-swap="outerHTML">✕</button>
 
       <button class="task-toggle"
               hx-post="/workout-sets/{{ s.set_id }}/toggle"
-              hx-target="#workout-section"
-              hx-swap="innerHTML">{% if s.done %}☑{% else %}☐{% endif %}</button>
+              hx-target="#workout-lists-panel"
+              hx-swap="outerHTML">{% if s.done %}☑{% else %}☐{% endif %}</button>
 
       <span class="subtask-title {{ 'done' if s.done else '' }}">{{ s.label }}</span>
     </div>

@@ -41,6 +41,10 @@ echo ""
 echo "3. Setting script permissions..."
 chmod +x scripts/startup.sh
 chmod +x "Task Tracker.app/Contents/MacOS/Task Tracker"
+chmod +x .githooks/pre-push 2>/dev/null || true
+if git rev-parse --git-dir >/dev/null 2>&1; then
+    git config core.hooksPath .githooks || true
+fi
 echo "   Permissions set"
 
 echo ""

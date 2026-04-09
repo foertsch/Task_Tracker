@@ -1,10 +1,20 @@
 {# Main task sections: undone tasks and time-sensitive calendar #}
 
 <div class="well">
-  <h3>Current Undone Tasks</h3>
+  <div class="task-section-header">
+    <h3>Current Undone Tasks</h3>
+    <input id="task-filter-input"
+           class="task-filter-input"
+           type="search"
+           placeholder="Filter tasks…"
+           autocomplete="off"
+           oninput="filterTaskCards(this.value)">
+  </div>
   <div class="task-columns-window">
     {% include "partials/task_columns.html" %}
   </div>
 </div>
 
 {% include "partials/calendar_section.html" %}
+
+{% include "partials/weekly_summary.html" %}

@@ -53,8 +53,7 @@
     <input type="text" name="title"
            placeholder="{{ 'New item' if task.annotation == 'Shopping list' else 'New subtask' }}"
            autocomplete="off">
-    <button type="submit" class="btn">
-      {{ "Add Item" if task.annotation == "Shopping list" else "Add Subtask" }}
-    </button>
+    <button type="submit" class="btn"
+            title="{{ 'Add item' if task.annotation == 'Shopping list' else 'Add subtask' }}">+</button>
   </form>
 </div>

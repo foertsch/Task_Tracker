@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 import os
 import tempfile
+from types import SimpleNamespace
 
 import pytest
 
 from app import create_app
 from routes import bring as bring_routes
+from routes import tasks as task_routes
 
 
 @pytest.fixture
@@ -38,8 +40,17 @@ class TestPageLoading:
         assert b"Task Tracker" in r.data
         assert b"Time Sensitive" in r.data
         assert b"due_date" in r.data
+        assert b"due_time" in r.data
         assert r.data.index(b'id="shortlist-section"') < r.data.index(b"<h3>Add Task</h3>")
         assert b"describe the project" in r.data
+        assert b"Data storage" in r.data
+        assert b"Backup storage" in r.data
+
+    def test_index_task_chart_uses_cache_busted_urls_for_thumbnail_and_hover(self, client):
+        r = client.get("/")
+
+        assert r.status_code == 200
+        assert r.data.count(b"/analytics/task-history?range=2weeks&t=") >= 2
 
     def test_task_sections(self, client):
         r = client.get("/tasks/sections")
@@ -83,10 +94,29 @@ class TestTaskRoutes:
         assert r.status_code == 200
 
     def test_delete_task(self, client):
-        client.post("/tasks", data={"task": "Delete me", "annotation": "Misc"})
+        client.post("/tasks", data={"task": "Archive me", "annotation": "Misc"})
         r = client.delete("/tasks/1")
         assert r.status_code == 200
-        assert b"Delete me" not in r.data
+        assert b"Archive me" not in r.data
+
+    def test_delete_archives_not_destroys(self, client, app):
+        client.post("/tasks", data={"task": "Archive me", "annotation": "Personal"})
+        client.delete("/tasks/1")
+        with app.app_context():
+            store = task_routes._get_store()
+            assert len(store.tasks) == 1
+            assert bool(store.tasks.at[0, "archived"]) is True
+
+    def test_task_card_shows_subtask_progress_bar(self, client):
+        client.post("/tasks", data={"task": "Parent", "annotation": "Personal"})
+        client.post("/tasks/1/subtasks", data={"title": "Sub A"})
+        client.post("/tasks/1/subtasks", data={"title": "Sub B"})
+        client.post("/subtasks/1/toggle")
+
+        r = client.get("/tasks/sections")
+        assert r.status_code == 200
+        assert b"subtask-progress" in r.data
+        assert b"1/2" in r.data
 
     def test_reorder_tasks(self, client):
         client.post("/tasks", data={"task": "A", "annotation": "Personal"})
@@ -102,6 +132,7 @@ class TestTaskRoutes:
                 "task": "Renew license",
                 "annotation": "Time Sensitive",
                 "due_date": due_today,
+                "due_time": "09:30",
                 "recurrence": "weekly",
             },
         )
@@ -109,6 +140,7 @@ class TestTaskRoutes:
         assert b"Renew license" in r.data
         assert b"Time Sensitive" in r.data
         assert b"Due Today" in r.data
+        assert b"9:30" in r.data
         assert b"Weekly" in r.data
 
     def test_calendar_section_loads(self, client):
@@ -209,6 +241,394 @@ class TestTaskRoutes:
         assert r.status_code == 200
         assert b"Every 2 Days" in r.data
 
+    def test_calendar_sync_form_loads_available_calendars(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        class StubCalendarService:
+            def get_calendar_choices(self):
+                return [
+                    SimpleNamespace(identifier="Task Tracker", name="Task Tracker"),
+                    SimpleNamespace(identifier="Work", name="Work"),
+                ]
+
+        monkeypatch.setattr(task_routes, "_get_calendar_service", lambda: StubCalendarService())
+
+        r = client.get("/tasks/1/calendar-sync?card_id=task-card-calendar-1")
+
+        assert r.status_code == 200
+        assert b"Task Tracker" in r.data
+        assert b"Work" in r.data
+        assert b'name="calendar_name"' in r.data
+
+    def test_calendar_sync_form_uses_preferred_calendar_cookie(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        class StubCalendarService:
+            def get_calendar_choices(self):
+                return [
+                    SimpleNamespace(identifier="Task Tracker", name="Task Tracker"),
+                    SimpleNamespace(identifier="Work", name="Work"),
+                ]
+
+        monkeypatch.setattr(task_routes, "_get_calendar_service", lambda: StubCalendarService())
+        client.set_cookie("preferred_calendar_name", "Work")
+
+        r = client.get("/tasks/1/calendar-sync?card_id=task-card-calendar-1")
+
+        assert r.status_code == 200
+        assert b'<option value="Work" selected>' in r.data
+
+    def test_schedule_edit_form_loads_for_time_sensitive_task(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": "2026-03-24",
+                "due_time": "09:00",
+            },
+        )
+
+        r = client.get("/tasks/1/schedule-edit?card_id=task-card-calendar-1")
+
+        assert r.status_code == 200
+        assert b'name="due_date"' in r.data
+        assert b'value="2026-03-24"' in r.data
+        assert b'name="due_time"' in r.data
+        assert b'value="09:00"' in r.data
+
+    def test_calendar_sync_updates_task_card(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        def run_inline(log_dir, task_id, calendar_name):
+            assert calendar_name == "Task Tracker"
+            store = task_routes.TaskStore(log_dir)
+            store.update_calendar_sync(
+                task_id,
+                calendar_id="Task Tracker",
+                calendar_name="Task Tracker",
+                calendar_event_id="event-123",
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+
+        monkeypatch.setattr(task_routes, "_start_calendar_sync_job", run_inline)
+
+        r = client.post(
+            "/tasks/1/calendar-sync",
+            data={"calendar_name": "Task Tracker", "card_id": "task-card-calendar-1"},
+        )
+        status = client.get("/tasks/1/calendar-sync/status?card_id=task-card-calendar-1")
+
+        assert r.status_code == 200
+        assert b"Syncing to Calendar in the background..." in r.data
+        assert status.status_code == 200
+        assert b"Calendar: Task Tracker" in status.data
+
+    def test_calendar_sync_error_renders_on_task_card(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        def run_inline(log_dir, task_id, calendar_name):
+            store = task_routes.TaskStore(log_dir)
+            store.mark_calendar_sync_error(task_id, "Calendar permission denied")
+
+        monkeypatch.setattr(task_routes, "_start_calendar_sync_job", run_inline)
+
+        r = client.post(
+            "/tasks/1/calendar-sync",
+            data={"calendar_name": "Task Tracker", "card_id": "task-card-calendar-1"},
+        )
+        status = client.get("/tasks/1/calendar-sync/status?card_id=task-card-calendar-1")
+
+        assert r.status_code == 200
+        assert b"Syncing to Calendar in the background..." in r.data
+        assert status.status_code == 200
+        assert b"Calendar sync failed: Calendar permission denied" in status.data
+
+    def test_calendar_sync_returns_immediate_syncing_state(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        started = []
+
+        def do_nothing(log_dir, task_id, calendar_name):
+            started.append((log_dir, task_id, calendar_name))
+
+        monkeypatch.setattr(task_routes, "_start_calendar_sync_job", do_nothing)
+
+        r = client.post(
+            "/tasks/1/calendar-sync",
+            data={"calendar_name": "Task Tracker", "card_id": "task-card-calendar-1"},
+        )
+
+        assert r.status_code == 200
+        assert b"Syncing to Calendar in the background..." in r.data
+        assert started and started[0][1:] == (1, "Task Tracker")
+        cookie_values = [value for key, value in r.headers if key.lower() == "set-cookie"]
+        assert any("preferred_calendar_name=" in value and "Task" in value and "Tracker" in value for value in cookie_values)
+
+    def test_calendar_sync_status_returns_204_while_syncing(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        app = client.application
+        with app.app_context():
+            store = task_routes._get_store()
+            store.update_calendar_sync(
+                1,
+                calendar_id="",
+                calendar_name="Task Tracker",
+                calendar_event_id="",
+                calendar_sync_state="syncing",
+                calendar_last_error="",
+            )
+
+        r = client.get("/tasks/1/calendar-sync/status?card_id=task-card-calendar-1")
+
+        assert r.status_code == 204
+
+    def test_updating_synced_schedule_updates_calendar_event(self, client, monkeypatch):
+        future = (date.today() + timedelta(days=5)).isoformat()
+        new_due = (date.today() + timedelta(days=6)).isoformat()
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": future,
+                "due_time": "09:00",
+            },
+        )
+
+        app = client.application
+        with app.app_context():
+            store = task_routes._get_store()
+            store.update_calendar_sync(
+                1,
+                calendar_id="Task Tracker",
+                calendar_name="Task Tracker",
+                calendar_event_id="event-123",
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+
+        updated = []
+
+        class StubCalendarService:
+            @staticmethod
+            def _event_window_for_task(task):
+                return ("start", "end")
+
+            def update_event_schedule(self, calendar_name, event_id, title, start_at, end_at):
+                updated.append((calendar_name, event_id, title, start_at, end_at))
+
+        monkeypatch.setattr(task_routes, "_get_calendar_service", lambda: StubCalendarService())
+
+        r = client.post(
+            "/tasks/1/schedule",
+            data={
+                "due_date": new_due,
+                "due_time": "14:30",
+                "card_id": "task-card-calendar-1",
+            },
+        )
+
+        assert r.status_code == 200
+        assert ("Task Tracker", "event-123", "Prepare slides", "start", "end") in updated
+        assert b"14:30" in r.data
+
+    def test_updating_unsynced_schedule_updates_task_only(self, client):
+        future = (date.today() + timedelta(days=5)).isoformat()
+        new_due = (date.today() + timedelta(days=7)).isoformat()
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": future,
+                "due_time": "09:00",
+            },
+        )
+
+        r = client.post(
+            "/tasks/1/schedule",
+            data={
+                "due_date": new_due,
+                "due_time": "",
+                "card_id": "task-card-calendar-1",
+            },
+        )
+
+        assert r.status_code == 200
+        assert b"9:00" not in r.data
+
+    def test_toggle_synced_task_renames_calendar_event(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        app = client.application
+        with app.app_context():
+            store = task_routes._get_store()
+            store.update_calendar_sync(
+                1,
+                calendar_id="Task Tracker",
+                calendar_name="Task Tracker",
+                calendar_event_id="event-123",
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+
+        events = []
+
+        class StubCalendarService:
+            def rename_event_done(self, calendar_name, event_id, title):
+                events.append(("done", calendar_name, event_id, title))
+
+            def restore_event_title(self, calendar_name, event_id, title):
+                events.append(("restore", calendar_name, event_id, title))
+
+        monkeypatch.setattr(task_routes, "_get_calendar_service", lambda: StubCalendarService())
+
+        r1 = client.post("/tasks/1/toggle")
+        r2 = client.post("/tasks/1/toggle")
+
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert ("done", "Task Tracker", "event-123", "Prepare slides") in events
+        assert ("restore", "Task Tracker", "event-123", "Prepare slides") in events
+
+    def test_toggle_recurring_synced_task_spawns_unsynced_follow_up_instance(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Weekly review",
+                "annotation": "Time Sensitive",
+                "due_date": "2026-03-24",
+                "due_time": "09:00",
+                "recurrence": "weekly",
+            },
+        )
+
+        app = client.application
+        with app.app_context():
+            store = task_routes._get_store()
+            store.update_calendar_sync(
+                1,
+                calendar_id="Task Tracker",
+                calendar_name="Task Tracker",
+                calendar_event_id="event-123",
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+
+        class StubCalendarService:
+            def rename_event_done(self, calendar_name, event_id, title):
+                return None
+
+        monkeypatch.setattr(task_routes, "_get_calendar_service", lambda: StubCalendarService())
+
+        r = client.post("/tasks/1/toggle")
+
+        assert r.status_code == 200
+        with app.app_context():
+            store = task_routes._get_store()
+            next_task = store.tasks[store.tasks["done"] == False].iloc[0]
+        assert next_task["task"] == "Weekly review"
+        assert next_task["due_date"] == "2026-03-31"
+        assert next_task["calendar_name"] == "Task Tracker"
+        assert next_task["calendar_event_id"] == ""
+        assert next_task["calendar_sync_state"] == "none"
+
+    def test_delete_synced_task_removes_calendar_event(self, client, monkeypatch):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Prepare slides",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+            },
+        )
+
+        app = client.application
+        with app.app_context():
+            store = task_routes._get_store()
+            store.update_calendar_sync(
+                1,
+                calendar_id="Task Tracker",
+                calendar_name="Task Tracker",
+                calendar_event_id="event-123",
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+
+        deleted = []
+
+        monkeypatch.setattr(
+            task_routes,
+            "_start_calendar_delete_job",
+            lambda log_dir, calendar_name, event_id: deleted.append((log_dir, calendar_name, event_id)),
+        )
+
+        r = client.delete("/tasks/1")
+
+        assert r.status_code == 200
+        assert deleted and deleted[0][1:] == ("Task Tracker", "event-123")
+        assert b"Prepare slides" not in r.data
+
 
 # ── Subtask routes ───────────────────────────────
 
@@ -256,7 +676,25 @@ class TestSubtaskRoutes:
         r = client.get("/shortlist/section")
         assert r.status_code == 200
         assert b"Prepare slides" in r.data
-        assert b"Due today" in r.data
+        assert b"Today" in r.data
+
+    def test_shortlist_section_shows_due_time_for_timed_time_sensitive_tasks(self, client):
+        client.post(
+            "/tasks",
+            data={
+                "task": "Morning check-in",
+                "annotation": "Time Sensitive",
+                "due_date": date.today().isoformat(),
+                "due_time": "09:00",
+                "recurrence": "none",
+            },
+        )
+
+        r = client.get("/shortlist/section")
+
+        assert r.status_code == 200
+        assert b"Morning check-in" in r.data
+        assert b"Today @ 9:00" in r.data
 
     def test_shortlist_subtask_updates_sidebar(self, client):
         client.post("/tasks", data={"task": "Parent", "annotation": "Personal"})
@@ -308,6 +746,9 @@ class TestWorkoutRoutes:
         })
         assert r.status_code == 200
         assert b"Pushups" in r.data
+        assert b"Today's Workouts" in r.data
+        assert b"/analytics/workout-history?range=2weeks&t=" in r.data
+        assert b'id="workout-form-panel"' in r.data
 
     def test_add_basketball(self, client):
         r = client.post("/workouts", data={
@@ -317,6 +758,58 @@ class TestWorkoutRoutes:
         })
         assert r.status_code == 200
         assert b"Basketball" in r.data
+        assert b"30 min" in r.data
+
+    def test_add_gym_pull_ups(self, client):
+        r = client.post("/workouts", data={
+            "workout_type": "Gym workout",
+            "exercise": "Pull ups",
+            "reps": "8",
+            "set_count": "3",
+            "notes": "strict form",
+        })
+
+        assert r.status_code == 200
+        assert b"Gym workout" in r.data
+        assert b"Pull ups" in r.data
+        assert b"8 reps" in r.data
+
+    def test_add_gym_rowing(self, client):
+        r = client.post("/workouts", data={
+            "workout_type": "Gym workout",
+            "exercise": "Rowing",
+            "distance_km": "2.5",
+            "notes": "steady effort",
+        })
+
+        assert r.status_code == 200
+        assert b"Gym workout" in r.data
+        assert b"Rowing" in r.data
+        assert b"2.5 km" in r.data
+
+    def test_add_workout_validation_error_stays_local_to_form_panel(self, client):
+        r = client.post("/workouts", data={
+            "workout_type": "Basketball",
+            "duration": "",
+            "notes": "pickup game",
+        })
+
+        assert r.status_code == 200
+        assert b"Duration is required." in r.data
+        assert b'id="workout-form-panel"' in r.data
+        assert b"id=\"workout-lists-panel\"" not in r.data
+
+    def test_add_gym_rowing_validation_error_stays_local_to_form_panel(self, client):
+        r = client.post("/workouts", data={
+            "workout_type": "Gym workout",
+            "exercise": "Rowing",
+            "distance_km": "",
+        })
+
+        assert r.status_code == 200
+        assert b"Distance rowed is required." in r.data
+        assert b'id="workout-form-panel"' in r.data
+        assert b"id=\"workout-lists-panel\"" not in r.data
 
     def test_toggle_workout(self, client):
         client.post("/workouts", data={
@@ -325,6 +818,9 @@ class TestWorkoutRoutes:
         })
         r = client.post("/workouts/1/toggle")
         assert r.status_code == 200
+        assert b"No workouts today yet" in r.data
+        assert b"Completed Workouts" in r.data
+        assert b"Basketball" in r.data
 
     def test_delete_workout(self, client):
         client.post("/workouts", data={
@@ -333,6 +829,36 @@ class TestWorkoutRoutes:
         })
         r = client.delete("/workouts/1")
         assert r.status_code == 200
+        assert b"No workouts today yet" in r.data
+
+    def test_toggle_last_home_workout_set_moves_workout_to_completed(self, client):
+        client.post("/workouts", data={
+            "workout_type": "Home workout",
+            "exercise": "Pushups",
+            "reps": "10",
+            "set_count": "1",
+        })
+
+        r = client.post("/workout-sets/1/toggle")
+
+        assert r.status_code == 200
+        assert b"No workouts today yet" in r.data
+        assert b"Completed Workouts" in r.data
+        assert b"Pushups" in r.data
+
+    def test_workout_section_chart_src_changes_after_add(self, client):
+        before = client.get("/workouts/section")
+        client.post("/workouts", data={
+            "workout_type": "Basketball",
+            "duration": "30",
+        })
+        after = client.get("/workouts/section")
+
+        assert before.status_code == 200
+        assert after.status_code == 200
+        assert b"/analytics/workout-history?range=2weeks&t=" in before.data
+        assert b"/analytics/workout-history?range=2weeks&t=" in after.data
+        assert before.data != after.data
 
 
 # ── Bring routes ────────────────────────────────
@@ -454,6 +980,107 @@ class TestBringRoutes:
         remove_response = client.post("/bring/remove", data={"item_name": "Milk/2%"})
         assert remove_response.status_code == 200
         assert calls[1] == ("remove", "Milk/2%")
+
+
+# ── Calendar background jobs ─────────────────────
+
+
+class TestCalendarSyncJobBackend:
+    """Test _run_calendar_sync_job and _run_calendar_delete_job directly."""
+
+    def test_run_sync_job_marks_synced_on_success(self, tmp_path, monkeypatch):
+        from routes.tasks import _run_calendar_sync_job
+        from services.calendar_service import CalendarService
+
+        log_dir = str(tmp_path)
+        store = task_routes.TaskStore(log_dir)
+        store.add_task(
+            "Prepare slides",
+            "Time Sensitive",
+            due_date=date.today().isoformat(),
+            due_time="11:00",
+        )
+        task_id = int(store.tasks.iloc[-1]["id"])
+
+        def fake_runner(script):
+            if "calendarNames" in script:
+                return "Task Tracker"
+            return "evt-synced-1"
+
+        monkeypatch.setattr(
+            task_routes,
+            "CalendarService",
+            lambda log_dir: CalendarService(log_dir, runner=fake_runner),
+        )
+
+        _run_calendar_sync_job(log_dir, task_id, "Task Tracker")
+
+        fresh = task_routes.TaskStore(log_dir)
+        task = fresh.get_task(task_id)
+        assert task["calendar_sync_state"] == "synced"
+        assert task["calendar_event_id"] == "evt-synced-1"
+
+    def test_run_sync_job_marks_error_on_failure(self, tmp_path, monkeypatch):
+        from routes.tasks import _run_calendar_sync_job
+        from services.calendar_service import CalendarService
+
+        log_dir = str(tmp_path)
+        store = task_routes.TaskStore(log_dir)
+        store.add_task(
+            "Prepare slides",
+            "Time Sensitive",
+            due_date=date.today().isoformat(),
+        )
+        task_id = int(store.tasks.iloc[-1]["id"])
+
+        def failing_runner(script):
+            raise RuntimeError("Calendar.app is not running.")
+
+        monkeypatch.setattr(
+            task_routes,
+            "CalendarService",
+            lambda log_dir: CalendarService(log_dir, runner=failing_runner),
+        )
+
+        _run_calendar_sync_job(log_dir, task_id, "Task Tracker")
+
+        fresh = task_routes.TaskStore(log_dir)
+        task = fresh.get_task(task_id)
+        assert task["calendar_sync_state"] == "error"
+        assert "Calendar.app is not running" in str(task["calendar_last_error"])
+
+    def test_run_sync_job_skips_non_time_sensitive_tasks(self, tmp_path):
+        from routes.tasks import _run_calendar_sync_job
+
+        log_dir = str(tmp_path)
+        store = task_routes.TaskStore(log_dir)
+        store.add_task("Regular task", "Personal")
+        task_id = int(store.tasks.iloc[-1]["id"])
+
+        # Should complete without touching calendar or raising
+        _run_calendar_sync_job(log_dir, task_id, "Task Tracker")
+
+        fresh = task_routes.TaskStore(log_dir)
+        task = fresh.get_task(task_id)
+        assert task["calendar_sync_state"] == "none"
+
+    def test_run_delete_job_does_not_raise_on_failure(self, tmp_path, monkeypatch):
+        from routes.tasks import _run_calendar_delete_job
+        from services.calendar_service import CalendarService
+
+        log_dir = str(tmp_path)
+
+        def failing_runner(script):
+            raise RuntimeError("event not found")
+
+        monkeypatch.setattr(
+            task_routes,
+            "CalendarService",
+            lambda log_dir: CalendarService(log_dir, runner=failing_runner),
+        )
+
+        # Must not raise even though the calendar operation fails
+        _run_calendar_delete_job(log_dir, "Task Tracker", "evt-ghost-999")
 
 
 # ── Analytics routes ─────────────────────────────

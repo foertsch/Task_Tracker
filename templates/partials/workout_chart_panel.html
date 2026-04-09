@@ -1,0 +1,24 @@
+<div id="workout-chart-panel"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div class="well chart-preview-container">
+    <h4 style="margin-bottom:8px;">Workout History</h4>
+    <div class="chart-preview">
+      <div class="chart-thumbnail">
+        <img id="workout-chart-thumbnail-img" src="/analytics/workout-history?range=2weeks&t={{ workout_chart_version }}" alt="Workout history" style="width:100%; border-radius:6px;">
+      </div>
+      <div class="chart-expanded">
+        <div class="chart-controls">
+          <h3>Workout History</h3>
+          <div class="time-range-btns">
+            <button class="btn active" type="button" data-workout-range="2weeks">2 weeks</button>
+            <button class="btn" type="button" data-workout-range="3months">3 months</button>
+            <button class="btn" type="button" data-workout-range="6months">6 months</button>
+            <button class="btn" type="button" data-workout-range="all">All time</button>
+          </div>
+        </div>
+        <div id="workout-chart">
+          <img src="/analytics/workout-history?range=2weeks&t={{ workout_chart_version }}" alt="Workout history" style="width:100%; border-radius:8px;">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

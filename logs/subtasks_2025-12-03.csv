@@ -1,6 +1,0 @@
-"sub_id","parent_id","title","done","created_at","completed_at"
-1,1,"Sketch hero section copy",TRUE,"2025-12-02 09:05","2025-12-02 09:35"
-2,1,"Choose accent color",FALSE,"2025-12-02 09:06",NA
-3,3,"Check pantry basics",FALSE,"2025-12-02 09:22",NA
-4,4,"Summarize wins",FALSE,"2025-12-02 09:32",NA
-5,6,"Decide badge icon",FALSE,"2025-12-03 10:05",NA

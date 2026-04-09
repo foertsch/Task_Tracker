@@ -2,18 +2,149 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta
+import logging
+import os
+import threading
 
 import pandas as pd
-from flask import Blueprint, current_app, render_template, request
+from flask import Blueprint, current_app, make_response, render_template, request
 
+from models.csv_store import TASK_COLUMNS, daily_path, normalize
 from models.tasks import ANNOTATION_ORDER, TIME_SENSITIVE, TaskStore
+from services.calendar_service import CalendarInfo, CalendarService, DEFAULT_CALENDAR_NAME
+
+logger = logging.getLogger(__name__)
 
 tasks_bp = Blueprint("tasks", __name__)
 
 
 def _get_store() -> TaskStore:
-    return TaskStore(current_app.config["LOG_DIR"])
+    return TaskStore(current_app.config["LOG_DIR"], backup_dir=current_app.config.get("BACKUP_DIR"))
+
+
+_DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def _load_weekly_completed(log_dir: str) -> list[dict]:
+    """Return completed tasks grouped by day for Mon–today, for the weekly summary."""
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+
+    frames = []
+    d = monday
+    while d <= today:
+        path = daily_path(log_dir, "tasks", d)
+        if os.path.exists(path):
+            try:
+                frames.append(normalize(pd.read_csv(path), TASK_COLUMNS))
+            except Exception:
+                pass
+        d += timedelta(days=1)
+
+    if not frames:
+        return []
+
+    all_tasks = pd.concat(frames, ignore_index=True)
+    # If a task appears in multiple files keep the latest snapshot
+    all_tasks = all_tasks.sort_values("completed_at").drop_duplicates("id", keep="last")
+
+    monday_ts = pd.Timestamp(monday)
+    tomorrow_ts = pd.Timestamp(today + timedelta(days=1))
+
+    mask = (
+        (all_tasks["done"] == True)  # noqa: E712
+        & (~all_tasks["archived"])
+        & (all_tasks["completed_at"].notna())
+        & (all_tasks["completed_at"] >= monday_ts)
+        & (all_tasks["completed_at"] < tomorrow_ts)
+    )
+    completed = all_tasks[mask].copy()
+    completed["_day"] = completed["completed_at"].dt.floor("D")
+
+    result = []
+    d = monday
+    while d <= today:
+        d_ts = pd.Timestamp(d)
+        day_tasks = completed[completed["_day"] == d_ts]
+        task_list = day_tasks[["id", "task", "annotation"]].to_dict("records") if not day_tasks.empty else []
+        result.append({
+            "date": d,
+            "label": "Today" if d == today else _DAY_NAMES[d.weekday()],
+            "short_date": d.strftime("%-d %b"),
+            "count": len(task_list),
+            "tasks": task_list,
+            "is_today": d == today,
+        })
+        d += timedelta(days=1)
+
+    return result
+
+
+def _build_annotation_order(store: TaskStore) -> list[str]:
+    """Return annotation display order: defaults first, then any extras found in task data."""
+    active = store._active()
+    extra = sorted(
+        a for a in active["annotation"].unique()
+        if a and a not in ANNOTATION_ORDER and a not in (TIME_SENSITIVE, "Shopping list")
+    )
+    return ANNOTATION_ORDER + extra
+
+
+def _get_calendar_service() -> CalendarService:
+    return CalendarService(current_app.config["LOG_DIR"])
+
+
+def _run_calendar_sync_job(log_dir: str, task_id: int, calendar_name: str) -> None:
+    """Run a calendar sync job in the background."""
+    store = TaskStore(log_dir)
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return
+
+    service = CalendarService(log_dir)
+    try:
+        synced = service.sync_task(task, calendar_name)
+        store.update_calendar_sync(
+            task_id,
+            calendar_id=synced.calendar_id,
+            calendar_name=synced.calendar_name,
+            calendar_event_id=synced.event_id,
+            calendar_sync_state="synced",
+            calendar_last_error="",
+        )
+    except Exception as exc:
+        logger.warning("Background calendar sync failed (task %s): %s", task_id, exc)
+        store.mark_calendar_sync_error(task_id, str(exc))
+
+
+def _start_calendar_sync_job(log_dir: str, task_id: int, calendar_name: str) -> None:
+    """Start a background sync worker for one task."""
+    worker = threading.Thread(
+        target=_run_calendar_sync_job,
+        args=(log_dir, task_id, calendar_name),
+        daemon=True,
+    )
+    worker.start()
+
+
+def _run_calendar_delete_job(log_dir: str, calendar_name: str, event_id: str) -> None:
+    """Delete a linked Calendar event in the background."""
+    service = CalendarService(log_dir)
+    try:
+        service.delete_event(calendar_name, event_id)
+    except Exception as exc:
+        logger.warning("Background calendar delete failed (event %s): %s", event_id, exc)
+
+
+def _start_calendar_delete_job(log_dir: str, calendar_name: str, event_id: str) -> None:
+    """Start a background worker to delete one Calendar event."""
+    worker = threading.Thread(
+        target=_run_calendar_delete_job,
+        args=(log_dir, calendar_name, event_id),
+        daemon=True,
+    )
+    worker.start()
 
 
 def _task_dicts(store: TaskStore, df: pd.DataFrame, expanded_ids: set, show_all_ids: set) -> list:
@@ -30,6 +161,7 @@ def _task_dicts(store: TaskStore, df: pd.DataFrame, expanded_ids: set, show_all_
         ].sort_values("done", ascending=True)
 
         total_count = len(filtered)
+        done_count = int(filtered["done"].sum()) if not filtered.empty else 0
         show_all = tid in show_all_ids
         if not show_all and total_count > 5:
             display_subs = filtered.head(5)
@@ -38,6 +170,7 @@ def _task_dicts(store: TaskStore, df: pd.DataFrame, expanded_ids: set, show_all_
 
         is_expanded = tid in expanded_ids
         due_date_label, is_overdue = _due_date_badge(row)
+        due_time_label = _due_time_label(row.get("due_time", ""))
 
         task_dict = {
             "id": tid,
@@ -48,15 +181,23 @@ def _task_dicts(store: TaskStore, df: pd.DataFrame, expanded_ids: set, show_all_
             "created_at": row["created_at"],
             "completed_at": row["completed_at"],
             "subtask_count": total_count,
+            "subtask_done_count": done_count,
             "total_subtask_count": total_count,
             "expanded": is_expanded,
             "show_all_subtasks": show_all,
             "subtasks": display_subs.to_dict("records") if is_expanded else [],
             "due_date": row["due_date"],
             "due_date_label": due_date_label,
+            "due_time": row["due_time"],
+            "due_time_label": due_time_label,
             "is_overdue": is_overdue,
             "recurrence": row["recurrence"],
             "recurrence_label": _recurrence_label(row.get("recurrence", "none")),
+            "calendar_id": row.get("calendar_id", ""),
+            "calendar_name": row.get("calendar_name", ""),
+            "calendar_event_id": row.get("calendar_event_id", ""),
+            "calendar_sync_state": row.get("calendar_sync_state", "none"),
+            "calendar_last_error": row.get("calendar_last_error", ""),
             "card_id": f"task-card-default-{tid}",
             "oob": False,
         }
@@ -103,6 +244,22 @@ def _recurrence_label(value: str | None) -> str:
     return labels.get(normalized, normalized.replace("_", " ").title())
 
 
+def _due_time_label(value: str | None) -> str:
+    """Format a stored HH:MM value for card display."""
+    if pd.isna(value):
+        return ""
+
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    try:
+        hours, minutes = raw.split(":", 1)
+        hour_num = int(hours)
+        return f"{hour_num}:{minutes}"
+    except (ValueError, TypeError):
+        return raw
+
+
 def _relative_shortlist_label(ts: pd.Timestamp | None) -> str:
     """Format shortlist age with short relative text."""
     if ts is None or pd.isna(ts):
@@ -124,9 +281,12 @@ def _shortlist_dicts(store: TaskStore) -> list:
     rows = []
     for _, row in store.get_due_soon_time_sensitive_tasks().iterrows():
         bucket = row.get("shortlist_due_bucket", "")
-        due_label = "Due today" if bucket == "today" else "Due tomorrow"
+        due_label = "Today" if bucket == "today" else "Tomorrow"
+        due_time_label = _due_time_label(row.get("due_time", ""))
         recurrence_label = _recurrence_label(row.get("recurrence", "none"))
-        meta = due_label if not recurrence_label else f"{due_label} · {recurrence_label}"
+        meta = due_label if not due_time_label else f"{due_label} @ {due_time_label}"
+        if recurrence_label:
+            meta = f"{meta} · {recurrence_label}"
         rows.append(
             {
                 "item_type": "task",
@@ -271,7 +431,8 @@ def _task_sections_context(
         "created_today": created_today,
         "completed_today": completed_today,
         "created_today_collapsed": created_today_collapsed,
-        "annotation_order": ANNOTATION_ORDER,
+        "annotation_order": _build_annotation_order(store),
+        "weekly_days": _load_weekly_completed(current_app.config["LOG_DIR"]),
     }
     context.update(_calendar_context(store, expanded_ids, show_all_ids))
     return context
@@ -409,6 +570,33 @@ def _task_response_with_shortlist(
     ) + _render_shortlist(store, oob=True)
 
 
+def _preferred_calendar_name() -> str:
+    """Return the user's last chosen calendar from cookies, if present."""
+    return request.cookies.get("preferred_calendar_name", "").strip() or DEFAULT_CALENDAR_NAME
+
+
+def _calendar_form_context(task: dict, calendars: list, sync_error: str = "") -> dict:
+    """Build template context for the per-task calendar sync panel."""
+    selected_calendar = (
+        str(task.get("calendar_name", "") or "").strip()
+        or _preferred_calendar_name()
+    )
+    return {
+        "task": task,
+        "calendars": calendars,
+        "selected_calendar": selected_calendar,
+        "sync_error": sync_error,
+    }
+
+
+def _schedule_form_context(task: dict, schedule_error: str = "") -> dict:
+    """Build template context for editing a time-sensitive schedule."""
+    return {
+        "task": task,
+        "schedule_error": schedule_error,
+    }
+
+
 def _shortlist_response_with_task_copies(
     store: TaskStore,
     task_id: int,
@@ -435,7 +623,7 @@ def _shortlist_response_with_task_copies(
 
 @tasks_bp.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", task_chart_version=int(datetime.now().timestamp()))
 
 
 @tasks_bp.route("/tasks/sections")
@@ -463,8 +651,6 @@ def calendar_section():
     show_all_ids = _parse_session_set("show_all_subtasks")
     html = _render_calendar(store, expanded_ids=expanded_ids, show_all_ids=show_all_ids)
 
-    from flask import make_response
-
     resp = make_response(html)
     days, selected_date = _calendar_state()
     resp.set_cookie("calendar_days", str(days), path="/")
@@ -481,25 +667,60 @@ def add_task():
     text = request.form.get("task", "").strip()
     annotation = request.form.get("annotation", "Personal")
     due_date = request.form.get("due_date", "").strip()
+    due_time = request.form.get("due_time", "").strip()
     recurrence = request.form.get("recurrence", "none").strip() or "none"
     if annotation != TIME_SENSITIVE:
         due_date = ""
+        due_time = ""
         recurrence = "none"
-    store.add_task(text, annotation, due_date=due_date, recurrence=recurrence)
+    store.add_task(text, annotation, due_date=due_date, due_time=due_time, recurrence=recurrence)
     return _render_task_ui(store)
 
 
 @tasks_bp.route("/tasks/<int:task_id>/toggle", methods=["POST"])
 def toggle_task(task_id):
     store = _get_store()
-    store.toggle_task(task_id)
+    task = store.get_task(task_id)
+    new_done = store.toggle_task(task_id)
+    if task and task.get("calendar_event_id") and task.get("calendar_name"):
+        service = _get_calendar_service()
+        try:
+            if new_done:
+                service.rename_event_done(
+                    str(task["calendar_name"]),
+                    str(task["calendar_event_id"]),
+                    str(task["task"]),
+                )
+            else:
+                service.restore_event_title(
+                    str(task["calendar_name"]),
+                    str(task["calendar_event_id"]),
+                    str(task["task"]),
+                )
+            store.update_calendar_sync(
+                task_id,
+                calendar_id=str(task.get("calendar_id", "") or ""),
+                calendar_name=str(task.get("calendar_name", "") or ""),
+                calendar_event_id=str(task.get("calendar_event_id", "") or ""),
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+        except Exception as exc:
+            store.mark_calendar_sync_error(task_id, str(exc))
     return _render_task_ui(store)
 
 
 @tasks_bp.route("/tasks/<int:task_id>", methods=["DELETE"])
 def delete_task(task_id):
     store = _get_store()
-    store.delete_task(task_id)
+    task = store.get_task(task_id)
+    if task and task.get("calendar_event_id") and task.get("calendar_name"):
+        _start_calendar_delete_job(
+            current_app.config["LOG_DIR"],
+            str(task["calendar_name"]),
+            str(task["calendar_event_id"]),
+        )
+    store.archive_task(task_id)
     return _render_task_ui(store)
 
 
@@ -511,6 +732,129 @@ def reorder_tasks():
     store = _get_store()
     store.reorder_tasks(data.get("annotation", ""), data.get("ids", []))
     return "", 204
+
+
+@tasks_bp.route("/tasks/<int:task_id>/calendar-sync", methods=["GET"])
+def get_calendar_sync_form(task_id):
+    store = _get_store()
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return "", 404
+
+    service = _get_calendar_service()
+    sync_error = ""
+    try:
+        calendars = service.get_calendar_choices()
+    except Exception:
+        calendars = [CalendarInfo(identifier=DEFAULT_CALENDAR_NAME, name=DEFAULT_CALENDAR_NAME)]
+        sync_error = "Could not load calendars right now."
+    if not calendars:
+        calendars = [CalendarInfo(identifier=DEFAULT_CALENDAR_NAME, name=DEFAULT_CALENDAR_NAME)]
+
+    task["card_id"] = request.args.get("card_id", f"task-card-default-{task_id}")
+    return render_template(
+        "partials/calendar_sync_form.html",
+        **_calendar_form_context(task, calendars, sync_error=sync_error),
+    )
+
+
+@tasks_bp.route("/tasks/<int:task_id>/schedule-edit", methods=["GET"])
+def get_schedule_edit_form(task_id):
+    store = _get_store()
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return "", 404
+    task["card_id"] = request.args.get("card_id", f"task-card-default-{task_id}")
+    return render_template(
+        "partials/schedule_edit_form.html",
+        **_schedule_form_context(task),
+    )
+
+
+@tasks_bp.route("/tasks/<int:task_id>/schedule", methods=["POST"])
+def update_task_schedule(task_id):
+    store = _get_store()
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return _render_task_ui(store), 404
+
+    due_date = request.form.get("due_date", "").strip()
+    due_time = request.form.get("due_time", "").strip()
+    card_id = request.form.get("card_id")
+    if due_time:
+        try:
+            h, m = due_time.split(":", 1)
+            if not (0 <= int(h) <= 23 and 0 <= int(m) <= 59):
+                due_time = ""
+        except (ValueError, AttributeError):
+            due_time = ""
+    store.update_time_sensitive_schedule(task_id, due_date=due_date, due_time=due_time)
+
+    updated_task = store.get_task(task_id)
+    if (
+        updated_task
+        and updated_task.get("calendar_event_id")
+        and updated_task.get("calendar_name")
+    ):
+        service = _get_calendar_service()
+        try:
+            start_at, end_at = service._event_window_for_task(updated_task)
+            service.update_event_schedule(
+                str(updated_task["calendar_name"]),
+                str(updated_task["calendar_event_id"]),
+                str(updated_task["task"]),
+                start_at,
+                end_at,
+            )
+            store.update_calendar_sync(
+                task_id,
+                calendar_id=str(updated_task.get("calendar_id", "") or ""),
+                calendar_name=str(updated_task.get("calendar_name", "") or ""),
+                calendar_event_id=str(updated_task.get("calendar_event_id", "") or ""),
+                calendar_sync_state="synced",
+                calendar_last_error="",
+            )
+        except Exception as exc:
+            store.mark_calendar_sync_error(task_id, str(exc))
+
+    return _task_response_with_shortlist(store, task_id, primary_card_id=card_id)
+
+
+@tasks_bp.route("/tasks/<int:task_id>/calendar-sync", methods=["POST"])
+def sync_task_to_calendar(task_id):
+    store = _get_store()
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return _render_task_ui(store), 404
+
+    calendar_name = request.form.get("calendar_name", DEFAULT_CALENDAR_NAME).strip() or DEFAULT_CALENDAR_NAME
+    card_id = request.form.get("card_id")
+
+    store.update_calendar_sync(
+        task_id,
+        calendar_id=str(task.get("calendar_id", "") or ""),
+        calendar_name=calendar_name,
+        calendar_event_id=str(task.get("calendar_event_id", "") or ""),
+        calendar_sync_state="syncing",
+        calendar_last_error="",
+    )
+    _start_calendar_sync_job(current_app.config["LOG_DIR"], task_id, calendar_name)
+
+    resp = make_response(_task_response_with_shortlist(store, task_id, primary_card_id=card_id))
+    resp.set_cookie("preferred_calendar_name", calendar_name, path="/")
+    return resp
+
+
+@tasks_bp.route("/tasks/<int:task_id>/calendar-sync/status", methods=["GET"])
+def calendar_sync_status(task_id):
+    store = _get_store()
+    task = store.get_task(task_id)
+    if task is None or task.get("annotation") != TIME_SENSITIVE:
+        return "", 404
+    if task.get("calendar_sync_state") == "syncing":
+        return "", 204
+    card_id = request.args.get("card_id")
+    return _render_task_copies(store, task_id, primary_card_id=card_id)
 
 
 # ── Created today toggle ────────────────────────
@@ -530,11 +874,10 @@ def created_today_toggle():
         html = render_template(
             "partials/task_list.html",
             tasks=tasks,
-            annotation_order=ANNOTATION_ORDER,
+            annotation_order=_build_annotation_order(store),
         )
         html = f'<div class="task-columns-window">{html}</div>'
 
-    from flask import make_response
     resp = make_response(html)
     resp.set_cookie("created_today_collapsed", "true" if collapsed else "false", path="/")
     return resp
@@ -572,7 +915,6 @@ def get_subtasks(task_id):
         show_all_ids=show_all_ids,
     )
 
-    from flask import make_response
     resp = make_response(html)
     resp.set_cookie("expanded_tasks", ",".join(str(i) for i in expanded_ids), path="/")
     resp.set_cookie("show_all_subtasks", ",".join(str(i) for i in show_all_ids), path="/")
