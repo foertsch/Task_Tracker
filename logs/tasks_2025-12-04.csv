@@ -1,8 +1,0 @@
-"id","task","annotation","done","created_at","completed_at"
-1,"Build demo landing page","Work",TRUE,"2025-12-02 09:00","2025-12-03 11:15"
-2,"Refill coffee beans","Personal",TRUE,"2025-12-02 09:10","2025-12-02 09:25"
-3,"Plan grocery run","Personal",TRUE,"2025-12-02 09:20","2025-12-04 08:55"
-4,"Draft weekly update","Official",FALSE,"2025-12-02 09:30",NA
-5,"Tidy desk setup","Misc",TRUE,"2025-12-02 09:40","2025-12-02 10:05"
-6,"Prototype shortlist badge","Work",FALSE,"2025-12-03 10:00",NA
-7,"Pack board game for meetup","Personal",FALSE,"2025-12-04 08:20",NA

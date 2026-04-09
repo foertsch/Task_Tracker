@@ -1,0 +1,25 @@
+<div id="task-schedule-edit-{{ task.id }}" class="calendar-sync-panel">
+  {% if schedule_error %}
+    <div class="calendar-sync-message error">{{ schedule_error }}</div>
+  {% endif %}
+
+  <form hx-post="/tasks/{{ task.id }}/schedule"
+        hx-target="#{{ task.card_id }}"
+        hx-swap="outerHTML show:none"
+        class="calendar-sync-form">
+    <input type="hidden" name="card_id" value="{{ task.card_id }}">
+    <div class="calendar-sync-controls stacked">
+      <div class="schedule-field">
+        <label for="schedule-date-{{ task.id }}">Due Date</label>
+        <input id="schedule-date-{{ task.id }}" type="date" name="due_date" value="{{ task.due_date }}">
+      </div>
+      <div class="schedule-field">
+        <label for="schedule-time-{{ task.id }}">Time</label>
+        <input id="schedule-time-{{ task.id }}" type="time" name="due_time" value="{{ task.due_time }}">
+      </div>
+      <div class="schedule-actions">
+        <button type="submit" class="btn">Save</button>
+      </div>
+    </div>
+  </form>
+</div>

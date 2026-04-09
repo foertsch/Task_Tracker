@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import pandas as pd
 
 from models.csv_store import (
+    TIMESTAMP_FORMAT,
     WORKOUT_COLUMNS,
     WORKOUT_SET_COLUMNS,
     current_timestamp,
@@ -15,6 +17,45 @@ from models.csv_store import (
     save_daily,
 )
 
+STANDARD_MET_DIVISOR = 200.0
+STANDARD_MET_OXYGEN = 3.5
+BASKETBALL_GENERAL_MET = 7.5
+ROWING_VIGOROUS_MET = 7.3
+HOME_EXERCISE_METS = {
+    "Pushups": 7.5,
+    "Situps": 7.5,
+    "Squats": 5.0,
+    "Calf raises": 3.0,
+    "Biceps curl": 3.5,
+}
+HOME_EXERCISE_SECONDS_PER_REP = {
+    "Pushups": 3.0,
+    "Situps": 3.0,
+    "Squats": 4.0,
+    "Calf raises": 2.0,
+    "Biceps curl": 3.0,
+}
+PULL_UP_MET = 7.5
+PULL_UP_SECONDS_PER_REP = 3.0
+ROWING_MINUTES_PER_KM = 5.0
+
+
+def _met_calories_per_minute(met: float, body_weight_kg: float = 100.0) -> float:
+    """Estimate calories per minute from a standard Compendium MET value."""
+    return met * STANDARD_MET_OXYGEN * body_weight_kg / STANDARD_MET_DIVISOR
+
+
+def _rep_based_calories(
+    met: float,
+    reps: int,
+    sets: int,
+    seconds_per_rep: float,
+    body_weight_kg: float = 100.0,
+) -> float:
+    """Estimate calories for rep-based exercises from MET and active time."""
+    total_minutes = reps * sets * seconds_per_rep / 60.0
+    return round(total_minutes * _met_calories_per_minute(met, body_weight_kg), 1)
+
 
 def calculate_calories(
     workout_type: str,
@@ -22,29 +63,79 @@ def calculate_calories(
     reps: int | None = None,
     sets: int | None = None,
     duration: int | None = None,
+    distance_km: float | None = None,
 ) -> float | None:
     """Calculate estimated calories burned for a workout."""
     if workout_type == "Home workout" and exercise and reps and sets:
-        calories_per_rep = {
-            "Pushups": 0.30,
-            "Situps": 0.25,
-            "Calf raises": 0.11,
-            "Biceps curl": 0.13,
-            "Squats": 0.20,
-        }.get(exercise, 0.15)
-        return round(reps * sets * calories_per_rep, 1)
+        met = HOME_EXERCISE_METS.get(exercise, 3.0)
+        seconds_per_rep = HOME_EXERCISE_SECONDS_PER_REP.get(exercise, 3.0)
+        return _rep_based_calories(met, reps, sets, seconds_per_rep)
 
-    if workout_type in ("Basketball", "Gym workout") and duration:
-        return round(duration * 10.0, 1)
+    if workout_type == "Gym workout" and exercise == "Pull ups" and reps and sets:
+        return _rep_based_calories(PULL_UP_MET, reps, sets, PULL_UP_SECONDS_PER_REP)
+
+    if workout_type == "Gym workout" and exercise == "Rowing" and distance_km:
+        calories_per_km = ROWING_MINUTES_PER_KM * _met_calories_per_minute(ROWING_VIGOROUS_MET)
+        return round(distance_km * calories_per_km, 1)
+
+    if workout_type == "Basketball" and duration:
+        return round(duration * _met_calories_per_minute(BASKETBALL_GENERAL_MET), 1)
 
     return None
+
+
+def recalculate_workout_calories_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """Recalculate calories for a normalized workouts dataframe."""
+    if df.empty:
+        return df.copy()
+
+    updated = df.copy()
+    updated["calories"] = updated.apply(
+        lambda row: calculate_calories(
+            row["workout_type"],
+            row["exercise"] if pd.notna(row["exercise"]) else "",
+            int(row["repetitions"]) if pd.notna(row["repetitions"]) else None,
+            int(row["set_count"]) if pd.notna(row["set_count"]) else None,
+            int(row["duration_minutes"]) if pd.notna(row["duration_minutes"]) else None,
+            float(row["distance_km"]) if pd.notna(row["distance_km"]) else None,
+        ),
+        axis=1,
+    )
+    return updated
+
+
+def backfill_workout_calories(log_dir: str) -> list[str]:
+    """Recalculate calories for every historical workout CSV, creating .bak files first."""
+    log_path = Path(log_dir)
+    if not log_path.exists():
+        return []
+
+    updated_files: list[str] = []
+    for csv_path in sorted(log_path.glob("workouts_*.csv")):
+        backup_path = csv_path.with_suffix(csv_path.suffix + ".bak")
+        if not backup_path.exists():
+            backup_path.write_bytes(csv_path.read_bytes())
+
+        df = pd.read_csv(csv_path)
+        normalized = normalize(df, WORKOUT_COLUMNS)
+        recalculated = recalculate_workout_calories_frame(normalized)
+        out = recalculated.copy()
+        for col in out.columns:
+            if pd.api.types.is_datetime64_any_dtype(out[col]):
+                out[col] = out[col].dt.strftime(TIMESTAMP_FORMAT)
+                out[col] = out[col].where(out[col].notna(), other=None)
+        out.to_csv(csv_path, index=False)
+        updated_files.append(str(csv_path))
+
+    return updated_files
 
 
 class WorkoutStore:
     """Manages workouts and workout sets with CSV persistence."""
 
-    def __init__(self, log_dir: str):
+    def __init__(self, log_dir: str, backup_dir: str | None = None):
         self.log_dir = log_dir
+        self.backup_dir = backup_dir
         self._workouts: pd.DataFrame | None = None
         self._workout_sets: pd.DataFrame | None = None
 
@@ -88,8 +179,23 @@ class WorkoutStore:
 
     def save(self):
         """Persist current state to today's CSV files."""
-        save_daily(self.workouts, self.log_dir, "workouts")
-        save_daily(self.workout_sets, self.log_dir, "workout_sets")
+        save_daily(self.workouts, self.log_dir, "workouts", backup_dir=self.backup_dir)
+        save_daily(self.workout_sets, self.log_dir, "workout_sets", backup_dir=self.backup_dir)
+
+    def _sync_workout_done_from_sets(self, workout_id: int):
+        """Auto-complete home workouts when all remaining sets are done."""
+        workout_idx = self.workouts.index[self.workouts["workout_id"] == workout_id]
+        if len(workout_idx) != 1:
+            return
+
+        sets = self.workout_sets[self.workout_sets["workout_id"] == workout_id]
+        if sets.empty:
+            return
+
+        idx = workout_idx[0]
+        all_done = bool(sets["done"].all())
+        self.workouts.at[idx, "done"] = all_done
+        self.workouts.at[idx, "completed_at"] = current_timestamp() if all_done else pd.NaT
 
     # --- Workout CRUD ---
 
@@ -100,6 +206,7 @@ class WorkoutStore:
         reps: int | None = None,
         set_count: int = 0,
         duration: int | None = None,
+        distance_km: float | None = None,
         notes: str = "",
     ) -> dict | None:
         """Add a new workout. Returns the new workout dict."""
@@ -111,13 +218,33 @@ class WorkoutStore:
             if (
                 last["workout_type"] == workout_type
                 and last["exercise"] == exercise
+                and (
+                    (pd.isna(last["repetitions"]) and reps is None)
+                    or (pd.notna(last["repetitions"]) and int(last["repetitions"]) == reps)
+                )
+                and (
+                    (pd.isna(last["set_count"]) and set_count == 0)
+                    or (pd.notna(last["set_count"]) and int(last["set_count"]) == set_count)
+                )
+                and (
+                    (pd.isna(last["duration_minutes"]) and duration is None)
+                    or (pd.notna(last["duration_minutes"]) and int(last["duration_minutes"]) == duration)
+                )
+                and (
+                    (pd.isna(last["distance_km"]) and distance_km is None)
+                    or (
+                        pd.notna(last["distance_km"])
+                        and round(float(last["distance_km"]), 3) == round(float(distance_km), 3)
+                    )
+                )
+                and str(last["notes"] if pd.notna(last["notes"]) else "") == notes.strip()
                 and pd.notna(last["created_at"])
                 and (datetime.now() - last["created_at"].to_pydatetime()).total_seconds() < 2
             ):
                 return None
 
         new_id = 1 if df.empty else int(df["workout_id"].max()) + 1
-        calories = calculate_calories(workout_type, exercise, reps, set_count, duration)
+        calories = calculate_calories(workout_type, exercise, reps, set_count, duration, distance_km)
 
         new_row = pd.DataFrame([{
             "workout_id": new_id,
@@ -127,6 +254,7 @@ class WorkoutStore:
             "repetitions": reps,
             "set_count": set_count,
             "duration_minutes": duration,
+            "distance_km": distance_km,
             "calories": calories,
             "done": False,
             "created_at": current_timestamp(),
@@ -136,7 +264,12 @@ class WorkoutStore:
         self.workouts = pd.concat([df, new_row], ignore_index=True)
 
         # Create individual sets for home workouts
-        if workout_type == "Home workout" and set_count > 0:
+        if (
+            workout_type in {"Home workout", "Gym workout"}
+            and exercise != "Rowing"
+            and set_count > 0
+            and reps is not None
+        ):
             ws = self.workout_sets
             starting_id = 1 if ws.empty else int(ws["set_id"].max()) + 1
             new_sets = pd.DataFrame([
@@ -193,6 +326,7 @@ class WorkoutStore:
         new_done = not bool(ws.at[i, "done"])
         ws.at[i, "done"] = new_done
         ws.at[i, "completed_at"] = current_timestamp() if new_done else pd.NaT
+        self._sync_workout_done_from_sets(int(ws.at[i, "workout_id"]))
         self.save()
         return new_done
 
@@ -211,6 +345,7 @@ class WorkoutStore:
         idx = wk.index[wk["workout_id"] == wid]
         if len(idx) == 1 and wk.at[idx[0], "set_count"] > 0:
             wk.at[idx[0], "set_count"] = wk.at[idx[0], "set_count"] - 1
+        self._sync_workout_done_from_sets(int(wid))
 
         self.save()
         return True

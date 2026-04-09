@@ -5,24 +5,33 @@
       <div class="shortlist-list">
         {% for item in shortlisted %}
           <div class="shortlist-item">
-            <button class="task-toggle"
-                    hx-post="/subtasks/{{ item.sub_id }}/toggle"
-                    hx-target="#shortlist-section"
-                    hx-swap="innerHTML show:none">☐</button>
+            {% if item.item_type == "task" %}
+              <button class="task-toggle"
+                      hx-post="/tasks/{{ item.task_id }}/toggle"
+                      hx-target="#shortlist-section"
+                      hx-swap="innerHTML show:none">☐</button>
+            {% else %}
+              <button class="task-toggle"
+                      hx-post="/subtasks/{{ item.sub_id }}/toggle"
+                      hx-target="#shortlist-section"
+                      hx-swap="innerHTML show:none">☐</button>
+            {% endif %}
             <div class="shortlist-copy">
               <div class="shortlist-title">{{ item.title }}</div>
-              <div class="shortlist-meta">{{ item.parent_task }} · {{ item.added_label }}</div>
+              <div class="shortlist-meta">{{ item.meta }}</div>
             </div>
-            <button class="task-action delete"
-                    hx-delete="/subtasks/{{ item.sub_id }}/shortlist"
-                    hx-target="#shortlist-section"
-                    hx-swap="innerHTML show:none"
-                    title="Remove from shortlist">✕</button>
+            {% if item.item_type == "subtask" %}
+              <button class="task-action delete"
+                      hx-delete="/subtasks/{{ item.sub_id }}/shortlist"
+                      hx-target="#shortlist-section"
+                      hx-swap="innerHTML show:none"
+                      title="Remove from shortlist">✕</button>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
     {% else %}
-      <div class="empty-state">No shortlisted subtasks.</div>
+      <div class="empty-state">Nothing is on the to-do shortlist. Good job!</div>
     {% endif %}
   </div>
 </div>

@@ -1,25 +1,59 @@
 # Task Tracker
 
-Task Tracker is a personal productivity and fitness tracker built with Flask, Jinja templates, HTMX, and CSV-backed persistence. It manages tasks, subtasks, workouts, lightweight analytics, and a Bring! shopping-list sync flow without requiring a database.
+Task Tracker is a local-first productivity and fitness tracker built with Flask, Jinja templates, HTMX, and CSV-backed persistence. It covers personal task management, time-sensitive planning, workouts, lightweight analytics, and a few optional local integrations without requiring a database.
 
-## Current Stack
+## Stack
 
 - Backend: Python 3, Flask, pandas
-- Frontend: server-rendered Jinja templates, HTMX, SortableJS
+- Frontend: Jinja templates, HTMX, SortableJS, a small shared `static/js/app.js`
 - Charts: matplotlib + SciPy, served as PNG endpoints
-- Storage: daily CSV files in `scripts/logs/`
-- Integrations: Bring! API, macOS Notes export helper scripts
+- Storage: daily CSV snapshots
+- Integrations:
+  - Bring! API
+  - macOS Calendar.app via AppleScript
+  - macOS Notes export helper
 
-## Features
+## Main Features
 
-- Create, complete, delete, and reorder tasks grouped by annotation
-- Add subtasks and expand/collapse subtask panels
-- Shortlist non-shopping subtasks in the sidebar for quicker day-to-day focus
-- Track workouts, including per-set completion for home workouts
-- View task and workout history charts
-- Toggle dark mode with a persisted browser preference
-- Sync a Bring! shopping list from the app UI
-- Auto-shutdown after 30 minutes of inactivity
+### Tasks
+
+- create, complete, delete, and reorder tasks grouped by annotation
+- expand/collapse subtask panels
+- auto-shortlist and manually shortlist actionable items
+- dark mode with a persisted browser preference
+
+### Time Sensitive Planning
+
+- dedicated `Time Sensitive` annotation
+- due date and optional due time
+- recurrence options including daily, every two days, weekly, biweekly, and monthly
+- calendar strip views
+- auto-shortlisting for items due today or tomorrow
+
+### Calendar Integration
+
+- manual sync of `Time Sensitive` tasks to Calendar.app
+- calendar picker with support for a dedicated `Task Tracker` calendar
+- default event window of `9:00 AM` to `10:00 AM` for date-only tasks
+- reminders at `30` and `5` minutes before
+- completion renames linked events to `[Done] ...`
+- deletion removes linked events
+
+### Workouts
+
+- home workout logging with per-set tracking
+- basketball logging by duration
+- gym pull-ups by reps/sets
+- rowing by distance
+- cumulative calorie chart over time
+
+## Test Status
+
+The automated core suite is green:
+
+```bash
+python3 -m pytest -q
+```
 
 ## Project Layout
 
@@ -27,108 +61,57 @@ Task Tracker is a personal productivity and fitness tracker built with Flask, Ji
 Task_Tracker/
 ├── app.py
 ├── config.py
-├── requirements.txt
 ├── models/
-│   ├── csv_store.py
-│   ├── tasks.py
-│   └── workouts.py
 ├── routes/
-│   ├── analytics.py
-│   ├── bring.py
-│   ├── tasks.py
-│   └── workouts.py
-├── templates/
-│   ├── base.html
-│   ├── index.html
-│   └── partials/
+├── services/
 ├── static/
-│   ├── css/styles.css
-│   └── js/app.js
+├── templates/
 ├── scripts/
-│   ├── bring_sync.py
-│   ├── export_to_notes.py
-│   ├── setup_bring.py
-│   ├── startup.sh
-│   └── logs/
+├── docs/
 ├── tests/
-├── Task Tracker.app/
-└── setup.sh
+└── README.md
 ```
+
+Key modules:
+
+- app.py: Flask entry point
+- models/tasks.py: task and subtask persistence / behavior
+- models/workouts.py: workout persistence, calorie model, backfill helpers
+- routes/tasks.py: task, shortlist, and calendar-related routes
+- routes/workouts.py: workout routes and HTMX panel refreshes
+- routes/analytics.py: chart endpoints
+- services/calendar_service.py: macOS Calendar bridge
+- docs/plans/: implementation plans and roadmap notes
+- docs/summaries/: architecture and feature summaries
+- scripts/maintenance/: one-off maintenance and recovery helpers
 
 ## Data Model
 
-The app uses CSV files written per day in `scripts/logs/`.
+The app writes daily CSV snapshots for:
 
-### Tasks
+- tasks
+- subtasks
+- workouts
+- workout sets
 
-`tasks_YYYY-MM-DD.csv`
+Notable task fields now include:
 
-- `id`
-- `task`
-- `annotation`
-- `order`
-- `done`
-- `created_at`
-- `completed_at`
+- `due_date`
+- `due_time`
+- `recurrence`
+- `calendar_id`
+- `calendar_name`
+- `calendar_event_id`
+- `calendar_sync_state`
 
-### Subtasks
+Notable workout fields now include:
 
-`subtasks_YYYY-MM-DD.csv`
-
-- `sub_id`
-- `parent_id`
-- `title`
-- `done`
-- `shortlisted`
-- `shortlist_added_at`
-- `created_at`
-- `completed_at`
-
-### Workouts
-
-`workouts_YYYY-MM-DD.csv`
-
-- `workout_id`
-- `workout_type`
-- `notes`
 - `exercise`
 - `repetitions`
 - `set_count`
 - `duration_minutes`
+- `distance_km`
 - `calories`
-- `done`
-- `created_at`
-- `completed_at`
-
-### Workout Sets
-
-`workout_sets_YYYY-MM-DD.csv`
-
-- `set_id`
-- `workout_id`
-- `label`
-- `done`
-- `created_at`
-- `completed_at`
-
-## How It Works
-
-1. A route creates a `TaskStore` or `WorkoutStore` using `LOG_DIR`.
-2. The store loads the latest matching CSVs and normalizes them to the expected schema.
-3. CRUD actions mutate pandas DataFrames and write the updated state to today's CSV files.
-4. The route renders an HTML partial.
-5. HTMX swaps the updated partial into the page.
-
-This keeps the app simple and local-first, with no database or client-side state framework.
-
-## Shortlist Behavior
-
-- Only non-shopping subtasks can be shortlisted
-- Shortlisted items appear in the sidebar under `Shortlisted`
-- Each row shows the subtask title, parent task title, and a relative added label
-- Completing an item from the shortlist updates the underlying subtask and removes it from the shortlist
-- Removing an item from the shortlist does not delete the subtask
-- Re-adding an item resets its shortlist timestamp
 
 ## Setup
 
@@ -136,8 +119,9 @@ This keeps the app simple and local-first, with no database or client-side state
 
 - Python 3.9+
 - `pip`
-- Optional: macOS for the app bundle and Notes export
-- Optional: Bring! credentials for shopping-list sync
+- optional: Playwright for browser smoke tests
+- optional: Bring! credentials for shopping-list sync
+- optional: macOS for Calendar sync, Notes export, and the app bundle
 
 ### Install dependencies
 
@@ -145,9 +129,7 @@ This keeps the app simple and local-first, with no database or client-side state
 ./setup.sh
 ```
 
-This creates and uses a repo-local `.venv`.
-
-If you prefer the manual route:
+Manual setup also works:
 
 ```bash
 python3 -m venv .venv
@@ -155,7 +137,7 @@ python3 -m venv .venv
 ./.venv/bin/python -m pip install -r requirements.txt
 ```
 
-For optional browser smoke-test support:
+For browser smoke-test support:
 
 ```bash
 ./setup.sh --dev
@@ -163,74 +145,126 @@ For optional browser smoke-test support:
 
 ## Running the App
 
-### Option 1: direct Flask launch
+### Direct Python launch
 
 ```bash
 ./.venv/bin/python app.py
 ```
 
-The app runs on `http://127.0.0.1:7463`.
+The app runs at `http://127.0.0.1:7463`.
 
-### Option 2: startup script
+### Windows launch
+
+On Windows, use direct Python launch rather than the macOS app bundle or shell scripts.
+
+In PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Then open:
+
+```text
+http://127.0.0.1:7463
+```
+
+This should cover the core app:
+
+- tasks
+- subtasks
+- shortlist
+- workouts
+- analytics
+
+These integrations remain macOS-specific:
+
+- Calendar sync
+- Notes export
+- `Task Tracker.app`
+- `scripts/startup.sh`
+
+### Startup script
 
 ```bash
 ./scripts/startup.sh
 ```
 
-If required runtime packages are missing, the startup flow now attempts to install `requirements.txt` automatically before launching.
-
-### Option 3: macOS app bundle
+### macOS app bundle
 
 Open `Task Tracker.app`.
 
-The app bundle also attempts to bootstrap missing runtime Python dependencies on first launch.
-
 ## Running Tests
+
+Core suite:
 
 ```bash
 python3 -m pytest -q
 ```
 
-Optional browser smoke tests use Playwright and are installed by `./setup.sh --dev`.
+Optional browser smoke tests:
 
-CI runs both the regular test suite and the browser smoke tests on GitHub Actions.
+```bash
+python3 -m pytest -q tests/test_ui_smoke.py
+```
+
+## Platform Support
+
+### macOS
+
+Best-supported platform. This includes the Calendar integration, Notes export helper, startup script, and app bundle.
+
+### Windows
+
+The core web app should run with direct Python launch, but macOS-specific integrations do not.
+
+Expected to work or be close to working:
+
+- core Flask app
+- tasks, subtasks, shortlist, workouts, analytics
+- Bring integration, assuming dependencies are installed
+
+Not currently Windows-native:
+
+- Calendar sync in calendar_service.py
+- Notes export in scripts/maintenance/export_to_notes.py
+- macOS app bundle in Task Tracker.app
+- shell-first startup flow in startup.sh
+
+In short:
+
+- core app: mostly yes
+- full feature set: no, not yet
+
+### Linux
+
+Similar to Windows: the core Flask app is the realistic target, while macOS-specific integrations are unavailable.
 
 ## Bring! Integration
 
-Bring! sync is routed through `scripts/bring_sync.py`. To configure it, use:
+Bring! sync is routed through bring_sync.py. To configure it:
 
 ```bash
 python3 scripts/setup_bring.py
 ```
 
-Once configured, the app can:
-
-- refresh the active list
-- add local items
-- push pending additions
-- complete items
-- remove items
-- switch the active Bring! list
-
 ## Notes Export
 
-The repository also includes a macOS Notes export helper:
+The Notes export helper is separate from the main Flask app:
 
 ```bash
-python3 scripts/export_to_notes.py
+python3 scripts/maintenance/export_to_notes.py
 ```
 
-This is separate from the main Flask UI and is intended for local macOS workflows.
+This is macOS-specific.
 
 ## Development Notes
 
-- `README.md` documents the current Flask app.
-- `CLAUDE.md` contains a compact architecture summary for coding agents.
-- The app binds to `127.0.0.1`, so it is intended for local use.
+- The app is intended for local use and binds to `127.0.0.1`.
 - CSV persistence is simple and transparent, but there is no concurrency protection.
-
-## Verification
-
-Current verification run:
-
-- `python3 -m pytest -q` -> `77 passed`
+- Historical workout calories can be recalculated with scripts/maintenance/recalculate_workout_calories.py.
+- Workout architecture notes live in docs/summaries/WORKOUT_SUMMARY.md.

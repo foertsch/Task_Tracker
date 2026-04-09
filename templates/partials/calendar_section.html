@@ -1,0 +1,59 @@
+{# Time Sensitive calendar strip and filtered task list #}
+
+<div id="calendar-section" {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+  <div class="well">
+    <div class="calendar-section-header">
+      <div>
+        <h3>Time Sensitive</h3>
+        {% if calendar_selected_label %}
+          <div class="calendar-section-subtitle">Showing tasks for {{ calendar_selected_label }}</div>
+        {% else %}
+          <div class="calendar-section-subtitle">Showing all upcoming time-sensitive tasks</div>
+        {% endif %}
+      </div>
+      <div class="calendar-section-actions">
+        {% if calendar_selected_date %}
+          <button class="btn"
+                  hx-get="/calendar/section?days={{ calendar_days }}&date="
+                  hx-target="#calendar-section"
+                  hx-swap="outerHTML">Show All</button>
+        {% endif %}
+        <button class="btn"
+                hx-get="/calendar/section?days={{ 28 if calendar_days == 7 else 7 }}{% if calendar_selected_date %}&date={{ calendar_selected_date }}{% endif %}"
+                hx-target="#calendar-section"
+                hx-swap="outerHTML">Show {{ 28 if calendar_days == 7 else 7 }} Days</button>
+      </div>
+    </div>
+
+    <div class="calendar-strip {{ 'full-width' if calendar_days == 7 else 'compact' }}">
+      {% for day in calendar_entries %}
+        {% set selected = calendar_selected_date == day.date_str %}
+        <button class="calendar-day{{ ' today' if day.is_today else '' }}{{ ' selected' if selected else '' }}"
+                hx-get="/calendar/section?days={{ calendar_days }}&date={{ '' if selected else day.date_str }}"
+                hx-target="#calendar-section"
+                hx-swap="outerHTML">
+          <span class="calendar-weekday">{{ day.weekday }}</span>
+          <span class="calendar-daynum">{{ day.day_num }}</span>
+          <span class="calendar-month">{{ day.month_abbr }}</span>
+          {% if day.task_count %}
+            <span class="calendar-badge">{{ day.task_count }}</span>
+          {% endif %}
+        </button>
+      {% endfor %}
+    </div>
+
+    <div class="calendar-task-list">
+      {% if time_sensitive_tasks %}
+        {% for t in time_sensitive_tasks %}
+          {% with task=t, show_drag=False %}
+            {% include "partials/task_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      {% elif calendar_selected_date %}
+        <div class="empty-state">No time-sensitive tasks on this date.</div>
+      {% else %}
+        <div class="empty-state">No time-sensitive tasks yet. You sure you didnt forget anything? :D</div>
+      {% endif %}
+    </div>
+  </div>
+</div>

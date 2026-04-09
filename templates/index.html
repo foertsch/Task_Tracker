@@ -4,10 +4,7 @@
 <div class="app-layout">
   <!-- LEFT SIDEBAR -->
   <div class="sidebar">
-    <!-- Dark mode toggle -->
-    <div class="dark-mode-toggle">
-      <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode(this)" checked>
-      <label for="dark-mode-toggle">Dark mode</label>
+    <div id="shortlist-section" hx-get="/shortlist/section" hx-trigger="load" hx-swap="innerHTML">
     </div>
 
     <!-- Task entry -->
@@ -18,7 +15,7 @@
             hx-swap="innerHTML"
             hx-on::after-request="if(event.detail.successful){ this.reset(); resetAnnotationSelection(); }">
         <div class="form-group">
-          <input type="text" name="task" placeholder="Write a task" autocomplete="off">
+          <input type="text" name="task" placeholder="describe the project" autocomplete="off">
         </div>
         <div class="form-group">
           <label>Annotation:</label>
@@ -27,8 +24,47 @@
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Official')">Official</button>
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Work')">Work</button>
             <button type="button" class="btn" onclick="selectAnnotation(this, 'Misc')">Misc</button>
+            <button type="button" class="btn" onclick="selectAnnotation(this, 'Time Sensitive')">Time Sensitive</button>
           </div>
           <input type="hidden" name="annotation" id="annotation-input" value="Personal">
+        </div>
+        <div id="time-sensitive-fields">
+          <div class="time-sensitive-grid">
+            <div class="form-group time-sensitive-date-group">
+              <label for="due-date-input">Due Date:</label>
+              <input type="date" name="due_date" id="due-date-input">
+              <div class="time-chip-row date-chip-row">
+                <button type="button" class="time-chip" onclick="setQuickDate('tomorrow')">Tomorrow</button>
+                <button type="button" class="time-chip" onclick="setQuickDate('day_after_tomorrow')">Day After Tomorrow</button>
+                <button type="button" class="time-chip" onclick="setQuickDate('end_of_week')">End of Week</button>
+                <button type="button" class="time-chip" onclick="setQuickDate('start_of_next_week')">Start Next Week</button>
+                <button type="button" class="time-chip" onclick="setQuickDate('in_one_week')">In One Week</button>
+              </div>
+            </div>
+            <div class="form-group time-sensitive-time-group">
+              <label for="due-time-input">Time:</label>
+              <input type="time" name="due_time" id="due-time-input">
+              <div class="time-chip-row">
+                <button type="button" class="time-chip" onclick="setQuickTime('09:00')">9:00</button>
+                <button type="button" class="time-chip" onclick="setQuickTime('10:00')">10:00</button>
+                <button type="button" class="time-chip" onclick="setQuickTime('13:00')">13:00</button>
+                <button type="button" class="time-chip" onclick="setQuickTime('15:00')">15:00</button>
+                <button type="button" class="time-chip" onclick="setQuickTime('17:00')">17:00</button>
+                <button type="button" class="time-chip clear" onclick="setQuickTime('')">Clear</button>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="recurrence-input">Recurrence:</label>
+            <select name="recurrence" id="recurrence-input">
+              <option value="none">None</option>
+              <option value="daily">Daily</option>
+              <option value="every_two_days">Every 2 Days</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Bi-weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
         </div>
         <button type="submit" class="btn">Add Task</button>
       </form>
@@ -39,27 +75,24 @@
       <h4 style="margin-bottom:8px;">Task Activity</h4>
       <div class="chart-preview">
         <div class="chart-thumbnail">
-          <img id="chart-thumbnail-img" src="/analytics/task-history?range=2weeks" alt="Task history" style="width:100%; border-radius:6px;">
+          <img id="task-chart-thumbnail-img" src="/analytics/task-history?range=2weeks&t={{ task_chart_version }}" alt="Task history" style="width:100%; border-radius:6px;">
         </div>
         <div class="chart-expanded">
           <div class="chart-controls">
             <h3>Task Activity</h3>
             <div class="time-range-btns">
-              <button class="btn active" onclick="loadTaskChart(this, '2weeks')">2 weeks</button>
-              <button class="btn" onclick="loadTaskChart(this, '2months')">2 months</button>
-              <button class="btn" onclick="loadTaskChart(this, '6months')">6 months</button>
+              <button class="btn active" data-task-range="2weeks" type="button">2 weeks</button>
+              <button class="btn" data-task-range="2months" type="button">2 months</button>
+              <button class="btn" data-task-range="6months" type="button">6 months</button>
             </div>
             <div class="stats-row" hx-get="/tasks/stats" hx-trigger="load" hx-swap="innerHTML">
             </div>
           </div>
           <div id="task-chart">
-            <img src="/analytics/task-history?range=2weeks" alt="Task history" style="width:100%; border-radius:8px;">
+            <img src="/analytics/task-history?range=2weeks&t={{ task_chart_version }}" alt="Task history" style="width:100%; border-radius:8px;">
           </div>
         </div>
       </div>
-    </div>
-
-    <div id="shortlist-section" hx-get="/shortlist/section" hx-trigger="load" hx-swap="innerHTML">
     </div>
 
   </div>
@@ -83,6 +116,68 @@ function selectAnnotation(btn, value) {
   document.querySelectorAll('#annotation-btns .btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('annotation-input').value = value;
+  document.getElementById('time-sensitive-fields').style.display =
+    value === 'Time Sensitive' ? 'block' : 'none';
+  setDefaultTimeSensitiveDate();
+  if (value === 'Time Sensitive') {
+    focusTimeSensitiveDate();
+  }
+}
+
+function setDefaultTimeSensitiveDate() {
+  var dueDateInput = document.getElementById('due-date-input');
+  if (!dueDateInput) return;
+  var today = new Date();
+  var year = today.getFullYear();
+  var month = String(today.getMonth() + 1).padStart(2, '0');
+  var day = String(today.getDate()).padStart(2, '0');
+  dueDateInput.value = year + '-' + month + '-' + day;
+}
+
+function focusTimeSensitiveDate() {
+  var dueDateInput = document.getElementById('due-date-input');
+  if (!dueDateInput) return;
+  window.setTimeout(function() {
+    dueDateInput.focus();
+  }, 0);
+}
+
+function setQuickTime(value) {
+  var dueTimeInput = document.getElementById('due-time-input');
+  if (!dueTimeInput) return;
+  dueTimeInput.value = value;
+  dueTimeInput.focus();
+}
+
+function setQuickDate(kind) {
+  var dueDateInput = document.getElementById('due-date-input');
+  if (!dueDateInput) return;
+
+  var today = new Date();
+  var target = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+  if (kind === 'tomorrow') {
+    target.setDate(target.getDate() + 1);
+  } else if (kind === 'day_after_tomorrow') {
+    target.setDate(target.getDate() + 2);
+  } else if (kind === 'end_of_week') {
+    var day = target.getDay();
+    var fridayIndex = 5;
+    var daysUntilFriday = (fridayIndex - day + 7) % 7;
+    target.setDate(target.getDate() + (daysUntilFriday === 0 ? 7 : daysUntilFriday));
+  } else if (kind === 'start_of_next_week') {
+    var currentDay = target.getDay();
+    var daysUntilMonday = ((8 - currentDay) % 7) || 7;
+    target.setDate(target.getDate() + daysUntilMonday);
+  } else if (kind === 'in_one_week') {
+    target.setDate(target.getDate() + 7);
+  }
+
+  var year = target.getFullYear();
+  var month = String(target.getMonth() + 1).padStart(2, '0');
+  var dayNum = String(target.getDate()).padStart(2, '0');
+  dueDateInput.value = year + '-' + month + '-' + dayNum;
+  dueDateInput.focus();
 }
 
 function resetAnnotationSelection() {
@@ -92,26 +187,13 @@ function resetAnnotationSelection() {
     buttons[0].classList.add('active');
   }
   document.getElementById('annotation-input').value = 'Personal';
+  document.getElementById('time-sensitive-fields').style.display = 'none';
+  setDefaultTimeSensitiveDate();
+  document.getElementById('recurrence-input').value = 'none';
 }
 
-function loadTaskChart(btn, range) {
-  btn.parentElement.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const chartUrl = '/analytics/task-history?range=' + range;
-  document.getElementById('task-chart').innerHTML =
-    '<img src="' + chartUrl + '" alt="Task history" style="width:100%; border-radius:8px;">';
-  document.getElementById('chart-thumbnail-img').src = chartUrl;
-}
-
-// Refresh the chart thumbnail after completing/adding tasks so it stays current
-document.addEventListener('htmx:afterSwap', function(evt) {
-  if (evt.detail.target && evt.detail.target.id === 'task-sections') {
-    var thumb = document.getElementById('chart-thumbnail-img');
-    if (thumb) {
-      var base = thumb.src.split('?')[0];
-      thumb.src = base + '?t=' + Date.now();
-    }
-  }
+document.addEventListener('DOMContentLoaded', function() {
+  setDefaultTimeSensitiveDate();
 });
 </script>
 {% endblock %}

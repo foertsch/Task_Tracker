@@ -1,0 +1,79 @@
+<div id="workout-form-panel"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+  <div class="well">
+    <h3>Workout Tracker</h3>
+    {% if workout_form_error %}
+      <div class="form-error">{{ workout_form_error }}</div>
+    {% endif %}
+    <form hx-post="/workouts" hx-target="#workout-form-panel" hx-swap="outerHTML" id="workout-form">
+      <div class="form-group">
+        <label>Workout Type</label>
+        <select name="workout_type" id="workout-type-select">
+          {% for wt in workout_types %}
+            <option value="{{ wt }}" {% if workout_form_values.workout_type == wt %}selected{% endif %}>{{ wt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div id="home-workout-fields">
+        <div class="form-group">
+          <label>Exercise</label>
+          <select name="exercise" id="home-exercise-select">
+            {% for ex in home_exercises %}
+              <option value="{{ ex }}" {% if workout_form_values.exercise == ex %}selected{% endif %}>{{ ex }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Repetitions per set</label>
+          <input type="number" name="reps" value="{{ workout_form_values.reps }}" min="1">
+        </div>
+        <div class="form-group">
+          <label>Number of sets</label>
+          <input type="number" name="set_count" value="{{ workout_form_values.set_count }}" min="1">
+        </div>
+      </div>
+
+      <div id="gym-workout-fields" style="display:none;">
+        <div class="form-group">
+          <label>Gym Exercise</label>
+          <select name="exercise" id="gym-exercise-select">
+            {% for ex in gym_exercises %}
+              <option value="{{ ex }}" {% if workout_form_values.exercise == ex %}selected{% endif %}>{{ ex }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div id="gym-strength-fields">
+          <div class="form-group">
+            <label>Repetitions per set</label>
+            <input type="number" name="reps" value="{{ workout_form_values.reps }}" min="1">
+          </div>
+          <div class="form-group">
+            <label>Number of sets</label>
+            <input type="number" name="set_count" value="{{ workout_form_values.set_count }}" min="1">
+          </div>
+        </div>
+
+        <div id="rowing-fields" style="display:none;">
+          <div class="form-group">
+            <label>Distance Rowed (km)</label>
+            <input type="number" name="distance_km" value="{{ workout_form_values.distance_km }}" min="0.1" step="0.1">
+          </div>
+        </div>
+      </div>
+
+      <div id="duration-fields" style="display:none;">
+        <div class="form-group">
+          <label>Duration (minutes)</label>
+          <input type="number" name="duration" value="{{ workout_form_values.duration }}" min="1" step="1">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Details (optional)</label>
+        <textarea name="notes" placeholder="e.g., 30 min HIIT, leg day routine" rows="3">{{ workout_form_values.notes }}</textarea>
+      </div>
+      <button type="submit" class="btn">Add Workout</button>
+    </form>
+  </div>
+</div>

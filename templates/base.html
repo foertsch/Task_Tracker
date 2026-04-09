@@ -9,9 +9,136 @@
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
   <meta name="htmx-config" content='{"defaultFocusScroll":false}'>
   <script src="{{ url_for('static', filename='js/app.js', v=asset_version('js/app.js')) }}" defer></script>
+  <!-- Apply saved settings before first paint to avoid layout flash -->
+  <script>
+  (function() {
+    var el = document.documentElement;
+    el.setAttribute('data-accent', localStorage.getItem('accent') || 'purple');
+    el.setAttribute('data-density', localStorage.getItem('density') || 'default');
+    var widths = { narrow: '300px', default: '380px', wide: '460px' };
+    el.style.setProperty('--sidebar-width', widths[localStorage.getItem('sidebarWidth')] || '380px');
+    // Palette data (must match CATEGORY_PALETTES in app.js)
+    var palettes = {
+      blue:   { light: '#d9e4f5', dark: '#1f3d5a' },
+      green:  { light: '#d8f1e4', dark: '#1f5a3d' },
+      amber:  { light: '#f6e3cf', dark: '#5a3b1e' },
+      purple: { light: '#eadcf8', dark: '#433550' },
+      rose:   { light: '#f5d8e4', dark: '#5a1e35' },
+      teal:   { light: '#d0f0f0', dark: '#1a4545' },
+      slate:  { light: '#e8e8f0', dark: '#2a2a3a' },
+      yellow: { light: '#f8f2d0', dark: '#4a3c10' }
+    };
+    var defaults = { Personal: 'blue', Official: 'amber', Work: 'green', Misc: 'slate', 'Shopping list': 'slate' };
+    var cssVars  = { Personal: '--ann-personal', Official: '--ann-official', Work: '--ann-work', Misc: '--ann-misc', 'Shopping list': '--ann-shopping' };
+    var dm = localStorage.getItem('darkMode');
+    var dark = dm === null ? true : dm === 'true';
+    try {
+      var saved = JSON.parse(localStorage.getItem('categoryPalettes') || '{}');
+      Object.keys(cssVars).forEach(function(name) {
+        var pal = palettes[saved[name] || defaults[name]];
+        if (pal) el.style.setProperty(cssVars[name], dark ? pal.dark : pal.light);
+      });
+    } catch(e) {}
+    try {
+      var customs = JSON.parse(localStorage.getItem('customCategories') || '[]');
+      if (customs.length) {
+        var css = customs.map(function(c) {
+          var pal = palettes[c.palette];
+          var color = pal ? (dark ? pal.dark : pal.light) : (dark ? '#2a2a3a' : '#e8e8f0');
+          return '.task-card-wrapper[data-annotation="' + c.name.replace(/"/g, '\\"') + '"] { background-color: ' + color + ' !important; }';
+        }).join('\n');
+        var s = document.createElement('style');
+        s.id = 'custom-category-styles';
+        s.textContent = css;
+        document.head.appendChild(s);
+      }
+    } catch(e) {}
+  })();
+  </script>
 </head>
 <body>
-  <h1>Task Tracker</h1>
+  <div class="app-header">
+    <h1>Task Tracker</h1>
+    <div class="header-actions">
+      <button class="focus-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Focus mode (f)" aria-label="Toggle focus mode">◎</button>
+      <button class="settings-btn" onclick="toggleSettingsDrawer()" title="Settings" aria-label="Open settings">⚙</button>
+    </div>
+  </div>
   {% block content %}{% endblock %}
+
+  <!-- Settings overlay -->
+  <div id="settings-overlay" class="settings-overlay" onclick="toggleSettingsDrawer()"></div>
+
+  <!-- Settings drawer -->
+  <div id="settings-drawer" class="settings-drawer" role="dialog" aria-label="Settings">
+    <div class="settings-header">
+      <h3>Settings</h3>
+      <button class="settings-close" onclick="toggleSettingsDrawer()" title="Close">✕</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Appearance</div>
+      <div class="settings-row dark-mode-toggle">
+        <label for="dark-mode-toggle">Dark mode</label>
+        <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode(this)" checked>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Accent color</div>
+      <div class="settings-swatches">
+        <button class="swatch" data-accent="purple" style="background:#7b59a7" onclick="applyAccent('purple')" title="Purple"></button>
+        <button class="swatch" data-accent="blue"   style="background:#3a7bc8" onclick="applyAccent('blue')"   title="Blue"></button>
+        <button class="swatch" data-accent="green"  style="background:#2a8c57" onclick="applyAccent('green')"  title="Green"></button>
+        <button class="swatch" data-accent="orange" style="background:#c87033" onclick="applyAccent('orange')" title="Orange"></button>
+        <button class="swatch" data-accent="red"    style="background:#b83030" onclick="applyAccent('red')"    title="Red"></button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Density</div>
+      <div class="btn-group">
+        <button class="btn" data-density="compact"     onclick="applyDensity('compact')">Compact</button>
+        <button class="btn" data-density="default"     onclick="applyDensity('default')">Default</button>
+        <button class="btn" data-density="comfortable" onclick="applyDensity('comfortable')">Comfortable</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Sidebar width</div>
+      <div class="btn-group">
+        <button class="btn" data-sidebar="narrow"  onclick="applySidebarWidth('narrow')">Narrow</button>
+        <button class="btn" data-sidebar="default" onclick="applySidebarWidth('default')">Default</button>
+        <button class="btn" data-sidebar="wide"    onclick="applySidebarWidth('wide')">Wide</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Data storage</div>
+      <div class="settings-path">{{ data_storage_path }}</div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Backup storage</div>
+      <div class="settings-path">{% if backup_storage_path %}{{ backup_storage_path }}{% else %}Disabled{% endif %}</div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Category colors</div>
+      <div id="category-colors-list"></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Custom categories</div>
+      <div id="custom-categories-list"></div>
+      <div class="category-add-form">
+        <div id="new-category-swatches" class="cat-swatches"></div>
+        <div class="category-add-row">
+          <input type="text" id="new-category-name" placeholder="Category name" maxlength="30" autocomplete="off">
+          <button class="btn" onclick="addCustomCategory()" title="Add category">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

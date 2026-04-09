@@ -4,15 +4,15 @@
   <div class="task-card-row">
     <span class="task-title {{ 'done' if workout.done else '' }}">
       {{ workout.workout_type }}
-      {% if workout.exercise %} — {{ workout.exercise }}{% endif %}
+      {% if workout.exercise and workout.workout_type in ["Home workout", "Gym workout"] %} — {{ workout.exercise }}{% endif %}
     </span>
   </div>
 
   <div class="task-card-actions">
     <button class="task-toggle"
             hx-post="/workouts/{{ workout.workout_id }}/toggle"
-            hx-target="#workout-section"
-            hx-swap="innerHTML">{% if workout.done %}☑{% else %}☐{% endif %}</button>
+            hx-target="#workout-lists-panel"
+            hx-swap="outerHTML">{% if workout.done %}☑{% else %}☐{% endif %}</button>
 
     {% if workout.set_count and workout.set_count > 0 %}
       <button class="expand-toggle"
@@ -23,14 +23,16 @@
 
     <button class="task-action delete"
             hx-delete="/workouts/{{ workout.workout_id }}"
-            hx-target="#workout-section"
-            hx-swap="innerHTML"
+            hx-target="#workout-lists-panel"
+            hx-swap="outerHTML"
             hx-confirm="Delete this workout?">✕</button>
   </div>
 
   <div class="workout-detail">
-    {% if workout.workout_type == "Home workout" %}
+    {% if workout.workout_type == "Home workout" or (workout.workout_type == "Gym workout" and workout.exercise == "Pull ups") %}
       {{ workout.repetitions }} reps &times; {{ workout.set_count }} sets
+    {% elif workout.workout_type == "Gym workout" and workout.exercise == "Rowing" and workout.distance_km %}
+      {{ "%.1f"|format(workout.distance_km) }} km
     {% elif workout.duration_minutes %}
       {{ workout.duration_minutes }} min
     {% endif %}

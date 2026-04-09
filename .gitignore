@@ -11,10 +11,15 @@ dist/
 build/
 .pytest_cache/
 .venv/
+.tmp/
+.tasktracker_state/
 
 # Logs and data backups
+logs/
+!logs/.gitkeep
 scripts/logs_backup_*/
 scripts/logs
+*.bak
 
 # Bring! temp files
 scripts/bring_push_temp.txt

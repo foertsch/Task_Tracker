@@ -1,0 +1,29 @@
+<div id="task-calendar-sync-{{ task.id }}" class="calendar-sync-panel">
+  {% if sync_error %}
+    <div class="calendar-sync-message error">{{ sync_error }}</div>
+  {% elif task.calendar_sync_state == "synced" and task.calendar_name %}
+    <div class="calendar-sync-message">
+      Synced to {{ task.calendar_name }}.
+    </div>
+  {% elif task.calendar_sync_state == "error" and task.calendar_last_error %}
+    <div class="calendar-sync-message error">{{ task.calendar_last_error }}</div>
+  {% endif %}
+
+  <form hx-post="/tasks/{{ task.id }}/calendar-sync"
+        hx-target="#{{ task.card_id }}"
+        hx-swap="outerHTML show:none"
+        class="calendar-sync-form">
+    <input type="hidden" name="card_id" value="{{ task.card_id }}">
+    <label for="calendar-name-{{ task.id }}">Calendar</label>
+    <div class="calendar-sync-controls">
+      <select id="calendar-name-{{ task.id }}" name="calendar_name">
+        {% for calendar in calendars %}
+          <option value="{{ calendar.name }}" {% if calendar.name == selected_calendar %}selected{% endif %}>
+            {{ calendar.name }}
+          </option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn">Sync</button>
+    </div>
+  </form>
+</div>

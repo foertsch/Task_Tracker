@@ -11,6 +11,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
+import matplotlib.patheffects as pe
+import matplotlib.transforms as mtransforms
 import numpy as np
 import pandas as pd
 from flask import Blueprint, current_app, request, send_file
@@ -86,6 +88,75 @@ def _get_theme_colors(dark: bool) -> dict:
         "added": "#2ecc71",
         "completed": "#e74c3c",
     }
+
+
+def _build_cumulative_workout_series(
+    all_workouts: pd.DataFrame,
+    date_range: pd.DatetimeIndex,
+) -> tuple[list[dict], list[float]]:
+    """Build cumulative workout bars and end-of-day cumulative totals."""
+    if all_workouts.empty:
+        return [], [0.0 for _ in date_range]
+
+    workouts = all_workouts.drop_duplicates(subset=["workout_id"], keep="last").copy()
+    workouts = workouts[workouts["created_at"].notna()].copy()
+    if workouts.empty:
+        return [], [0.0 for _ in date_range]
+
+    start_day = date_range.min().normalize()
+    end_day = date_range.max().normalize()
+    workouts = workouts[
+        (workouts["created_at"].dt.normalize() >= start_day)
+        & (workouts["created_at"].dt.normalize() <= end_day)
+    ].copy()
+    workouts = workouts.sort_values(["created_at", "workout_id"], na_position="last")
+
+    cumulative_total = 0.0
+    workout_bars: list[dict] = []
+    for _, row in workouts.iterrows():
+        calories = float(row["calories"]) if pd.notna(row["calories"]) else 0.0
+        cumulative_before = cumulative_total
+        cumulative_total += calories
+        workout_bars.append(
+            {
+                "day": pd.Timestamp(row["created_at"]).normalize(),
+                "workout_type": row["workout_type"],
+                "calories": calories,
+                "cumulative_before": cumulative_before,
+                "cumulative_after": cumulative_total,
+            }
+        )
+
+    cumulative_by_day: list[float] = []
+    running = 0.0
+    bar_index = 0
+    for day in date_range:
+        day_normalized = day.normalize()
+        while bar_index < len(workout_bars) and workout_bars[bar_index]["day"] == day_normalized:
+            running = workout_bars[bar_index]["cumulative_after"]
+            bar_index += 1
+        cumulative_by_day.append(running)
+
+    return workout_bars, cumulative_by_day
+
+
+def _workout_bar_geometry(bar: dict, ymax: float) -> tuple[float, float]:
+    """Return a visually trimmed bar bottom/height so the cumulative line caps it cleanly."""
+    calories = float(bar["calories"])
+    if calories <= 0:
+        return float(bar["cumulative_before"]), 0.0
+
+    gap = max(ymax * 0.012, 1.2)
+    trim = min(gap, calories * 0.35)
+    return float(bar["cumulative_before"]), max(calories - trim, 0.0)
+
+
+def _line_cutout_style(dark: bool) -> tuple[float, float, float]:
+    """Return background cutout width, visible width, and upward offset in points."""
+    visible_width = 2.4
+    cutout_width = 22.0 if dark else 19.5
+    upward_offset_points = 10.8 if dark else 9.6
+    return cutout_width, visible_width, upward_offset_points
 
 
 @analytics_bp.route("/analytics/task-history")
@@ -213,62 +284,74 @@ def workout_history():
         "Basketball": "#4ecdc4",
         "Gym workout": "#ffe66d",
     }
-
-    # Deduplicate workouts first
-    all_workouts_unique = all_workouts.drop_duplicates(subset=["workout_id"], keep="last")
-
-    # Build data structure: for each day, list of (workout_type, calories) tuples
-    daily_workouts = {}
-    max_calories = 0
-
-    for d in date_range:
-        day = d.normalize()
-        day_workouts = all_workouts_unique[all_workouts_unique["created_at"].dt.normalize() == day]
-        workouts_list = []
-        for _, row in day_workouts.iterrows():
-            workout_type = row["workout_type"]
-            calories = row["calories"] if pd.notna(row["calories"]) else 0
-            workouts_list.append((workout_type, float(calories)))
-            max_calories = max(max_calories, float(calories))
-        daily_workouts[day] = workouts_list
-
-    # Set y-max as the maximum calories across all workouts
-    ymax = max(max_calories, 1)
+    workout_bars, cumulative_by_day = _build_cumulative_workout_series(all_workouts, date_range)
+    ymax = max(max(cumulative_by_day, default=0.0), 1.0)
 
     fig, ax = plt.subplots(figsize=(12, 4), dpi=150)
     fig.patch.set_facecolor(colors["bg"])
     ax.set_facecolor(colors["panel"])
 
     dates = date_range.to_pydatetime()
+    daily_bar_map: dict[pd.Timestamp, list[dict]] = {}
+    for bar in workout_bars:
+        daily_bar_map.setdefault(bar["day"], []).append(bar)
 
-    # Plot bars: each workout gets a bar with its actual calorie height.
     for i, day in enumerate(date_range):
         day_normalized = day.normalize()
-        workouts = daily_workouts.get(day_normalized, [])
-        num_workouts = len(workouts)
-
-        if num_workouts == 0:
+        bars = daily_bar_map.get(day_normalized, [])
+        if not bars:
             continue
 
-        # Calculate bar width: divide the standard bar width by number of workouts
         base_width = 0.8
-        bar_width = base_width / num_workouts
-
-        # Position bars side by side, centered on the date
-        for j, (workout_type, calories) in enumerate(workouts):
-            # Offset from center: shift left by half total width, then position each bar
+        bar_width = base_width / len(bars)
+        for j, bar in enumerate(bars):
             offset = -base_width / 2 + bar_width / 2 + j * bar_width
             position = dates[i] + pd.Timedelta(days=offset)
-
-            color = workout_colors.get(workout_type, "#cccccc")
+            color = workout_colors.get(bar["workout_type"], "#cccccc")
+            bar_bottom, bar_height = _workout_bar_geometry(bar, ymax)
             ax.bar(
                 position,
-                calories,
+                bar_height,
+                bottom=bar_bottom,
                 width=bar_width,
                 color=color,
-                alpha=0.7,
+                alpha=0.78,
                 edgecolor="none",
+                zorder=2,
             )
+
+    cutout_width, visible_width, upward_offset_points = _line_cutout_style(dark)
+    upward_transform = ax.transData + mtransforms.ScaledTranslation(
+        0,
+        upward_offset_points / 72.0,
+        fig.dpi_scale_trans,
+    )
+    cutout_line, = ax.plot(
+        dates,
+        cumulative_by_day,
+        color=colors["panel"],
+        linewidth=cutout_width,
+        alpha=1.0,
+        zorder=3.6,
+        solid_capstyle="round",
+        solid_joinstyle="round",
+        antialiased=True,
+        transform=upward_transform,
+    )
+    cutout_line.set_clip_path(ax.patch)
+
+    line, = ax.plot(
+        dates,
+        cumulative_by_day,
+        color="#f5f5f5" if dark else "#1f1f1f",
+        linewidth=visible_width,
+        alpha=0.95,
+        zorder=4,
+        solid_capstyle="round",
+        solid_joinstyle="round",
+        antialiased=True,
+    )
+    line.set_path_effects([pe.Normal()])
 
     # Create legend with workout types
     from matplotlib.patches import Patch
@@ -280,9 +363,14 @@ def workout_history():
               edgecolor="none", labelcolor=colors["text"], loc="upper left")
 
     ax.tick_params(colors=colors["text"], labelsize=9)
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%d"))
+    if range_str in ["3months", "6months", "all"]:
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%b %d"))
+        ax.xaxis.set_major_locator(mdates.MonthLocator())
+        ax.xaxis.set_minor_locator(mdates.WeekdayLocator())
+    else:
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%d"))
     ax.set_xlabel("Date", color=colors["text"], fontsize=10)
-    ax.set_ylabel("Calories (kcal)", color=colors["text"], fontsize=10)
+    ax.set_ylabel("Cumulative Calories (kcal)", color=colors["text"], fontsize=10)
     ax.set_ylim(0, ymax * 1.1)  # Add 10% padding above ymax
     ax.grid(True, alpha=0.2, color=colors["grid_major"], axis="y")
 

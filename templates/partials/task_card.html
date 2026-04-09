@@ -4,6 +4,12 @@
      class="task-card-wrapper"
      data-id="{{ task.id }}"
      data-annotation="{{ task.annotation }}"
+     {% if task.calendar_sync_state == "syncing" %}
+     hx-get="/tasks/{{ task.id }}/calendar-sync/status?card_id={{ task.card_id }}"
+     hx-trigger="load delay:600ms, every 1s"
+     hx-target="this"
+     hx-swap="outerHTML"
+     {% endif %}
      {% if task.oob %}hx-swap-oob="outerHTML"{% endif %}>
   <div class="task-card-row">
     {% if show_drag %}
@@ -11,27 +17,69 @@
     {% endif %}
     <span class="task-title {{ 'done' if task.done else '' }}">{{ task.task }}</span>
     {% if task.subtask_count is defined and task.subtask_count > 0 %}
-      <span class="subtask-count">({{ task.subtask_count }})</span>
+      <span class="subtask-progress" title="{{ task.subtask_done_count }}/{{ task.subtask_count }} subtasks done">
+        <span class="subtask-progress-track">
+          <span class="subtask-progress-fill" style="width: {{ (task.subtask_done_count / task.subtask_count * 100) | int }}%"></span>
+        </span>
+        <span class="subtask-progress-label">{{ task.subtask_done_count }}/{{ task.subtask_count }}</span>
+      </span>
+    {% endif %}
+    {% if task.due_date_label %}
+      <span class="due-date-badge{{ ' overdue' if task.is_overdue else '' }}">
+        {% if task.is_overdue %}{{ task.due_date_label }}{% else %}Due {{ task.due_date_label }}{% endif %}
+      </span>
+    {% endif %}
+    {% if task.due_time_label %}
+      <span class="recurrence-badge">{{ task.due_time_label }}</span>
+    {% endif %}
+    {% if task.recurrence_label %}
+      <span class="recurrence-badge">{{ task.recurrence_label }}</span>
     {% endif %}
   </div>
 
-  <div class="task-card-actions">
-    <button class="task-toggle"
-            hx-post="/tasks/{{ task.id }}/toggle"
-            hx-target="#task-sections"
-            hx-swap="innerHTML show:none">{% if task.done %}☑{% else %}☐{% endif %}</button>
+  {% if task.calendar_sync_state != "syncing" %}
+    <div class="task-card-actions">
+      <button class="task-toggle"
+              hx-post="/tasks/{{ task.id }}/toggle"
+              hx-target="#task-sections"
+              hx-swap="innerHTML show:none">{% if task.done %}☑{% else %}☐{% endif %}</button>
 
-    <button class="expand-toggle"
-            hx-get="/tasks/{{ task.id }}/subtasks?expanded={{ 'false' if task.expanded else 'true' }}&card_id={{ task.card_id }}"
-            hx-target="#{{ task.card_id }}"
-            hx-swap="outerHTML show:none">{% if task.expanded %}▼{% else %}▶{% endif %}</button>
+      <button class="expand-toggle"
+              hx-get="/tasks/{{ task.id }}/subtasks?expanded={{ 'false' if task.expanded else 'true' }}&card_id={{ task.card_id }}"
+              hx-target="#{{ task.card_id }}"
+              hx-swap="outerHTML show:none">{% if task.expanded %}▼{% else %}▶{% endif %}</button>
 
-    <button class="task-action delete"
-            hx-delete="/tasks/{{ task.id }}"
-            hx-target="#task-sections"
-            hx-swap="innerHTML show:none"
-            hx-confirm="Delete this task?">✕</button>
-  </div>
+      <button class="task-action delete"
+              hx-delete="/tasks/{{ task.id }}"
+              hx-target="#task-sections"
+              hx-swap="innerHTML show:none"
+              title="Archive task"
+              hx-confirm="Archive this task? It will be hidden but can be recovered from the CSV.">✕</button>
+
+      {% if task.annotation == "Time Sensitive" and not task.done %}
+        <button class="task-action calendar-sync-trigger"
+                hx-get="/tasks/{{ task.id }}/schedule-edit?card_id={{ task.card_id }}"
+                hx-target="#task-schedule-edit-{{ task.id }}"
+                hx-swap="outerHTML show:none">⏰</button>
+        <button class="task-action calendar-sync-trigger"
+                hx-get="/tasks/{{ task.id }}/calendar-sync?card_id={{ task.card_id }}"
+                hx-target="#task-calendar-sync-{{ task.id }}"
+                hx-swap="outerHTML show:none">📅</button>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if task.annotation == "Time Sensitive" %}
+    {% if task.calendar_sync_state == "syncing" %}
+      <div class="calendar-sync-status syncing">Syncing to Calendar in the background...</div>
+    {% elif task.calendar_sync_state == "synced" and task.calendar_name %}
+      <div class="calendar-sync-status">Calendar: {{ task.calendar_name }}</div>
+    {% elif task.calendar_sync_state == "error" and task.calendar_last_error %}
+      <div class="calendar-sync-status error">Calendar sync failed: {{ task.calendar_last_error }}</div>
+    {% endif %}
+    <div id="task-schedule-edit-{{ task.id }}"></div>
+    <div id="task-calendar-sync-{{ task.id }}"></div>
+  {% endif %}
 
   <div id="subtask-panel-{{ task.id }}">
     {% if task.expanded and task.subtasks is defined %}

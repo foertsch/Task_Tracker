@@ -5,10 +5,13 @@ from __future__ import annotations
 import os
 import re
 import json
+import logging
 from datetime import date, datetime
 from typing import Dict, Optional
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 # --- Schema definitions ---
 
@@ -18,6 +21,16 @@ TASK_COLUMNS = {
     "annotation": "string",
     "order": "Int64",
     "done": "boolean",
+    "archived": "boolean",
+    "due_date": "string",
+    "due_time": "string",
+    "recurrence": "string",
+    "calendar_id": "string",
+    "calendar_name": "string",
+    "calendar_event_id": "string",
+    "calendar_sync_state": "string",
+    "calendar_last_error": "string",
+    "last_synced_at": "datetime64[ns]",
     "created_at": "datetime64[ns]",
     "completed_at": "datetime64[ns]",
 }
@@ -41,6 +54,7 @@ WORKOUT_COLUMNS = {
     "repetitions": "Int64",
     "set_count": "Int64",
     "duration_minutes": "Int64",
+    "distance_km": "float64",
     "calories": "float64",
     "done": "boolean",
     "created_at": "datetime64[ns]",
@@ -56,11 +70,11 @@ WORKOUT_SET_COLUMNS = {
     "completed_at": "datetime64[ns]",
 }
 
-TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M"
+TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 SCHEMA_VERSIONS = {
-    "tasks": 1,
+    "tasks": 4,
     "subtasks": 2,
-    "workouts": 1,
+    "workouts": 2,
     "workout_sets": 1,
 }
 
@@ -106,8 +120,20 @@ def normalize(df: pd.DataFrame | None, schema: dict) -> pd.DataFrame:
             elif "datetime" in dtype:
                 df[col] = pd.to_datetime(df[col], errors="coerce", format="mixed")
                 df[col] = df[col].astype(dtype)
+            elif dtype == "Int64":
+                df[col] = pd.to_numeric(df[col], errors="coerce").astype("Int64")
+            elif dtype == "float64":
+                df[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
             else:
+                if dtype == "string":
+                    df[col] = df[col].fillna("")
                 df[col] = df[col].astype(dtype)
+
+    # Default empty recurrence to "none"
+    if "recurrence" in df.columns:
+        df["recurrence"] = df["recurrence"].fillna("").replace("", "none")
+    if "calendar_sync_state" in df.columns:
+        df["calendar_sync_state"] = df["calendar_sync_state"].fillna("").replace("", "none")
 
     # Keep only schema columns, in order
     df = df[[c for c in schema if c in df.columns]]
@@ -172,6 +198,17 @@ def mark_schema_version(log_dir: str, prefix: str) -> None:
     save_schema_versions(log_dir, versions)
 
 
+def _write_daily_dataset(df: pd.DataFrame, path: str, prefix: str) -> None:
+    out = df.copy()
+    for col in out.columns:
+        if pd.api.types.is_datetime64_any_dtype(out[col]):
+            out[col] = out[col].dt.strftime(TIMESTAMP_FORMAT)
+            out[col] = out[col].where(out[col].notna(), other=None)
+
+    out.to_csv(path, index=False)
+    mark_schema_version(os.path.dirname(path), prefix)
+
+
 # --- Load / Save ---
 
 
@@ -209,16 +246,15 @@ def load_latest(log_dir: str, prefix: str, schema: dict) -> pd.DataFrame:
         return _empty_df(schema)
 
 
-def save_daily(df: pd.DataFrame, log_dir: str, prefix: str) -> None:
+def save_daily(df: pd.DataFrame, log_dir: str, prefix: str, backup_dir: str | None = None) -> None:
     """Write a DataFrame to today's CSV file."""
     ensure_log_dir(log_dir)
     path = daily_path(log_dir, prefix)
+    _write_daily_dataset(df, path, prefix)
 
-    out = df.copy()
-    for col in out.columns:
-        if pd.api.types.is_datetime64_any_dtype(out[col]):
-            out[col] = out[col].dt.strftime(TIMESTAMP_FORMAT)
-            out[col] = out[col].where(out[col].notna(), other=None)
-
-    out.to_csv(path, index=False)
-    mark_schema_version(log_dir, prefix)
+    if backup_dir and os.path.realpath(backup_dir) != os.path.realpath(log_dir):
+        try:
+            ensure_log_dir(backup_dir)
+            _write_daily_dataset(df, daily_path(backup_dir, prefix), prefix)
+        except OSError as exc:
+            logger.warning("Could not mirror %s backup to %s: %s", prefix, backup_dir, exc)

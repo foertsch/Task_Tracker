@@ -1,0 +1,28 @@
+{% set total = weekly_days | sum(attribute='count') %}
+{% if total > 0 or (weekly_days and weekly_days[-1].is_today) %}
+<div class="well weekly-summary">
+  <h3>This Week <span class="weekly-total">{{ total }} completed</span></h3>
+  {% for day in weekly_days %}
+    {% if day.count > 0 or day.is_today %}
+    <details class="weekly-day"{% if day.is_today %} open{% endif %}>
+      <summary class="weekly-day-summary">
+        <span class="weekly-day-name">{{ day.label }}</span>
+        <span class="weekly-day-date">{{ day.short_date }}</span>
+        <span class="weekly-day-count">{% if day.count > 0 %}{{ day.count }}{% endif %}</span>
+      </summary>
+      <div class="weekly-day-tasks">
+        {% for task in day.tasks %}
+        <div class="weekly-task-row">
+          <span class="weekly-task-check">✓</span>
+          <span class="weekly-task-title">{{ task.task }}</span>
+          <span class="weekly-task-ann">{{ task.annotation }}</span>
+        </div>
+        {% else %}
+        <div class="weekly-empty">Nothing completed yet today.</div>
+        {% endfor %}
+      </div>
+    </details>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}

@@ -12,6 +12,7 @@ from werkzeug.serving import make_server
 
 from app import create_app
 from models.tasks import TaskStore
+from models.workouts import WorkoutStore
 
 playwright = pytest.importorskip("playwright.sync_api")
 
@@ -39,6 +40,9 @@ def live_app():
         store.add_task("Focus Task", "Work")
         focus_task_id = int(store.tasks.iloc[-1]["id"])
         store.add_subtask(focus_task_id, "Important follow-up")
+
+        workout_store = WorkoutStore(tmpdir)
+        workout_store.add_workout("Basketball", duration=30, notes="seed workout")
 
         port = _free_port()
         server = make_server("127.0.0.1", port, app)
@@ -107,9 +111,46 @@ class TestUiSmoke:
         assert shortlist_copy.locator(".shortlist-title").inner_text() == "Important follow-up"
         assert "Focus Task" in shortlist_copy.locator(".shortlist-meta").inner_text()
 
-        shortlist_copy.locator(".task-toggle").click()
-        browser_page.wait_for_load_state("networkidle")
-        browser_page.wait_for_timeout(150)
+        with browser_page.expect_response(
+            lambda response: (
+                response.request.method == "POST"
+                and "/subtasks/" in response.url
+                and response.url.endswith("/toggle")
+            )
+        ):
+            shortlist_copy.locator(".task-toggle").click(force=True)
+        browser_page.wait_for_selector(
+            "#shortlist-section .shortlist-item .shortlist-title",
+            state="hidden",
+        )
 
-        assert browser_page.locator("#shortlist-section .shortlist-item").count() == 0
+        assert (
+            browser_page.locator("#shortlist-section .shortlist-item")
+            .filter(has_text="Important follow-up")
+            .count()
+            == 0
+        )
         assert expanded_panel.locator(".subtask-title.done").filter(has_text="Important follow-up").count() == 1
+
+    def test_home_workout_add_updates_card_and_chart(self, browser_page, live_app):
+        browser_page.goto(live_app, wait_until="networkidle")
+        browser_page.wait_for_selector("#workout-section")
+        browser_page.wait_for_selector("#workout-type-select")
+
+        initial_chart_src = browser_page.locator("#workout-chart-thumbnail-img").get_attribute("src")
+
+        browser_page.select_option("#workout-type-select", "Home workout")
+        browser_page.fill('input[name="reps"]', "12")
+        browser_page.fill('input[name="set_count"]', "4")
+        browser_page.locator('#home-workout-fields select[name="exercise"]').select_option("Pushups")
+        browser_page.locator('#workout-form button[type="submit"]').click()
+        browser_page.wait_for_load_state("networkidle")
+        browser_page.wait_for_timeout(200)
+
+        pushups_card = browser_page.locator("#workout-section .workout-card").filter(has_text="Pushups").first
+        assert pushups_card.count() >= 1
+        assert "12 reps" in pushups_card.locator(".workout-detail").inner_text()
+
+        updated_chart_src = browser_page.locator("#workout-chart-thumbnail-img").get_attribute("src")
+        assert updated_chart_src is not None
+        assert updated_chart_src != initial_chart_src

@@ -47,7 +47,7 @@ def sample_workouts_csv(tmp_log_dir):
 
     path = os.path.join(tmp_log_dir, f"workouts_{date.today()}.csv")
     with open(path, "w") as f:
-        f.write('"workout_id","workout_type","notes","exercise","repetitions","set_count","duration_minutes","calories","done","created_at","completed_at"\n')
-        f.write('1,"Home workout","","Pushups",10,3,NA,9.0,FALSE,"2025-12-05 08:00",NA\n')
-        f.write('2,"Basketball","pickup game","",NA,0,30,300.0,TRUE,"2025-12-05 18:00","2025-12-05 19:00"\n')
+        f.write('"workout_id","workout_type","notes","exercise","repetitions","set_count","duration_minutes","distance_km","calories","done","created_at","completed_at"\n')
+        f.write('1,"Home workout","","Pushups",10,3,NA,NA,19.7,FALSE,"2025-12-05 08:00",NA\n')
+        f.write('2,"Basketball","pickup game","",NA,0,30,NA,393.8,TRUE,"2025-12-05 18:00","2025-12-05 19:00"\n')
     return tmp_log_dir
