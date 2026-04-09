@@ -142,8 +142,8 @@ The core web app should run with direct Python launch. These should work or be c
 
 These remain macOS-specific:
 
-- Calendar sync in [services/calendar_service.py](/Users/afoertsch/Documents/GitHub/Task_Tracker/services/calendar_service.py)
-- Notes export in [scripts/maintenance/export_to_notes.py](/Users/afoertsch/Documents/GitHub/Task_Tracker/scripts/maintenance/export_to_notes.py)
+- Calendar sync in `services/calendar_service.py`
+- Notes export in `scripts/maintenance/export_to_notes.py`
 - `Task Tracker.app`
 - `scripts/startup.sh`
 
