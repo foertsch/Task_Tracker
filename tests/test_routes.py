@@ -787,6 +787,20 @@ class TestWorkoutRoutes:
         assert b"Rowing" in r.data
         assert b"2.5 km" in r.data
 
+    def test_add_workout_success_keeps_form_panel_as_main_fragment(self, client):
+        r = client.post("/workouts", data={
+            "workout_type": "Home workout",
+            "exercise": "Pushups",
+            "reps": "12",
+            "set_count": "4",
+            "notes": "",
+        })
+
+        assert r.status_code == 200
+        assert b'id="workout-form-panel"' in r.data
+        assert b'id="workout-lists-panel" hx-swap-oob="outerHTML"' in r.data
+        assert b'id="workout-chart-panel" hx-swap-oob="outerHTML"' in r.data
+
     def test_add_workout_validation_error_stays_local_to_form_panel(self, client):
         r = client.post("/workouts", data={
             "workout_type": "Basketball",

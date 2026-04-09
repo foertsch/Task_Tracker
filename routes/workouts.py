@@ -133,7 +133,8 @@ def _render_workout_update(
 ):
     """Render local workout updates plus out-of-band refreshes."""
     return (
-        _render_workout_lists_panel(store)
+        _render_workout_form_panel(form_values, form_error)
+        + _render_workout_lists_panel(store, oob=True)
         + _render_workout_chart_panel(store, oob=True)
         + _render_workout_form_panel(form_values, form_error, oob=True)
     )
