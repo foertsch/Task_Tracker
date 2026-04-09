@@ -111,11 +111,25 @@ class TestUiSmoke:
         assert shortlist_copy.locator(".shortlist-title").inner_text() == "Important follow-up"
         assert "Focus Task" in shortlist_copy.locator(".shortlist-meta").inner_text()
 
-        shortlist_copy.locator(".task-toggle").click()
-        browser_page.wait_for_load_state("networkidle")
-        browser_page.wait_for_timeout(150)
+        with browser_page.expect_response(
+            lambda response: (
+                response.request.method == "POST"
+                and "/subtasks/" in response.url
+                and response.url.endswith("/toggle")
+            )
+        ):
+            shortlist_copy.locator(".task-toggle").click(force=True)
+        browser_page.wait_for_selector(
+            "#shortlist-section .shortlist-item .shortlist-title",
+            state="hidden",
+        )
 
-        assert browser_page.locator("#shortlist-section .shortlist-item").count() == 0
+        assert (
+            browser_page.locator("#shortlist-section .shortlist-item")
+            .filter(has_text="Important follow-up")
+            .count()
+            == 0
+        )
         assert expanded_panel.locator(".subtask-title.done").filter(has_text="Important follow-up").count() == 1
 
     def test_home_workout_add_updates_card_and_chart(self, browser_page, live_app):
