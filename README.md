@@ -59,7 +59,15 @@ Startup script:
 
 The app runs at [http://127.0.0.1:7463](http://127.0.0.1:7463).
 
-On macOS you can also open `Task Tracker.app`.
+### macOS App Bundle
+
+On macOS you can also open `Task Tracker.app` after running setup.
+
+This app bundle is currently a convenience launcher for a configured repo checkout, not a fully self-contained packaged app. In practice that means:
+
+- run `./setup.sh` first
+- keep the repository files in place
+- use the app bundle as an alternative to `python app.py` or `./scripts/startup.sh`
 
 ### Windows
 
@@ -134,8 +142,8 @@ The core web app should run with direct Python launch. These should work or be c
 
 These remain macOS-specific:
 
-- Calendar sync in [services/calendar_service.py](/Users/afoertsch/Documents/GitHub/Task_Tracker/services/calendar_service.py)
-- Notes export in [scripts/maintenance/export_to_notes.py](/Users/afoertsch/Documents/GitHub/Task_Tracker/scripts/maintenance/export_to_notes.py)
+- Calendar sync in `services/calendar_service.py`
+- Notes export in `scripts/maintenance/export_to_notes.py`
 - `Task Tracker.app`
 - `scripts/startup.sh`
 
