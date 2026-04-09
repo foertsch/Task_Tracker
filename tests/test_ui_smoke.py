@@ -133,8 +133,9 @@ class TestUiSmoke:
         browser_page.wait_for_load_state("networkidle")
         browser_page.wait_for_timeout(200)
 
-        assert browser_page.locator("#workout-section .workout-card").filter(has_text="Pushups").count() >= 1
-        assert "12 reps" in browser_page.locator("#workout-section .workout-card").first.locator(".workout-detail").inner_text()
+        pushups_card = browser_page.locator("#workout-section .workout-card").filter(has_text="Pushups").first
+        assert pushups_card.count() >= 1
+        assert "12 reps" in pushups_card.locator(".workout-detail").inner_text()
 
         updated_chart_src = browser_page.locator("#workout-chart-thumbnail-img").get_attribute("src")
         assert updated_chart_src is not None
