@@ -2,7 +2,10 @@
 
 <div class="subtask-panel">
   {% for sub in task.subtasks %}
-    <div class="subtask-row">
+    <div class="subtask-row subtask-card"
+         data-subtask-id="{{ sub.sub_id }}"
+         data-task-id="{{ task.id }}"
+         data-annotation="{{ task.annotation }}">
       <button class="task-action delete"
               hx-delete="/subtasks/{{ sub.sub_id }}"
               hx-target="#{{ task.card_id }}"

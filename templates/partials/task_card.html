@@ -3,6 +3,7 @@
 <div id="{{ task.card_id }}"
      class="task-card-wrapper"
      data-id="{{ task.id }}"
+     data-task-id="{{ task.id }}"
      data-annotation="{{ task.annotation }}"
      {% if task.calendar_sync_state == "syncing" %}
      hx-get="/tasks/{{ task.id }}/calendar-sync/status?card_id={{ task.card_id }}"

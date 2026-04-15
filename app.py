@@ -47,6 +47,9 @@ def create_app() -> Flask:
     from routes.bring import bring_bp
     app.register_blueprint(bring_bp)
 
+    from routes.daily_plan import daily_plan_bp
+    app.register_blueprint(daily_plan_bp)
+
     # Secret key for Flask sessions (Bring! state)
     app.secret_key = os.environ.get("FLASK_SECRET_KEY", "task-tracker-local-dev-key")
 

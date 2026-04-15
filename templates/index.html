@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div id="daily-plan-summary"
+     class="dp-summary-container"
+     hx-get="/daily-plan/summary"
+     hx-trigger="load"
+     hx-swap="outerHTML"></div>
+
 <div class="app-layout">
   <!-- LEFT SIDEBAR -->
   <div class="sidebar">

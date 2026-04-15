@@ -70,12 +70,26 @@ WORKOUT_SET_COLUMNS = {
     "completed_at": "datetime64[ns]",
 }
 
+DAILY_PLAN_COLUMNS = {
+    "slot_type": "string",
+    "slot_index": "Int64",
+    "task_id": "Int64",
+    "subtask_id": "Int64",
+    "text": "string",
+    "goal": "string",
+    "hours_target": "Int64",
+    "done": "boolean",
+    "created_at": "datetime64[ns]",
+    "completed_at": "datetime64[ns]",
+}
+
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S"
 SCHEMA_VERSIONS = {
     "tasks": 4,
     "subtasks": 2,
     "workouts": 2,
     "workout_sets": 1,
+    "daily_plan": 1,
 }
 
 

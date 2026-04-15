@@ -1,0 +1,256 @@
+{#
+  3/3/3 planner panel — push-down, 3 columns: Focus | Short | Maintenance.
+  Slots accept drops from task/subtask drag handles (HTML5 DnD for source,
+  SortableJS for slot-to-slot reordering wired up in app.js).
+
+  Form submits to POST /daily-plan which returns this same partial + OOB summary.
+  Auto-save is triggered from JS after drops / text edits / clears.
+#}
+<div class="dp-panel-inner">
+  <div class="dp-panel-header">
+    <div class="dp-panel-title">
+      <span class="dp-panel-icon">③</span>
+      <h3>
+        Plan for
+        <span class="dp-target-date">
+          {% if is_tomorrow %}tomorrow{% else %}today{% endif %}
+          <small>({{ target_date.strftime('%a %b %-d') }})</small>
+        </span>
+      </h3>
+    </div>
+    <div class="dp-panel-head-actions">
+      {% if has_prior %}
+      <button type="button"
+              class="btn btn-ghost"
+              hx-post="/daily-plan/populate-from-yesterday?date={{ target_date_str }}"
+              hx-target="#daily-plan-drawer-body"
+              hx-swap="innerHTML"
+              title="Fill empty slots with unchecked items from the most recent prior plan">
+        ↺ Populate from yesterday
+      </button>
+      {% else %}
+      <button type="button" class="btn btn-ghost" disabled
+              title="No recent undone plan items to pull from">
+        ↺ Populate from yesterday
+      </button>
+      {% endif %}
+      <button type="button" class="settings-close" onclick="toggleDailyPlanDrawer()" title="Close (esc)">✕</button>
+    </div>
+  </div>
+
+  <form id="daily-plan-form"
+        hx-post="/daily-plan?date={{ target_date_str }}"
+        hx-target="#daily-plan-drawer-body"
+        hx-swap="innerHTML"
+        onsubmit="return true;">
+    <input type="hidden" name="date" value="{{ target_date_str }}">
+
+    <div class="dp-columns">
+
+      {# ── FOCUS column ───────────────────────────── #}
+      <section class="dp-column dp-col-focus">
+        <header class="dp-col-head">
+          <span class="dp-col-label">Focus</span>
+          <span class="dp-col-hint">One project · a specific goal</span>
+        </header>
+        <div class="dp-col-body dp-slot-container" data-slot-type="focus">
+          {% for row in focus_rows %}
+            <div class="dp-slot dp-slot-focus {% if row.text or row.goal %}is-filled{% endif %}"
+                 data-slot-type="focus"
+                 data-slot-index="{{ row.slot_index }}">
+              <input type="text"
+                     class="dp-goal-input"
+                     name="focus_{{ row.slot_index }}_goal"
+                     value="{{ row.goal }}"
+                     placeholder="Today's specific goal (e.g. Draft section 3)"
+                     data-dp-autosave>
+
+              <div class="dp-dropzone dp-dropzone-focus"
+                   ondragover="dpDragOver(event)"
+                   ondragleave="dpDragLeave(event)"
+                   ondrop="dpDrop(event, 'focus', {{ row.slot_index }})">
+                {% if row.task_id or row.text %}
+                  <div class="dp-chip-card {% if row.done %}is-done{% endif %}"
+                       data-task-id="{{ row.task_id or '' }}"
+                       data-subtask-id="{{ row.subtask_id or '' }}">
+                    <button type="button"
+                            class="dp-chip-check"
+                            hx-post="/daily-plan/toggle/{{ row.slot_type }}/{{ row.slot_index }}?date={{ target_date_str }}"
+                            hx-target="#daily-plan-summary"
+                            hx-swap="outerHTML"
+                            hx-on::after-request="var c=this.closest('.dp-chip-card'); c.classList.toggle('is-done'); this.textContent = c.classList.contains('is-done') ? '\u2611' : '\u2610';"
+                            title="Toggle done">{% if row.done %}☑{% else %}☐{% endif %}</button>
+                    <span class="dp-chip-stripe" data-annotation="{{ row.annotation or '' }}"></span>
+                    <div class="dp-chip-body">
+                      {% if row.parent_task %}
+                        <div class="dp-chip-parent">{{ row.parent_task }}</div>
+                      {% endif %}
+                      <div class="dp-chip-title">{{ row.text or row.goal }}</div>
+                      {% if row.annotation %}
+                        <div class="dp-chip-meta">{{ row.annotation }}</div>
+                      {% endif %}
+                    </div>
+                    <button type="button"
+                            class="dp-chip-clear"
+                            onclick="dpClearSlot(this, 'focus', {{ row.slot_index }})"
+                            title="Remove">✕</button>
+                  </div>
+                {% else %}
+                  <div class="dp-dropzone-hint">
+                    <span class="dp-drop-icon">＋</span>
+                    Drop a task here
+                  </div>
+                {% endif %}
+              </div>
+
+              {% if row.task_id or row.text or row.goal %}
+              <label class="dp-hours-label">
+                <span>Plan hours:</span>
+                <input type="number"
+                       name="focus_{{ row.slot_index }}_hours"
+                       class="dp-hours-input"
+                       min="1" max="12" step="1"
+                       value="{{ row.hours_target or default_focus_hours }}"
+                       data-dp-autosave>
+              </label>
+              {% else %}
+              <input type="hidden"
+                     name="focus_{{ row.slot_index }}_hours"
+                     value="{{ row.hours_target or default_focus_hours }}">
+              {% endif %}
+
+              <input type="hidden" name="focus_{{ row.slot_index }}_text" value="{{ row.text }}">
+              <input type="hidden" name="focus_{{ row.slot_index }}_task_id" value="{{ row.task_id or '' }}">
+              <input type="hidden" name="focus_{{ row.slot_index }}_subtask_id" value="{{ row.subtask_id or '' }}">
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ── SHORT column ───────────────────────────── #}
+      <section class="dp-column dp-col-short">
+        <header class="dp-col-head">
+          <span class="dp-col-label">Short tasks</span>
+          <span class="dp-col-hint">Quick or sticky to-dos</span>
+        </header>
+        <div class="dp-col-body dp-slot-container" data-slot-type="short">
+          {% for row in short_rows %}
+            <div class="dp-slot dp-slot-short {% if row.text %}is-filled{% endif %}"
+                 data-slot-type="short"
+                 data-slot-index="{{ row.slot_index }}">
+              <div class="dp-dropzone dp-dropzone-short"
+                   ondragover="dpDragOver(event)"
+                   ondragleave="dpDragLeave(event)"
+                   ondrop="dpDrop(event, 'short', {{ row.slot_index }})">
+                {% if row.task_id or (row.text and row.subtask_id) %}
+                  <div class="dp-chip-card {% if row.done %}is-done{% endif %}"
+                       data-task-id="{{ row.task_id or '' }}"
+                       data-subtask-id="{{ row.subtask_id or '' }}">
+                    <button type="button"
+                            class="dp-chip-check"
+                            hx-post="/daily-plan/toggle/{{ row.slot_type }}/{{ row.slot_index }}?date={{ target_date_str }}"
+                            hx-target="#daily-plan-summary"
+                            hx-swap="outerHTML"
+                            hx-on::after-request="var c=this.closest('.dp-chip-card'); c.classList.toggle('is-done'); this.textContent = c.classList.contains('is-done') ? '\u2611' : '\u2610';"
+                            title="Toggle done">{% if row.done %}☑{% else %}☐{% endif %}</button>
+                    <span class="dp-chip-stripe" data-annotation="{{ row.annotation or '' }}"></span>
+                    <div class="dp-chip-body">
+                      {% if row.parent_task %}
+                        <div class="dp-chip-parent">{{ row.parent_task }}</div>
+                      {% endif %}
+                      <div class="dp-chip-title">{{ row.text }}</div>
+                    </div>
+                    <button type="button"
+                            class="dp-chip-clear"
+                            onclick="dpClearSlot(this, 'short', {{ row.slot_index }})"
+                            title="Remove">✕</button>
+                  </div>
+                {% else %}
+                  <input type="text"
+                         class="dp-text-input"
+                         name="short_{{ row.slot_index }}_text"
+                         value="{{ row.text }}"
+                         placeholder="Drop a task or type…"
+                         data-dp-autosave>
+                {% endif %}
+              </div>
+              {% if row.task_id or (row.text and row.subtask_id) %}
+                <input type="hidden" name="short_{{ row.slot_index }}_text" value="{{ row.text }}">
+              {% endif %}
+              <input type="hidden" name="short_{{ row.slot_index }}_task_id" value="{{ row.task_id or '' }}">
+              <input type="hidden" name="short_{{ row.slot_index }}_subtask_id" value="{{ row.subtask_id or '' }}">
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# ── MAINTENANCE column ─────────────────────── #}
+      <section class="dp-column dp-col-maintenance">
+        <header class="dp-col-head">
+          <span class="dp-col-label">Maintenance</span>
+          <span class="dp-col-hint">Daily habits · admin</span>
+        </header>
+        <div class="dp-col-body dp-slot-container" data-slot-type="maintenance">
+          {% for row in maintenance_rows %}
+            <div class="dp-slot dp-slot-maintenance {% if row.text %}is-filled{% endif %}"
+                 data-slot-type="maintenance"
+                 data-slot-index="{{ row.slot_index }}">
+              <div class="dp-dropzone dp-dropzone-maintenance"
+                   ondragover="dpDragOver(event)"
+                   ondragleave="dpDragLeave(event)"
+                   ondrop="dpDrop(event, 'maintenance', {{ row.slot_index }})">
+                {% if row.task_id or (row.text and row.subtask_id) %}
+                  <div class="dp-chip-card {% if row.done %}is-done{% endif %}"
+                       data-task-id="{{ row.task_id or '' }}"
+                       data-subtask-id="{{ row.subtask_id or '' }}">
+                    <button type="button"
+                            class="dp-chip-check"
+                            hx-post="/daily-plan/toggle/{{ row.slot_type }}/{{ row.slot_index }}?date={{ target_date_str }}"
+                            hx-target="#daily-plan-summary"
+                            hx-swap="outerHTML"
+                            hx-on::after-request="var c=this.closest('.dp-chip-card'); c.classList.toggle('is-done'); this.textContent = c.classList.contains('is-done') ? '\u2611' : '\u2610';"
+                            title="Toggle done">{% if row.done %}☑{% else %}☐{% endif %}</button>
+                    <span class="dp-chip-stripe" data-annotation="{{ row.annotation or '' }}"></span>
+                    <div class="dp-chip-body">
+                      {% if row.parent_task %}
+                        <div class="dp-chip-parent">{{ row.parent_task }}</div>
+                      {% endif %}
+                      <div class="dp-chip-title">{{ row.text }}</div>
+                    </div>
+                    <button type="button"
+                            class="dp-chip-clear"
+                            onclick="dpClearSlot(this, 'maintenance', {{ row.slot_index }})"
+                            title="Remove">✕</button>
+                  </div>
+                {% else %}
+                  <input type="text"
+                         class="dp-text-input"
+                         name="maintenance_{{ row.slot_index }}_text"
+                         value="{{ row.text }}"
+                         placeholder="e.g. Walk 45 min"
+                         data-dp-autosave>
+                {% endif %}
+              </div>
+              {% if row.task_id or (row.text and row.subtask_id) %}
+                <input type="hidden" name="maintenance_{{ row.slot_index }}_text" value="{{ row.text }}">
+              {% endif %}
+              <input type="hidden" name="maintenance_{{ row.slot_index }}_task_id" value="{{ row.task_id or '' }}">
+              <input type="hidden" name="maintenance_{{ row.slot_index }}_subtask_id" value="{{ row.subtask_id or '' }}">
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+    </div>
+
+    <div class="dp-panel-footer">
+      <button type="submit" class="btn btn-primary">Save plan</button>
+      <span class="dp-autosave-hint">Changes auto-save as you drop / type.</span>
+    </div>
+  </form>
+</div>
+
+<script>
+  // Every time this partial is swapped in, re-init drag handlers.
+  if (window.initDailyPlanPanel) { window.initDailyPlanPanel(); }
+</script>

@@ -282,6 +282,45 @@ function syncSettingsUI() {
   document.querySelectorAll('[data-sidebar]').forEach(function(el) {
     el.classList.toggle('active', el.dataset.sidebar === sidebar);
   });
+
+  // 3/3/3 planner settings
+  var pairs = [
+    ['dp-focus-count',       'dailyPlanFocusCount',       1],
+    ['dp-short-count',       'dailyPlanShortCount',       3],
+    ['dp-maintenance-count', 'dailyPlanMaintenanceCount', 3],
+    ['dp-rollover-hour',     'dailyPlanRolloverHour',     16]
+  ];
+  pairs.forEach(function(p) {
+    var el = document.getElementById(p[0]);
+    if (!el) return;
+    var stored = parseInt(localStorage.getItem(p[1]), 10);
+    el.value = isNaN(stored) ? p[2] : stored;
+  });
+}
+
+function setDailyPlanCount(kind, value) {
+  var key = kind === 'focus' ? 'dailyPlanFocusCount'
+          : kind === 'short' ? 'dailyPlanShortCount'
+          : 'dailyPlanMaintenanceCount';
+  var n = parseInt(value, 10);
+  if (isNaN(n) || n < 0) return;
+  if (kind === 'focus' && n < 1) n = 1;
+  if (n > 10) n = 10;
+  localStorage.setItem(key, String(n));
+}
+
+function setDailyPlanRolloverHour(value) {
+  var n = parseInt(value, 10);
+  if (isNaN(n) || n < 0 || n > 23) return;
+  localStorage.setItem('dailyPlanRolloverHour', String(n));
+  // Refresh summary strip since target date may change
+  var summary = document.getElementById('daily-plan-summary');
+  if (summary && window.htmx) {
+    window.htmx.ajax('GET', '/daily-plan/summary', {
+      target: '#daily-plan-summary',
+      swap: 'outerHTML'
+    });
+  }
 }
 
 function initSettings() {
@@ -293,6 +332,243 @@ function initSettings() {
   document.documentElement.style.setProperty('--sidebar-width', SIDEBAR_WIDTHS[sw] || '380px');
   applyCategoryColors();
 }
+
+/* ── 3/3/3 daily plan drawer ─────────────────── */
+
+function _dailyPlanDrawerQuery() {
+  var f = parseInt(localStorage.getItem('dailyPlanFocusCount'), 10);
+  var s = parseInt(localStorage.getItem('dailyPlanShortCount'), 10);
+  var m = parseInt(localStorage.getItem('dailyPlanMaintenanceCount'), 10);
+  var r = parseInt(localStorage.getItem('dailyPlanRolloverHour'), 10);
+  var params = [];
+  if (!isNaN(f) && f > 0) params.push('focus_count=' + f);
+  if (!isNaN(s) && s >= 0) params.push('short_count=' + s);
+  if (!isNaN(m) && m >= 0) params.push('maintenance_count=' + m);
+  if (!isNaN(r) && r >= 0 && r <= 23) params.push('rollover_hour=' + r);
+  return params.length ? '?' + params.join('&') : '';
+}
+
+function _openDailyPlanPanel(panel, loadAjax) {
+  panel.hidden = false;
+  requestAnimationFrame(function() { panel.classList.add('open'); });
+  if (loadAjax && window.htmx) {
+    window.htmx.ajax('GET', '/daily-plan/drawer' + _dailyPlanDrawerQuery(), {
+      target: '#daily-plan-drawer-body',
+      swap: 'innerHTML'
+    });
+  }
+}
+
+function toggleDailyPlanDrawer() {
+  var panel = document.getElementById('daily-plan-panel');
+  if (!panel) return;
+  var opening = !panel.classList.contains('open');
+  if (opening) {
+    localStorage.setItem('dailyPlanPanelOpen', '1');
+    _openDailyPlanPanel(panel, true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    localStorage.setItem('dailyPlanPanelOpen', '0');
+    panel.classList.remove('open');
+    setTimeout(function() {
+      if (!panel.classList.contains('open')) panel.hidden = true;
+    }, 400);
+  }
+}
+
+// Restore open state on page load
+document.addEventListener('DOMContentLoaded', function() {
+  if (localStorage.getItem('dailyPlanPanelOpen') === '1') {
+    var panel = document.getElementById('daily-plan-panel');
+    if (panel) _openDailyPlanPanel(panel, true);
+  }
+});
+
+/* ── 3/3/3 drag-and-drop ─────────────────────── */
+
+function dpDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('dp-drag-over');
+  e.dataTransfer.dropEffect = 'copy';
+}
+
+function dpDragLeave(e) {
+  e.currentTarget.classList.remove('dp-drag-over');
+}
+
+function _dpEscape(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function _dpRenderChip(data, slotType, slotIndex) {
+  var ann = _dpEscape(data.annotation || '');
+  var parent = data.parent_task ? '<div class="dp-chip-parent">' + _dpEscape(data.parent_task) + '</div>' : '';
+  return '<div class="dp-chip-card"' +
+           ' data-task-id="' + _dpEscape(data.task_id || '') + '"' +
+           ' data-subtask-id="' + _dpEscape(data.subtask_id || '') + '">' +
+           '<button type="button" class="dp-chip-check" disabled title="Save first">☐</button>' +
+           '<span class="dp-chip-stripe" data-annotation="' + ann + '"></span>' +
+           '<div class="dp-chip-body">' + parent +
+             '<div class="dp-chip-title">' + _dpEscape(data.label || '') + '</div>' +
+           '</div>' +
+           '<button type="button" class="dp-chip-clear"' +
+                   ' onclick="dpClearSlot(this, \'' + slotType + '\', ' + slotIndex + ')"' +
+                   ' title="Remove">✕</button>' +
+         '</div>';
+}
+
+function dpDrop(e, slotType, slotIndex) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('dp-drag-over');
+  var raw = e.dataTransfer.getData('application/x-tt-task')
+         || e.dataTransfer.getData('text/plain');
+  if (!raw) return;
+  var data;
+  try { data = JSON.parse(raw); } catch (err) { return; }
+  var slot = e.currentTarget.closest('.dp-slot');
+  if (!slot) return;
+  var prefix = slotType + '_' + slotIndex + '_';
+  var form = document.getElementById('daily-plan-form');
+  if (!form) return;
+  var setHidden = function(name, value) {
+    var inp = form.querySelector('input[name="' + name + '"]');
+    if (inp) inp.value = value == null ? '' : String(value);
+  };
+  setHidden(prefix + 'text',       data.label || '');
+  setHidden(prefix + 'task_id',    data.task_id || '');
+  setHidden(prefix + 'subtask_id', data.subtask_id || '');
+
+  // Instant visual feedback — replace dropzone contents with a preview chip
+  e.currentTarget.innerHTML = _dpRenderChip(data, slotType, slotIndex);
+  slot.classList.add('is-filled');
+
+  dpAutoSave();
+}
+
+function dpClearSlot(btn, slotType, slotIndex) {
+  var form = document.getElementById('daily-plan-form');
+  if (!form) return;
+  var prefix = slotType + '_' + slotIndex + '_';
+  ['text', 'task_id', 'subtask_id', 'goal'].forEach(function(k) {
+    var inp = form.querySelector('input[name="' + prefix + k + '"]');
+    if (inp) inp.value = '';
+  });
+  dpAutoSave();
+}
+
+var _dpAutoSaveTimer = null;
+function dpAutoSave() {
+  if (_dpAutoSaveTimer) clearTimeout(_dpAutoSaveTimer);
+  _dpAutoSaveTimer = setTimeout(function() {
+    var form = document.getElementById('daily-plan-form');
+    if (form && window.htmx) window.htmx.trigger(form, 'submit');
+  }, 300);
+}
+
+// Reindex all slots to match current DOM order — rename hidden inputs and
+// handler attrs so saved slot_type/slot_index match visible position.
+function dpReindexSlots() {
+  document.querySelectorAll('.dp-slot-container').forEach(function(container) {
+    var type = container.getAttribute('data-slot-type');
+    container.querySelectorAll('.dp-slot').forEach(function(slot, idx) {
+      slot.setAttribute('data-slot-type', type);
+      slot.setAttribute('data-slot-index', idx);
+      slot.className = slot.className
+        .replace(/dp-slot-(focus|short|maintenance)/, 'dp-slot-' + type);
+      slot.querySelectorAll('input[name], [name]').forEach(function(inp) {
+        var m = (inp.getAttribute('name') || '').match(/^(focus|short|maintenance)_\d+_(.+)$/);
+        if (m) inp.setAttribute('name', type + '_' + idx + '_' + m[2]);
+      });
+      var dz = slot.querySelector('.dp-dropzone');
+      if (dz) dz.setAttribute('ondrop', "dpDrop(event, '" + type + "', " + idx + ")");
+      var clear = slot.querySelector('.dp-chip-clear');
+      if (clear) clear.setAttribute('onclick', "dpClearSlot(this, '" + type + "', " + idx + ")");
+    });
+  });
+}
+
+window.initDailyPlanPanel = function() {
+  var form = document.getElementById('daily-plan-form');
+  if (!form) return;
+  form.querySelectorAll('[data-dp-autosave]').forEach(function(inp) {
+    if (inp._dpBound) return;
+    inp._dpBound = true;
+    inp.addEventListener('change', dpAutoSave);
+    inp.addEventListener('blur', dpAutoSave);
+  });
+  // Slot↔slot drag via SortableJS. Focus is its own group (single slot,
+  // different shape); short+maintenance share a group so items move between.
+  if (window.Sortable) {
+    document.querySelectorAll('.dp-slot-container').forEach(function(c) {
+      if (c._dpSortable) return;
+      var type = c.getAttribute('data-slot-type');
+      var group = (type === 'focus') ? 'dp-focus' : 'dp-tasks';
+      c._dpSortable = new Sortable(c, {
+        group: group,
+        animation: 150,
+        handle: '.dp-chip-card',
+        draggable: '.dp-slot',
+        ghostClass: 'dp-slot-ghost',
+        onEnd: function() {
+          dpReindexSlots();
+          dpAutoSave();
+        }
+      });
+    });
+  }
+  // Autofocus the Focus goal input when the panel opens with an empty plan
+  var firstGoal = form.querySelector('.dp-goal-input');
+  if (firstGoal && !firstGoal.value && !form._dpFocused) {
+    form._dpFocused = true;
+    setTimeout(function() { firstGoal.focus(); }, 50);
+  }
+};
+
+// Make task/subtask cards draggable as sources for the plan.
+// Tasks: drag only from the ☰ handle to avoid conflict with clicks / text select.
+// Subtasks: drag the whole row (no dedicated handle).
+function _dpBindDragSource(dragEl, dataEl) {
+  if (dragEl._dpDragBound) return;
+  dragEl._dpDragBound = true;
+  dragEl.setAttribute('draggable', 'true');
+  dragEl.addEventListener('dragstart', function(ev) {
+    var payload = {
+      task_id: dataEl.getAttribute('data-task-id') || '',
+      subtask_id: dataEl.getAttribute('data-subtask-id') || '',
+      label: (dataEl.querySelector('.task-title, .subtask-title, .task-text') || {}).textContent || '',
+      annotation: dataEl.getAttribute('data-annotation') || ''
+    };
+    if (payload.label) payload.label = payload.label.trim();
+    var s = JSON.stringify(payload);
+    ev.dataTransfer.setData('application/x-tt-task', s);
+    ev.dataTransfer.setData('text/plain', s);
+    ev.dataTransfer.effectAllowed = 'copy';
+    dataEl.classList.add('dp-dragging');
+  });
+  dragEl.addEventListener('dragend', function() {
+    dataEl.classList.remove('dp-dragging');
+  });
+}
+
+function dpInitTaskDragSources(root) {
+  root = root || document;
+  // Tasks → handle only
+  root.querySelectorAll('.task-card-wrapper[data-task-id]').forEach(function(card) {
+    var handle = card.querySelector('.drag-handle');
+    if (handle) _dpBindDragSource(handle, card);
+  });
+  // Subtasks → whole row
+  root.querySelectorAll('.subtask-card[data-subtask-id]').forEach(function(row) {
+    _dpBindDragSource(row, row);
+  });
+}
+document.addEventListener('DOMContentLoaded', function() { dpInitTaskDragSources(document); });
+document.body && document.body.addEventListener('htmx:afterSwap', function(ev) {
+  dpInitTaskDragSources(ev.target || document);
+  if (window.initDailyPlanPanel) window.initDailyPlanPanel();
+});
 
 /* ── Focus mode ──────────────────────────────── */
 
@@ -312,6 +588,8 @@ document.addEventListener('keydown', function(e) {
   var isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
 
   if (e.key === 'Escape') {
+    var dpPanel = document.getElementById('daily-plan-panel');
+    if (dpPanel && dpPanel.classList.contains('open')) { toggleDailyPlanDrawer(); return; }
     var drawer = document.getElementById('settings-drawer');
     if (drawer && drawer.classList.contains('open')) { toggleSettingsDrawer(); return; }
     if (document.documentElement.getAttribute('data-focus') === 'true') { toggleFocusMode(); return; }
@@ -332,6 +610,9 @@ document.addEventListener('keydown', function(e) {
   } else if (e.key === 'f') {
     e.preventDefault();
     toggleFocusMode();
+  } else if (e.key === '3') {
+    e.preventDefault();
+    toggleDailyPlanDrawer();
   }
 });
 
