@@ -952,6 +952,14 @@ def delete_subtask(sub_id):
     task_id = int(row.iloc[0]["parent_id"]) if not row.empty else None
     card_id = request.values.get("card_id")
     store.delete_subtask(sub_id)
+    try:
+        from models.daily_plan import DailyPlanStore
+        DailyPlanStore(
+            current_app.config["LOG_DIR"],
+            backup_dir=current_app.config.get("BACKUP_DIR"),
+        ).orphan_subtask(sub_id)
+    except Exception:
+        logger.exception("Failed to orphan subtask %s in daily plans", sub_id)
     if task_id is None:
         return _render_task_ui(store)
     return _task_response_with_shortlist(store, task_id, primary_card_id=card_id)

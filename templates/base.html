@@ -61,13 +61,23 @@
     <h1>Task Tracker</h1>
     <div class="header-actions">
       <button class="focus-btn" id="focus-mode-btn" onclick="toggleFocusMode()" title="Focus mode (f)" aria-label="Toggle focus mode">◎</button>
+      <button class="daily-plan-btn" id="daily-plan-btn" onclick="toggleDailyPlanDrawer()" title="Plan today — 3/3/3 (3)" aria-label="Open 3/3/3 planner">③</button>
       <button class="settings-btn" onclick="toggleSettingsDrawer()" title="Settings" aria-label="Open settings">⚙</button>
     </div>
   </div>
+
+  <!-- 3/3/3 planner push-down panel (between header and content) -->
+  <div id="daily-plan-panel" class="dp-panel" role="region" aria-label="3/3/3 daily plan" hidden>
+    <div id="daily-plan-drawer-body">
+      <div class="dp-panel-inner"><p class="dp-loading">Loading…</p></div>
+    </div>
+  </div>
+
   {% block content %}{% endblock %}
 
   <!-- Settings overlay -->
   <div id="settings-overlay" class="settings-overlay" onclick="toggleSettingsDrawer()"></div>
+
 
   <!-- Settings drawer -->
   <div id="settings-drawer" class="settings-drawer" role="dialog" aria-label="Settings">
@@ -126,6 +136,30 @@
     <div class="settings-section">
       <div class="settings-label">Category colors</div>
       <div id="category-colors-list"></div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">3/3/3 planner</div>
+      <div class="settings-row">
+        <label for="dp-focus-count">Focus slots</label>
+        <input type="number" id="dp-focus-count" min="1" max="3" step="1"
+               onchange="setDailyPlanCount('focus', this.value)">
+      </div>
+      <div class="settings-row">
+        <label for="dp-short-count">Short-task slots</label>
+        <input type="number" id="dp-short-count" min="0" max="10" step="1"
+               onchange="setDailyPlanCount('short', this.value)">
+      </div>
+      <div class="settings-row">
+        <label for="dp-maintenance-count">Maintenance slots</label>
+        <input type="number" id="dp-maintenance-count" min="0" max="10" step="1"
+               onchange="setDailyPlanCount('maintenance', this.value)">
+      </div>
+      <div class="settings-row">
+        <label for="dp-rollover-hour">Plan rolls over to tomorrow at</label>
+        <input type="number" id="dp-rollover-hour" min="0" max="23" step="1"
+               onchange="setDailyPlanRolloverHour(this.value)">
+      </div>
     </div>
 
     <div class="settings-section">

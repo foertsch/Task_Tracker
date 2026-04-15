@@ -1407,3 +1407,546 @@ textarea {
   opacity: 0.5;
   text-decoration: line-through;
 }
+
+/* ── 3/3/3 daily planner ─────────────────────── */
+
+.daily-plan-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 22px;
+  color: var(--text-color);
+  padding: 4px 8px;
+  border-radius: 6px;
+  line-height: 1;
+  opacity: 0.65;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.daily-plan-btn:hover {
+  opacity: 1;
+  background: var(--btn-hover);
+}
+
+/* Push-down panel — slides open above page content, inside document flow */
+.dp-panel {
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.35s ease;
+  border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.08));
+  background: var(--surface-muted, rgba(255,255,255,0.03));
+}
+
+.dp-panel.open {
+  max-height: 70vh;
+}
+
+.dp-panel-inner {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 14px 20px 18px;
+  color: var(--text-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dp-panel-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  background: var(--surface-muted, rgba(255,255,255,0.03));
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.06));
+}
+
+.dp-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dp-panel-title h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dp-panel-icon {
+  font-size: 18px;
+  opacity: 0.7;
+}
+
+.dp-target-date small {
+  opacity: 0.6;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.dp-panel-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-ghost {
+  background: none;
+  border: 1px solid var(--border-color, rgba(255,255,255,0.12));
+  color: var(--text-color);
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.btn-ghost:hover {
+  opacity: 1;
+  background: var(--btn-hover);
+}
+
+/* 3-column grid */
+.dp-columns {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 900px) {
+  .dp-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dp-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--input-bg, rgba(255,255,255,0.03));
+  border: 1px solid var(--border-color, rgba(255,255,255,0.06));
+  border-radius: 8px;
+}
+
+.dp-col-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 2px 6px;
+  border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.06));
+}
+
+.dp-col-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dp-col-hint {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.dp-col-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 60px;
+}
+
+/* Slot container */
+.dp-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--surface-muted, rgba(255,255,255,0.02));
+  border: 1px solid var(--border-color, rgba(255,255,255,0.06));
+  border-radius: 6px;
+}
+
+.dp-slot.is-filled {
+  border-color: var(--border-color, rgba(255,255,255,0.12));
+}
+
+.dp-slot-focus {
+  gap: 8px;
+}
+
+.dp-goal-input,
+.dp-text-input {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 13px;
+  border: 1px solid var(--border-color, rgba(255,255,255,0.12));
+  background: var(--input-bg, rgba(255,255,255,0.04));
+  color: var(--text-color);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.dp-goal-input {
+  font-weight: 500;
+}
+
+/* Drop zones */
+.dp-dropzone {
+  min-height: 44px;
+  border: 1px dashed var(--border-color, rgba(255,255,255,0.12));
+  border-radius: 6px;
+  padding: 6px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.dp-dropzone.dp-drag-over {
+  border-color: var(--accent-color);
+  background: rgba(123, 89, 167, 0.1);
+}
+
+.dp-dropzone-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 12px;
+  opacity: 0.5;
+}
+
+.dp-drop-icon {
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+/* Chip card — richer slot viz */
+.dp-chip-card {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  background: var(--input-bg, rgba(255,255,255,0.05));
+  border-radius: 6px;
+  overflow: hidden;
+  position: relative;
+}
+
+.dp-chip-stripe {
+  width: 4px;
+  flex-shrink: 0;
+  background: var(--ann-misc, #6a6a80);
+}
+
+.dp-chip-stripe[data-annotation="Personal"]   { background: var(--ann-personal, #5a88c0); }
+.dp-chip-stripe[data-annotation="Work"]       { background: var(--ann-work, #2a8c57); }
+.dp-chip-stripe[data-annotation="Official"]   { background: var(--ann-official, #c87033); }
+.dp-chip-stripe[data-annotation="Misc"]       { background: var(--ann-misc, #6a6a80); }
+
+.dp-chip-body {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dp-chip-parent {
+  font-size: 10px;
+  opacity: 0.55;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-chip-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.dp-chip-meta {
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+.dp-chip-clear,
+.dp-chip-check {
+  background: none;
+  border: none;
+  color: var(--text-color);
+  opacity: 0.55;
+  cursor: pointer;
+  padding: 0 8px;
+  font-size: 14px;
+  align-self: center;
+}
+
+.dp-chip-clear {
+  opacity: 0.4;
+  font-size: 13px;
+}
+
+.dp-chip-clear:hover,
+.dp-chip-check:hover {
+  opacity: 1;
+}
+
+.dp-chip-card.is-done .dp-chip-title {
+  text-decoration: line-through;
+  opacity: 0.55;
+}
+
+.dp-chip-card.is-done .dp-chip-parent,
+.dp-chip-card.is-done .dp-chip-meta {
+  opacity: 0.4;
+}
+
+.dp-hours-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.dp-hours-input {
+  width: 48px;
+  padding: 4px 4px;
+  font-size: 12px;
+  text-align: center;
+  border: 1px solid var(--border-color, rgba(255,255,255,0.12));
+  background: var(--input-bg, rgba(255,255,255,0.04));
+  color: var(--text-color);
+  border-radius: 4px;
+}
+
+.dp-panel-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-color, rgba(255,255,255,0.06));
+}
+
+.dp-autosave-hint {
+  font-size: 11px;
+  opacity: 0.55;
+}
+
+/* Slot ghost while dragging */
+.dp-slot-ghost {
+  opacity: 0.35;
+  background: rgba(123, 89, 167, 0.12);
+}
+
+/* Chip card = drag handle for slot↔slot */
+.dp-slot .dp-chip-card {
+  cursor: grab;
+}
+
+/* Task source drag cue */
+.drag-handle[draggable="true"],
+.subtask-card[draggable="true"] {
+  cursor: grab;
+}
+
+.task-card-wrapper.dp-dragging,
+.subtask-card.dp-dragging {
+  opacity: 0.5;
+}
+
+.btn-primary {
+  background: var(--accent-color);
+  color: #fff;
+  border: none;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+.dp-loading {
+  opacity: 0.6;
+  font-size: 13px;
+}
+
+/* ── Summary strip ─────────────────────────────── */
+
+.dp-summary-container,
+.dp-summary {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--surface-muted, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border-color, rgba(255,255,255,0.08));
+}
+
+.dp-summary-empty {
+  padding: 0;
+  border: 1px dashed var(--border-color, rgba(255,255,255,0.15));
+  background: transparent;
+}
+
+.dp-summary-empty-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-color);
+  opacity: 0.7;
+  font-size: 13px;
+  text-align: left;
+}
+
+.dp-summary-empty-btn:hover {
+  opacity: 1;
+}
+
+.dp-summary-icon {
+  font-size: 16px;
+}
+
+.dp-summary-empty-text small {
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+.dp-summary-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.dp-summary-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dp-summary-title small {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.6;
+  margin-left: 4px;
+}
+
+.dp-summary-progress {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--input-bg, rgba(255,255,255,0.05));
+  opacity: 0.8;
+}
+
+.dp-summary-progress.is-complete {
+  background: var(--accent-color);
+  color: #fff;
+  opacity: 1;
+}
+
+.dp-summary-edit {
+  margin-left: auto;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-color);
+  opacity: 0.6;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.dp-summary-edit:hover {
+  opacity: 1;
+  background: var(--btn-hover);
+}
+
+.dp-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dp-summary-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.dp-summary-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+  min-width: 72px;
+}
+
+.dp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: var(--input-bg, rgba(255,255,255,0.05));
+  color: var(--text-color);
+  border: 1px solid var(--border-color, rgba(255,255,255,0.08));
+  cursor: pointer;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dp-chip:hover {
+  filter: brightness(1.1);
+}
+
+.dp-chip.is-done {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.dp-chip-focus {
+  background: var(--accent-color);
+  color: #fff;
+  border-color: transparent;
+  max-width: 320px;
+}
+
+.dp-chip-check {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+.dp-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hide summary strip in focus mode — plan is "today's promise", not ambient noise */
+html[data-focus="true"] .dp-summary-container,
+html[data-focus="true"] #daily-plan-summary {
+  display: none;
+}

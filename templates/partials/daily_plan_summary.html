@@ -1,0 +1,86 @@
+{#
+  Compact 3/3/3 strip shown at the top of the main page.
+  - When no plan exists: renders a subtle prompt to open the drawer.
+  - When a plan exists: shows checkable badges per slot.
+#}
+<div id="daily-plan-summary" class="dp-summary {% if not has_plan %}dp-summary-empty{% endif %}"
+     {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
+  {% if not has_plan %}
+    <button type="button" class="dp-summary-empty-btn" onclick="toggleDailyPlanDrawer()" title="Plan today (3)">
+      <span class="dp-summary-icon">③</span>
+      <span class="dp-summary-empty-text">
+        Plan {% if is_tomorrow %}tomorrow{% else %}today{% endif %}
+        <small>({{ target_date.strftime('%a %b %-d') }})</small>
+      </span>
+    </button>
+  {% else %}
+    <div class="dp-summary-header">
+      <span class="dp-summary-title">
+        <span class="dp-summary-icon">③</span>
+        {% if is_tomorrow %}Tomorrow{% else %}Today{% endif %}
+        <small>({{ target_date.strftime('%a %b %-d') }})</small>
+      </span>
+      <span class="dp-summary-progress {% if stats.complete %}is-complete{% endif %}">
+        {{ stats.done }}/{{ stats.total }}{% if stats.complete %} ✓{% endif %}
+      </span>
+      <button type="button" class="dp-summary-edit" onclick="toggleDailyPlanDrawer()" title="Edit plan">Edit</button>
+    </div>
+
+    <div class="dp-summary-body">
+      {% if focus_rows %}
+      <div class="dp-summary-section dp-summary-focus">
+        <span class="dp-summary-label">Focus</span>
+        {% for row in focus_rows %}
+          <button type="button"
+                  class="dp-chip dp-chip-focus {% if row.done %}is-done{% endif %}"
+                  hx-post="/daily-plan/toggle/focus/{{ row.slot_index }}?date={{ target_date.isoformat() }}"
+                  hx-target="#daily-plan-summary"
+                  hx-swap="outerHTML"
+                  title="{{ row.goal or row.text }}">
+            <span class="dp-chip-check">{% if row.done %}✓{% else %}○{% endif %}</span>
+            <span class="dp-chip-text">{{ row.goal or row.text or '(no goal)' }}</span>
+          </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if short_rows %}
+      <div class="dp-summary-section dp-summary-short">
+        <span class="dp-summary-label">Short</span>
+        {% for row in short_rows %}
+          {% if row.text %}
+          <button type="button"
+                  class="dp-chip {% if row.done %}is-done{% endif %}"
+                  hx-post="/daily-plan/toggle/short/{{ row.slot_index }}?date={{ target_date.isoformat() }}"
+                  hx-target="#daily-plan-summary"
+                  hx-swap="outerHTML"
+                  title="{{ row.text }}">
+            <span class="dp-chip-check">{% if row.done %}✓{% else %}○{% endif %}</span>
+            <span class="dp-chip-text">{{ row.text }}</span>
+          </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if maintenance_rows %}
+      <div class="dp-summary-section dp-summary-maintenance">
+        <span class="dp-summary-label">Maintenance</span>
+        {% for row in maintenance_rows %}
+          {% if row.text %}
+          <button type="button"
+                  class="dp-chip {% if row.done %}is-done{% endif %}"
+                  hx-post="/daily-plan/toggle/maintenance/{{ row.slot_index }}?date={{ target_date.isoformat() }}"
+                  hx-target="#daily-plan-summary"
+                  hx-swap="outerHTML"
+                  title="{{ row.text }}">
+            <span class="dp-chip-check">{% if row.done %}✓{% else %}○{% endif %}</span>
+            <span class="dp-chip-text">{{ row.text }}</span>
+          </button>
+          {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
